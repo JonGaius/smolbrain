@@ -209,6 +209,7 @@ ORDER = [
     "fair",
     "bites",
     "training",
+    "squeezed",
     "proof",
     "opened",
 ]

@@ -32,6 +32,7 @@ __all__ = [
     "SmartSteps",
     "find_optimizer",
     "make_optimizer",
+    "memory_per_number",
 ]
 
 
@@ -40,6 +41,11 @@ class Optimizer:
 
     #: The step size used when none is given.
     default_step = 0.01
+    #: How many numbers it remembers for each number it moves (for ``bro.budget()``).
+    memory_per_number = 0
+    #: While computing a step, how many numbers it makes for a moment, for each number
+    #: of the layer it's moving (one layer at a time).
+    room_per_step = 2
 
     def __init__(self, numbers: Iterable[Numbers], *, step: float | None = None) -> None:
         self.numbers = list(numbers)
@@ -84,6 +90,7 @@ class PlainSteps(Optimizer):
     """
 
     default_step = 0.1
+    memory_per_number = 1  # its last move, for keep_rolling
 
     def __init__(
         self, numbers: Iterable[Numbers], *, step: float | None = None, keep_rolling: float = 0.0
@@ -109,6 +116,8 @@ class SmartSteps(Optimizer):
     """
 
     default_step = 0.01
+    memory_per_number = 2  # its rolling direction, and its jumpiness
+    room_per_step = 5  # the new direction, jumpiness, their corrections, the move
 
     def __init__(
         self,
@@ -181,6 +190,13 @@ def find_optimizer(how: str | OptimizerMaker) -> OptimizerMaker:
         + (f' did you mean "{close[0]}"?' if close else ""),
         try_this="one of: " + ", ".join(OPTIMIZERS),
     )
+
+
+def memory_per_number(how: str | OptimizerMaker) -> tuple[int, int]:
+    """For each number it moves: how many it remembers, and how many it makes for a moment."""
+    maker = find_optimizer(how)
+    made = getattr(maker, "func", maker)  # a name gives a functools.partial of a class
+    return int(getattr(made, "memory_per_number", 0)), int(getattr(made, "room_per_step", 2))
 
 
 def make_optimizer(

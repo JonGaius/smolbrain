@@ -27,12 +27,13 @@ from typing import Any
 
 from smolbrain import layers
 from smolbrain.backend import get_backend
-from smolbrain.brain import checking, keeping
+from smolbrain.brain import checking, keeping, resources
 from smolbrain.brain.inputs import LooksAt, as_looks_at, looks_at_from_data
 from smolbrain.brain.keeping import Weight, bytes_per_number, size_in_words
 from smolbrain.brain.outputs import Answers, a_number, answers_from_data, in_brain_words, one_of
 from smolbrain.core import Numbers, no_blame, zeros
 from smolbrain.data import Dataset
+from smolbrain.efficiency import Budget
 from smolbrain.errors import (
     BadDataError,
     NoAnswerError,
@@ -72,6 +73,7 @@ class Brain(Layer):
         self._slow_down = False
         self._calm_down: float | None = None
         self._patience: int | None = None
+        self._bites_per_step = 1
         self._seen_shape: tuple[int, ...] | None = None
         self._stuff: Dataset | None = None
         #: Every decision it made, and why: read it with ``why()``.
@@ -144,6 +146,18 @@ class Brain(Layer):
         """Stop training when the loss hasn't improved for ``patience`` rounds."""
         self._patience = patience
 
+    def pretend_bigger_bites(self, times: int = 4) -> None:
+        """Take one step every ``times`` bites, their blame added up (gradient accumulation).
+
+        Steps as good as with bites ``times`` bigger, with the memory of one small bite.
+        """
+        if not isinstance(times, int) or isinstance(times, bool) or times < 1:
+            raise WrongShapeError(
+                f"pretend_bigger_bites() takes a number of bites per step, from 1. got {times!r}.",
+                try_this="bro.pretend_bigger_bites(4): one step every 4 bites",
+            )
+        self._bites_per_step = times
+
     def here_is_stuff(self, data: Dataset) -> None:
         """The data to learn from. Then ``be_wrong_less()`` needs nothing else."""
         if not isinstance(data, Dataset):
@@ -178,6 +192,13 @@ class Brain(Layer):
         ``check_with``: a dataset the brain does *not* learn from. After each
         round, it is measured on it too, to see if it's memorizing (chapter 6).
         """
+        if resources.is_squeezed(self):
+            raise WrongThingError(
+                f'brain "{self.name}" is squeezed: it can answer, but not learn anymore. its '
+                "weights are rounded, and rounding has no blame.",
+                try_this="learn first, then squeeze. keep a copy before squeezing: "
+                "bro.keep(file), then bro.squeeze()",
+            )
         x, y, dataset = self._data_for(inputs, answers, "be_wrong_less")
         output = self._guess_what_is_missing(x, y, dataset, quiet)
         self._check_nothing_is_missing(x, dataset)
@@ -204,6 +225,7 @@ class Brain(Layer):
             slow_down_over_time=self._slow_down,
             stop_when_bored=self._patience,
             check_with=check,
+            pretend_bigger_bites=self._bites_per_step,
             quiet=quiet,
         )
         self.history.losses.extend(history.losses)
@@ -341,6 +363,27 @@ class Brain(Layer):
     save = keep
     size = weigh
 
+    # ------------------------------------------------------------ what it costs
+
+    def budget(
+        self, data: Dataset | None = None, *, bite_size: int | None = None, quiet: bool = False
+    ) -> Budget:
+        """How much memory learning will take, before it starts (chapter 9)."""
+        return resources.budget(self, data, bite_size=bite_size, quiet=quiet)
+
+    def squeeze(self, bits: int = 8, *, quiet: bool = False) -> None:
+        """Keep its weights in 16 or 8 bits: 2 or 4 times less room. It can't learn after."""
+        resources.squeeze(self, bits, quiet=quiet)
+
+    def fit_in(self, size: str | int, *, quiet: bool = False) -> int:
+        """Squeeze it just enough to fit in ``size`` ("64KB", "4GB"). Returns the bits used."""
+        return resources.fit_in(self, size, quiet=quiet)
+
+    #: Serious aliases.
+    estimate_memory = budget
+    quantize = squeeze
+    gradient_accumulation = pretend_bigger_bites
+
     def show_me_inside(self) -> None:
         """Print the layers, how many numbers each one learns, and the brain's size."""
         print(_inside(self))
@@ -403,14 +446,24 @@ class Brain(Layer):
         if isinstance(first, MakeItFair) and first.fill_missing:
             return
         backend = get_backend()
-        missing = backend.is_missing(inputs.data)
-        if not backend.sum(missing, None, False):
-            return
-        rows = backend.to_python(missing)
-        example = next(i for i, row in enumerate(rows) if _any_true(row))
+        # A missing number (NaN) makes any sum it's in missing too. So: one sum of
+        # everything, without copying anything. Only if it's missing, look closer.
+        with backend.quiet_overflow():
+            total = backend.sum(inputs.data, None, False)
+            if not backend.to_python(backend.is_missing(total)):
+                return
+            per_row = backend.sum(inputs.data, tuple(range(1, len(inputs.shape))), False)
+        flagged = backend.to_python(backend.is_missing(per_row))
+        for example, maybe in enumerate(flagged):
+            row = backend.take(inputs.data, backend.array([example], "int64"))
+            missing_row = backend.to_python(backend.is_missing(row))[0]
+            if maybe and _any_true(missing_row):
+                break
+        else:
+            return  # huge numbers adding up to "inf - inf": not missing values
         where = ""
         if dataset is not None and dataset.columns and len(inputs.shape) == 2:
-            where = f' in "{dataset.columns[rows[example].index(True)]}"'
+            where = f' in "{dataset.columns[missing_row.index(True)]}"'
         raise BadDataError(
             f"example {example} (counting from 0) has a missing value{where}.",
             try_this="start with sb.make_it_fair(fill_missing=True): "
@@ -427,6 +480,11 @@ class Brain(Layer):
             )
         else:
             line = f"it learns from all {count:,} examples at once: few enough."
+        if self._bites_per_step > 1:
+            line += (
+                f" it takes one step every {self._bites_per_step} bites "
+                "(pretend_bigger_bites): you said so."
+            )
         self.diary.write("bites", line)
 
     def _note_training(self, history: History) -> None:
@@ -571,13 +629,13 @@ def _inside(brain: Brain) -> str:
                 gives[i] = " x ".join(str(size) for size in x.shape[1:])
 
     rows = [("", "layer", "gives", "numbers")]
-    total, dtype = 0, "float32"
+    total, room = 0, 0
     for i, layer in enumerate(layers, start=1):
-        numbers = layer.learnable()
+        numbers = [*layer.learnable(), *_squeezed_in(layer)]
         built = getattr(layer, "weights", True) is not None
         count = sum(n.size for n in numbers)
         total += count
-        dtype = numbers[0].dtype if numbers else dtype
+        room += sum(_room(n) for n in numbers)
         rows.append((str(i), repr(layer), gives[i - 1], f"{count:,}" if built else "?"))
 
     widths = [max(len(row[c]) for row in rows) for c in range(4)]
@@ -586,6 +644,7 @@ def _inside(brain: Brain) -> str:
         f"{row[3]:>{widths[3]}}".rstrip()
         for row in rows
     ]
+    squeezed = resources.is_squeezed(brain)
     looks = brain.input or "?"
     answers = brain.output or "?"
     judge = brain._judge or (brain.output.judge if brain.output else None)
@@ -595,7 +654,22 @@ def _inside(brain: Brain) -> str:
         "",
         *table,
         "",
-        f"  {total:,} numbers to learn, {size_in_words(total * bytes_per_number(dtype))}",
+        f"  {total:,} numbers {'squeezed' if squeezed else 'to learn'}, {size_in_words(room)}",
         f"  judged by {judge.__name__ if judge else '?'}, learns like {how}",
     ]
     return "\n".join(lines)
+
+
+def _squeezed_in(layer: Layer) -> list[Numbers]:
+    """The squeezed numbers of a layer: they aren't learned, but they're its weights."""
+    from smolbrain.efficiency import Squeezed
+
+    return [n for n in layer.what_it_knows().values() if isinstance(n, Squeezed)]
+
+
+def _room(numbers: Numbers) -> int:
+    from smolbrain.efficiency import Squeezed
+
+    if isinstance(numbers, Squeezed):
+        return numbers.nbytes
+    return numbers.size * bytes_per_number(numbers.dtype)

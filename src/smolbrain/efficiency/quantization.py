@@ -1,1 +1,162 @@
-"""``fit_in('4GB')``: int8/int4 quantization, chosen automatically."""
+"""``squeeze``: keep a brain's numbers in fewer bits, so it takes less room.
+
+A ``float32`` number takes 32 bits (4 bytes), and can be very precise: 0.12345678.
+A brain rarely needs that much. Its answers barely change if each weight is a bit
+rounded. So, once it has learned, its weights can be *squeezed*:
+
+- **16 bits** (``float16``): the same kind of number, less precise. Half the room.
+- **8 bits**: each weight becomes a whole number from -127 to 127, plus one *scale*
+  per neuron (or per pattern) to turn it back: ``weight ≈ whole number x scale``.
+  A quarter of the room.
+
+The squeezed numbers are unpacked to ``float32`` only while a layer thinks, then
+thrown away: the brain stays small. A squeezed brain can answer, but not learn:
+its weights are rounded, and rounding has no blame.
+
+Only weights are squeezed (numbers with 2 dimensions or more). Biases and
+``make_it_fair``'s averages are few, and small changes in them matter more.
+
+Its serious name is *quantization*.
+
+Dictionary, section 6.
+"""
+
+from __future__ import annotations
+
+from math import prod
+from typing import Any
+
+from smolbrain.backend import Array, Shape, get_backend
+from smolbrain.core import Numbers
+from smolbrain.errors import WrongThingError
+from smolbrain.layers import Layer
+from smolbrain.layers.base import _put
+
+__all__ = ["BITS", "Squeezed", "squeeze_layer", "squeeze_numbers", "squeezed_bytes"]
+
+#: The sizes a brain can be squeezed to, from the biggest.
+BITS = (16, 8)
+#: The biggest whole number an 8-bit weight uses (-127 to 127).
+LEVELS = 127
+
+
+def _nothing_to_do(out: Numbers) -> None:
+    """Squeezed numbers have no one to pass blame to."""
+
+
+class Squeezed(Numbers):
+    """Numbers kept in fewer bits. Reading ``.data`` unpacks them to ``float32``."""
+
+    def __init__(self, codes: Array, scale: Array | None, bits: int, shape: Shape) -> None:
+        # Not Numbers.__init__: the numbers are kept packed, in ``codes``.
+        #: The packed numbers: ``float16``, or whole numbers in ``int8``.
+        self.codes = codes
+        #: For 8 bits: one scale per neuron (the last dimension). ``None`` for 16 bits.
+        self.scale = scale
+        #: 16 or 8.
+        self.bits = bits
+        self._shape = shape
+        self.blame_me = False
+        self.blame = None
+        self._parents = ()
+        self._backward = _nothing_to_do
+        self._op = "squeezed"
+
+    @property
+    def data(self) -> Array:
+        """The numbers, unpacked to ``float32`` (a new copy each time)."""
+        backend = get_backend()
+        unpacked = backend.array(self.codes, "float32")
+        return unpacked if self.scale is None else unpacked * self.scale
+
+    @data.setter
+    def data(self, value: Array) -> None:
+        raise WrongThingError(
+            "squeezed numbers can't be changed: they're rounded, and rounding has no blame.",
+            try_this="learn before squeezing. keep a copy first: bro.keep(file), "
+            "then bro.squeeze()",
+        )
+
+    @property
+    def shape(self) -> Shape:
+        return self._shape
+
+    @property
+    def dtype(self) -> str:
+        return "float32"
+
+    @property
+    def nbytes(self) -> int:
+        """The room it really takes: the packed numbers, plus the scales."""
+        backend = get_backend()
+        return _bytes(backend, self.codes) + (
+            0 if self.scale is None else _bytes(backend, self.scale)
+        )
+
+    def __repr__(self) -> str:
+        return f"squeezed({self.bits} bits, shape {self.shape})"
+
+
+def squeeze_numbers(numbers: Numbers, bits: int) -> Squeezed:
+    """``numbers``, kept in ``bits`` bits (16 or 8)."""
+    _check_bits(bits)
+    backend = get_backend()
+    values = numbers.data
+    if bits == 16:
+        return Squeezed(backend.array(values, "float16"), None, 16, numbers.shape)
+    # 8 bits: one scale per neuron, so that its biggest weight becomes 127.
+    every_but_last = tuple(range(len(numbers.shape) - 1))
+    size = backend.max(backend.where(values < 0, -values, values), every_but_last, False)
+    scale = backend.where(size > 0, size / LEVELS, 1.0)
+    scaled = values / scale
+    # Round to the nearest whole number: add a half (away from 0), then cut the rest.
+    codes = backend.array(backend.where(scaled < 0, scaled - 0.5, scaled + 0.5), "int8")
+    return Squeezed(codes, backend.array(scale, "float32"), 8, numbers.shape)
+
+
+def squeeze_layer(layer: Layer, bits: int) -> int:
+    """Squeeze every weight of ``layer`` (and of the layers inside it). Returns how many."""
+    _check_bits(bits)
+    count = 0
+    for name, numbers in layer.what_it_knows().items():
+        if len(numbers.shape) < 2:
+            continue  # biases and averages stay as they are
+        if isinstance(numbers, Squeezed) and numbers.bits <= bits:
+            if numbers.bits < bits:
+                raise WrongThingError(
+                    f"this brain is already squeezed to {numbers.bits} bits: the precision is "
+                    f"gone, and squeezing to {bits} bits can't bring it back.",
+                    try_this="open the brain kept before squeezing, and squeeze that one",
+                )
+            continue
+        _put(layer, name, squeeze_numbers(numbers, bits))
+        count += 1
+    return count
+
+
+def squeezed_bytes(numbers: Numbers, bits: int) -> int:
+    """The room ``numbers`` would take squeezed to ``bits`` bits (or not squeezed: 32)."""
+    if isinstance(numbers, Squeezed) and bits >= numbers.bits:
+        return numbers.nbytes
+    if bits == 32 or len(numbers.shape) < 2:
+        return numbers.size * _bytes_per(numbers.dtype)
+    if bits == 16:
+        return numbers.size * 2
+    return numbers.size + numbers.shape[-1] * 4  # 1 byte each, plus a scale per neuron
+
+
+def _check_bits(bits: int) -> None:
+    if bits not in BITS:
+        raise WrongThingError(
+            f"a brain can be squeezed to 16 or 8 bits, not {bits!r}.",
+            try_this="bro.squeeze(8): 4 times smaller. bro.squeeze(16): 2 times smaller",
+        )
+
+
+def _bytes(backend: Any, array: Array) -> int:
+    return int(prod(backend.shape(array))) * _bytes_per(backend.dtype(array))
+
+
+def _bytes_per(dtype: str) -> int:
+    bits = "".join(c for c in dtype if c.isdigit())
+    return int(bits) // 8 if bits else 1

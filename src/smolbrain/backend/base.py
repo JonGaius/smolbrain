@@ -62,6 +62,10 @@ class Backend(Protocol):
         """The integers 0 to n - 1, in a random order (uses the same luck as ``random``)."""
         ...
 
+    def as_kind(self, x: Array, dtype: str) -> Array:
+        """``x`` as numbers of ``dtype``, without copying them if they already are."""
+        ...
+
     def from_bytes(self, raw: bytes, shape: Shape, dtype: str) -> Array:
         """Numbers stored one per byte (0 to 255), like pixels in a file, as ``dtype``."""
         ...

@@ -43,6 +43,9 @@ class NumpyBackend:
     def shuffled_order(self, n: int) -> Array:
         return self._rng.permutation(n)
 
+    def as_kind(self, x: Array, dtype: str) -> Array:
+        return np.asarray(x, dtype=dtype)
+
     def from_bytes(self, raw: bytes, shape: Shape, dtype: str) -> Array:
         return np.frombuffer(raw, dtype=np.uint8).reshape(shape).astype(dtype)
 

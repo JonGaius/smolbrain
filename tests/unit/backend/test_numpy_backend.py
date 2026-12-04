@@ -78,3 +78,10 @@ def test_pick_pixels_rounds_and_fills_with_zero() -> None:
     assert backend.to_python(backend.pick_pixels(images, rows, cols)) == [[[2, 3], [0, 0]]]
     colors = backend.ones((1, 2, 2, 3), "float32")
     assert backend.shape(backend.pick_pixels(colors, rows, cols)) == (1, 2, 2, 3)
+
+
+def test_as_kind_copies_only_when_it_must() -> None:
+    backend = NumpyBackend()
+    x = backend.array([1.0, 2.0], "float32")
+    assert backend.as_kind(x, "float32") is x
+    assert backend.dtype(backend.as_kind(x, "float64")) == "float64"

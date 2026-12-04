@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from smolbrain._version import __version__
+from smolbrain.backend import get_backend
 from smolbrain.brain.inputs import LooksAt
 from smolbrain.brain.outputs import (
     Answers,
@@ -33,6 +34,8 @@ from smolbrain.brain.outputs import (
     some_of,
     yes_or_no,
 )
+from smolbrain.core import Numbers
+from smolbrain.efficiency import Squeezed
 from smolbrain.errors import BadFileError, NotKeptWarning, WrongThingError, teach
 from smolbrain.layers import (
     Layer,
@@ -43,6 +46,7 @@ from smolbrain.layers import (
     Shrink,
     activations,
 )
+from smolbrain.layers.base import _put
 from smolbrain.layers.structural import Flatten, ForgetOnPurpose
 from smolbrain.storage import read_smol, write_smol
 from smolbrain.training.losses import JUDGES
@@ -83,7 +87,10 @@ def keep(bro: Brain, file: str | Path, *, quiet: bool = False) -> Path:
         "learns": _learns(bro),
     }
     numbers = bro.what_it_knows()
-    size = write_smol(path, numbers, about)
+    packed, squeezed = _packed(numbers)
+    if squeezed:
+        about["squeezed"] = squeezed
+    size = write_smol(path, packed, about)
     bro._kept_at = path
     if not quiet:
         count = sum(value.size for value in numbers.values())
@@ -109,7 +116,10 @@ def open_brain(file: str | Path) -> Brain:
             try_this="pip install --upgrade smolbrain",
         )
     bro = _rebuild(about["brain"])
-    bro.remember(found.numbers, learns=set(about.get("learns", [])))
+    numbers, squeezed = _unpacked(found.numbers, about.get("squeezed", {}))
+    bro.remember(numbers, learns=set(about.get("learns", [])))
+    for name, value in squeezed.items():
+        _put(bro, name, value)  # remember() unpacked them: put them back squeezed
     history = about.get("history", {})
     bro.history.losses = list(history.get("losses", []))
     bro.history.check_losses = list(history.get("check_losses", []))
@@ -163,6 +173,8 @@ class Weight:
     file: Path | None
     #: The kind of numbers (``float32``: 4 bytes each).
     dtype: str
+    #: If its weights are squeezed: to how many bits.
+    squeezed: int | None = None
 
     def __str__(self) -> str:
         if self.numbers == 0:
@@ -171,6 +183,11 @@ class Weight:
                 "sees data."
             )
         each = bytes_per_number(self.dtype)
+        kind = (
+            f"weights squeezed to {self.squeezed} bits"
+            if self.squeezed is not None
+            else f"{each} byte{'s' * (each != 1)} per number: {self.dtype}"
+        )
         disk = (
             f"{size_in_words(self.on_disk)} ({self.file})"
             if self.on_disk is not None
@@ -179,8 +196,7 @@ class Weight:
         return "\n".join(
             [
                 f'brain "{self.name}": {self.numbers:,} numbers',
-                f"  in memory: {size_in_words(self.in_memory)} "
-                f"({each} byte{'s' * (each != 1)} per number: {self.dtype})",
+                f"  in memory: {size_in_words(self.in_memory)} ({kind})",
                 f"  on disk:   {disk}",
             ]
         )
@@ -194,11 +210,53 @@ def weigh(bro: Brain) -> Weight:
     return Weight(
         name=bro.name,
         numbers=sum(value.size for value in numbers),
-        in_memory=sum(value.size * bytes_per_number(value.dtype) for value in numbers),
+        in_memory=sum(_room(value) for value in numbers),
         on_disk=kept.stat().st_size if kept is not None and kept.is_file() else None,
         file=kept if kept is not None and kept.is_file() else None,
         dtype=kinds.most_common(1)[0][0] if kinds else "float32",
+        squeezed=min(bits)
+        if (bits := [v.bits for v in numbers if isinstance(v, Squeezed)])
+        else None,
     )
+
+
+def _room(value: Numbers) -> int:
+    if isinstance(value, Squeezed):
+        return value.nbytes
+    return value.size * bytes_per_number(value.dtype)
+
+
+#: How the scale of a squeezed number is named in a file: "layers.0.weights:scale".
+SCALE = ":scale"
+
+
+def _packed(numbers: dict[str, Numbers]) -> tuple[dict[str, Numbers], dict[str, int]]:
+    """Squeezed numbers are written as they are kept: small whole numbers, and scales."""
+    packed: dict[str, Numbers] = {}
+    squeezed: dict[str, int] = {}
+    for name, value in numbers.items():
+        if not isinstance(value, Squeezed):
+            packed[name] = value
+            continue
+        packed[name] = Numbers(value.codes, dtype=get_backend().dtype(value.codes))
+        if value.scale is not None:
+            packed[name + SCALE] = Numbers(value.scale, dtype="float32")
+        squeezed[name] = value.bits
+    return packed, squeezed
+
+
+def _unpacked(
+    numbers: dict[str, Numbers], squeezed: dict[str, int]
+) -> tuple[dict[str, Numbers], dict[str, Squeezed]]:
+    found: dict[str, Squeezed] = {}
+    rest = dict(numbers)
+    for name, bits in squeezed.items():
+        codes = rest.pop(name)
+        scale = rest.pop(name + SCALE, None)
+        found[name] = Squeezed(
+            codes.data, None if scale is None else scale.data, int(bits), codes.shape
+        )
+    return {**rest, **found}, found
 
 
 # ---------------------------------------------------------------- words
@@ -258,6 +316,7 @@ def _brain_recipe(bro: Brain) -> dict[str, Any]:
         "slow_down_over_time": bro._slow_down,
         "calm_down": bro._calm_down,
         "stop_when_bored": bro._patience,
+        "pretend_bigger_bites": bro._bites_per_step,
         "seen_shape": None if bro._seen_shape is None else list(bro._seen_shape),
     }
 
@@ -279,6 +338,7 @@ def _rebuild(recipe: dict[str, Any]) -> Brain:
     bro._slow_down = recipe.get("slow_down_over_time", False)
     bro._calm_down = recipe.get("calm_down")
     bro._patience = recipe.get("stop_when_bored")
+    bro._bites_per_step = recipe.get("pretend_bigger_bites", 1)
     seen = recipe.get("seen_shape")
     bro._seen_shape = None if seen is None else tuple(seen)
     return bro

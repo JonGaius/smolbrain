@@ -51,6 +51,7 @@ from smolbrain.data import (
     split,
     to_folder,
 )
+from smolbrain.efficiency import Budget, Squeezed
 from smolbrain.errors import (
     BadDataError,
     BadFileError,
@@ -73,6 +74,7 @@ from smolbrain.errors import (
     WrongShapeError,
     WrongThingError,
 )
+from smolbrain.hardware import Machine, system_info, what_can_i_afford
 from smolbrain.layers import (
     Conv2D,
     Conv2d,
@@ -145,6 +147,7 @@ __all__ = [
     "BadDataError",
     "BadFileError",
     "Brain",
+    "Budget",
     "Conv2D",
     "Conv2d",
     "Dataset",
@@ -158,6 +161,7 @@ __all__ = [
     "Layer",
     "Linear",
     "LooksAt",
+    "Machine",
     "MakeItFair",
     "MaxPool2d",
     "MaxPooling2D",
@@ -182,6 +186,7 @@ __all__ = [
     "SmartSteps",
     "SmolbrainError",
     "SmolbrainWarning",
+    "Squeezed",
     "TooBigError",
     "TooMuchChoppingWarning",
     "TooSlowWarning",
@@ -245,10 +250,12 @@ __all__ = [
     "squash01",
     "squash_both_ways",
     "surprise",
+    "system_info",
     "tanh",
     "tensor",
     "to_folder",
     "train",
+    "what_can_i_afford",
     "yes_no_surprise",
     "yes_or_no",
     "zeros",

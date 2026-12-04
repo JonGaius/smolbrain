@@ -53,6 +53,7 @@ def be_wrong_less(
     slow_down_over_time: bool = False,
     stop_when_bored: int | None = None,
     check_with: tuple[object, object] | None = None,
+    pretend_bigger_bites: int = 1,
     quiet: bool = False,
 ) -> History:
     """Teach ``brain`` to give ``answers`` for ``inputs``. Returns the :class:`History`.
@@ -71,9 +72,13 @@ def be_wrong_less(
     - ``check_with``: ``(inputs, answers)`` the brain does *not* learn from. After
       each round, it is measured on them too: that's how you see it memorizing.
       ``stop_when_bored`` then watches this loss instead.
+    - ``pretend_bigger_bites``: take one step every that many bites, with their
+      blame added up. Steps as good as with bites that many times bigger, with
+      the memory of one small bite (*gradient accumulation*).
     - ``quiet``: don't print progress.
     """
     judge = find_judge(judged_by)
+    _check_pretend(pretend_bigger_bites)
     inputs, answers = _as_numbers(inputs), _as_numbers(answers)
     count = _check_data(inputs, answers)
     check = None
@@ -108,23 +113,31 @@ def be_wrong_less(
             optimizer.step_size = slowed_down_step(start_step, round_number, times)
 
         total = 0.0
-        for rows in _bites(count, bite_size):
-            x, y = _rows(inputs, rows), _rows(answers, rows)
-            # quiet_overflow: GaveUpError explains it better than NumPy's warnings.
-            with learning_mode(), get_backend().quiet_overflow():
-                loss = judge(brain(x), y)
-            value = loss.item()
-            if not math.isfinite(value):
-                raise GaveUpError(
-                    f"the numbers exploded at round {round_number + 1}: the loss became {value}.",
-                    try_this="carefully=True, a smaller step=, or calm_down=1.0",
-                )
+        bites = list(_bites(count, bite_size))
+        for start in range(0, len(bites), pretend_bigger_bites):
+            # One step for a group of bites: their blame adds up, each counting
+            # for its share of the group (as if they were one big bite).
+            group = bites[start : start + pretend_bigger_bites]
+            in_group = sum(_length(rows, count) for rows in group)
             optimizer.forget_blame()
-            loss.find_who_to_blame()
+            for rows in group:
+                x, y = _rows(inputs, rows), _rows(answers, rows)
+                # quiet_overflow: GaveUpError explains it better than NumPy's warnings.
+                with learning_mode(), get_backend().quiet_overflow():
+                    loss = judge(brain(x), y)
+                value = loss.item()
+                if not math.isfinite(value):
+                    raise GaveUpError(
+                        f"the numbers exploded at round {round_number + 1}: the loss became "
+                        f"{value}.",
+                        try_this="carefully=True, a smaller step=, or calm_down=1.0",
+                    )
+                share = _length(rows, count) / in_group
+                (loss * share if share != 1 else loss).find_who_to_blame()
+                total += value * _length(rows, count)
             if calm_down is not None:
                 calm_blame_down(numbers, calm_down)
             optimizer.take_step()
-            total += value * _length(rows, count)
 
         round_loss = total / count
         history.losses.append(round_loss)
@@ -220,6 +233,14 @@ def _loss_on(brain: Layer, judge: Judge, inputs: Numbers, answers: Numbers) -> f
 
 #: How many examples ``check_with`` measures at once.
 CHECK_SLICE = 4096
+
+
+def _check_pretend(times: int) -> None:
+    if not isinstance(times, int) or isinstance(times, bool) or times < 1:
+        raise WrongShapeError(
+            f"pretend_bigger_bites is a number of bites per step, from 1. got {times!r}.",
+            try_this="pretend_bigger_bites=4: one step every 4 bites",
+        )
 
 
 def _short(value: float) -> str:

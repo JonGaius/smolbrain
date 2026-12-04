@@ -33,7 +33,7 @@ __all__ = ["Numbers"]
 Operand = Union["Numbers", float, int]
 
 
-def _nothing_to_do() -> None:
+def _nothing_to_do(out: Numbers) -> None:
     """The backward rule of numbers that were not made by an operation."""
 
 
@@ -66,7 +66,7 @@ class Numbers:
 
         # How it was made: the numbers it came from, and how to pass blame back to them.
         self._parents: tuple[Numbers, ...] = ()
-        self._backward: Callable[[], None] = _nothing_to_do
+        self._backward: Callable[[Numbers], None] = _nothing_to_do
         self._op: str = ""
 
     @classmethod
@@ -85,7 +85,14 @@ class Numbers:
         """Add some blame to this block. Blame adds up when a number is used several times."""
         if not self.blame_me:
             return
-        blame = get_backend().array(blame, self.dtype)
+        backend = get_backend()
+        # Numbers you made yourself get their own copy: you may change it. The blame
+        # of numbers made along the way is only read, so no copy (less memory).
+        blame = (
+            backend.as_kind(blame, self.dtype)
+            if self._parents
+            else backend.array(blame, self.dtype)
+        )
         self.blame = blame if self.blame is None else self.blame + blame
 
     # ------------------------------------------------------------ looking at it
@@ -131,7 +138,7 @@ class Numbers:
         other = _as_numbers(other, like=self)
         out = Numbers._from_op(_combine(self, other, "add", lambda a, b: a + b), (self, other), "+")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # a + b: if the sum is off by some amount, a and b are both fully to blame.
             self._receive_blame(_unbroadcast(out.blame, self.shape))
             other._receive_blame(_unbroadcast(out.blame, other.shape))
@@ -145,7 +152,7 @@ class Numbers:
     def __neg__(self) -> Numbers:
         out = Numbers._from_op(-self.data, (self,), "neg")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # -a: same blame, opposite direction.
             self._receive_blame(-out.blame)
 
@@ -166,7 +173,7 @@ class Numbers:
             _combine(self, other, "multiply", lambda a, b: a * b), (self, other), "*"
         )
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # a * b: a's blame is scaled by b, and b's blame is scaled by a.
             # (If b is big, a small change in a makes a big change in the result.)
             self._receive_blame(_unbroadcast(out.blame * other.data, self.shape))
@@ -183,7 +190,7 @@ class Numbers:
             raise TypeError("x ** y only works when y is a plain number (like 2 or 0.5), for now.")
         out = Numbers._from_op(self.data**power, (self,), f"**{power}")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # a ** p: the blame is scaled by p * a ** (p - 1). (The power rule.)
             self._receive_blame(out.blame * power * self.data ** (power - 1))
 
@@ -201,7 +208,7 @@ class Numbers:
         _check_matmul(self, other)
         out = Numbers._from_op(self.data @ other.data, (self, other), "@")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # a @ b: each number of a met a whole column of b, and each number of b met
             # a whole row of a. Passing blame back is the same multiplication, flipped.
             backend = get_backend()
@@ -220,7 +227,7 @@ class Numbers:
         """e to the power of each number."""
         out = Numbers._from_op(get_backend().exp(self.data), (self,), "exp")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # exp(a) is its own derivative: the blame is scaled by the result itself.
             self._receive_blame(out.blame * out.data)
 
@@ -231,7 +238,7 @@ class Numbers:
         """The natural logarithm of each number."""
         out = Numbers._from_op(get_backend().log(self.data), (self,), "log")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # log(a): the blame is divided by a. Small numbers get a lot of blame.
             self._receive_blame(out.blame / self.data)
 
@@ -242,7 +249,7 @@ class Numbers:
         """Squash each number between -1 and 1 (the hyperbolic tangent)."""
         out = Numbers._from_op(get_backend().tanh(self.data), (self,), "tanh")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # tanh(a): the blame is scaled by 1 - tanh(a) ** 2. Near 0 it flows freely;
             # for big numbers, where tanh is flat, almost nothing gets through.
             self._receive_blame(out.blame * (1 - out.data**2))
@@ -282,7 +289,7 @@ class Numbers:
         backend = get_backend()
         out = Numbers._from_op(backend.sum(self.data, axes, keepdims), (self,), "sum")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # Every number that went into the sum is fully to blame: the blame of the sum
             # is copied back to each of them.
             kept_shape = tuple(
@@ -306,7 +313,7 @@ class Numbers:
         backend = get_backend()
         out = Numbers._from_op(backend.max(self.data, axes, keepdims), (self,), "max")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # Only the winner made the maximum, so only the winner gets blamed.
             # (If several numbers tie for first place, they share the blame.)
             kept_shape = tuple(
@@ -336,7 +343,7 @@ class Numbers:
             ) from None
         out = Numbers._from_op(data, (self,), "reshape")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # Reshaping moves nothing: the blame just takes the old shape back.
             self._receive_blame(backend.reshape(out.blame, self.shape))
 
@@ -353,7 +360,7 @@ class Numbers:
         backend = get_backend()
         out = Numbers._from_op(backend.transpose(self.data, order), (self,), "transpose")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # Swap the blame back the other way.
             undo = tuple(sorted(range(len(order)), key=order.__getitem__))
             self._receive_blame(backend.transpose(out.blame, undo))
@@ -393,7 +400,7 @@ class Numbers:
         backend = get_backend()
         out = Numbers._from_op(backend.windows(self.data, size, step, pad), (self,), "windows")
 
-        def backward() -> None:
+        def backward(out: Numbers) -> None:
             # A pixel can be in several squares at once: it gets the blame of each of them.
             self._receive_blame(backend.add_windows(out.blame, self.shape, size, step, pad))
 
@@ -436,7 +443,7 @@ class Numbers:
         self._receive_blame(get_backend().ones(self.shape, self.dtype))
         for node in reversed(order):
             if node._parents:  # numbers you created yourself have no one to pass blame to
-                node._backward()
+                node._backward(node)
 
     def forget_blame(self) -> None:
         """Clear the blame, before the next ``find_who_to_blame()``."""

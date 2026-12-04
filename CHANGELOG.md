@@ -8,6 +8,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 9, "Doing more with less": `bro.budget(data, bite_size=)` (also
+  `estimate_memory`) counts the memory learning will take before it starts (numbers,
+  blame, the steps' memory, one step, one bite, the data) and says if it fits;
+  `sb.what_can_i_afford()` (also `system_info`) gives the memory, free memory and cores.
+- `bro.pretend_bigger_bites(4)` (also `gradient_accumulation`), and
+  `pretend_bigger_bites=` in `sb.be_wrong_less`: one step every 4 bites, their blame
+  added up.
+- `bro.squeeze(16 / 8)` (also `quantize`): float16, or int8 with one scale per neuron
+  (symmetric). Squeezed brains answer but refuse to learn, are kept squeezed in `.smol`
+  files, and `weigh()` / `show_me_inside()` say so. `bro.fit_in("150KB")` squeezes just
+  enough, or raises `TooBigError`.
+- `Backend.as_kind()`.
+
 - Chapter 8, "Seeing things": `sb.pattern_finder(count, size=3, step=1, keep_size=False)`
   (also `Conv2d` / `Conv2D`), a convolution that gives one map per pattern, and
   `sb.shrink(size=2)` (also `MaxPool2d` / `MaxPooling2D`), max pooling. Images are
@@ -104,3 +117,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Errors and warnings that teach (`smolbrain.errors`), with French twins (`smolbrain.fr`).
 - Dictionaries (EN/FR), architecture notes, first ADRs, roadmap.
 - Logo: the pixel brain and the `smo\Bra!n` wordmark (`docs/public/`).
+
+### Fixed
+
+- Backward rules receive their result (`backward(out)`) instead of holding it in a
+  closure: no more reference cycles, so a finished calculation is freed at once. Learning
+  the seeing digits brain went from about 1 GB to under 100 MB.
+- Checking for missing values no longer copies the data (one sum first, then rows).
+- Blame is no longer copied when it is already the right kind.

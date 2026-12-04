@@ -173,3 +173,22 @@ def test_max_shares_blame_between_ties() -> None:
     a = sb.numbers([1.0, 3.0, 3.0], blame_me=True)
     a.max().find_who_to_blame()
     assert a.blame.tolist() == [0.0, 0.5, 0.5]
+
+
+def test_a_finished_calculation_is_freed_at_once() -> None:
+    # Each blame rule gets its result as an argument instead of holding on to it:
+    # no loop of references, so Python frees the calculation as soon as it's unused.
+    import gc
+    import weakref
+
+    gc.disable()
+    try:
+        w = sb.numbers([[1.0, 2.0]], blame_me=True)
+        out = ((w * 2) @ sb.numbers([[1.0], [3.0]])).sum() + 1
+        out.find_who_to_blame()
+        watch = weakref.ref(out)
+        del out
+        assert watch() is None
+        assert w.blame is not None
+    finally:
+        gc.enable()
