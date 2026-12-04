@@ -54,6 +54,7 @@ print(sb.__version__)
 | 7 | [Keeping a brain around: `.smol` files](./07-keeping-a-brain) | ✅ Ready |
 | 8 | [Seeing things: pattern finders and shrinking](./08-seeing-things) | ✅ Ready |
 | 9 | [Doing more with less: budget and squeezing](./09-doing-more-with-less) | ✅ Ready |
+| 10 | [Paying attention: reading words in order](./10-paying-attention) | ✅ Ready |
 
 The full plan is on the [roadmap](/project/roadmap).
 

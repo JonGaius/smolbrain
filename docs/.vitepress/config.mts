@@ -58,6 +58,7 @@ export default defineConfig({
                 { text: '7. Keeping a brain around', link: '/book/07-keeping-a-brain' },
                 { text: '8. Seeing things', link: '/book/08-seeing-things' },
                 { text: '9. Doing more with less', link: '/book/09-doing-more-with-less' },
+                { text: '10. Paying attention', link: '/book/10-paying-attention' },
               ],
             },
             {
@@ -110,6 +111,7 @@ export default defineConfig({
                 { text: '7. Garder un cerveau', link: '/fr/livre/07-garder-un-cerveau' },
                 { text: '8. Voir des choses', link: '/fr/livre/08-voir-des-choses' },
                 { text: '9. Faire plus avec moins', link: '/fr/livre/09-faire-plus-avec-moins' },
+                { text: '10. Faire attention', link: '/fr/livre/10-faire-attention' },
               ],
             },
             {

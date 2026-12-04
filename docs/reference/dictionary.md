@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, the layers for sentences (`sb.word_to_numbers`, `sb.mash`, `sb.remembers_order`, `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut`, `sb.thinking_block`), `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -39,6 +39,9 @@ import smolbrain as sb
 | `x.exp()` / `x.log()` | `exp()` / `log()` | Exponentielle / logarithme de chaque nombre |
 | `x.tanh()` | `tanh()` | Écrase chaque nombre entre -1 et 1 |
 | `x.max(axis=0)` | `max()` | Le plus grand nombre. Seul le gagnant reçoit le blâme |
+| `a @ b` sur 3 dimensions ou plus | `matmul` (batched) | Chaque paire de grilles est multipliée de son côté : `(exemples, mots, 16) @ (16, 32)` *(chapitre 10)* |
+| `x[:, 2]`, `x[1:3]`, `table[mots]` | `x[...]` (indexing) | Choisit des nombres. Seuls ceux-là reçoivent du blâme ; un nombre choisi deux fois reçoit les deux *(chapitre 10)* |
+| `sb.stack([a, b], axis=1)` | `torch.stack` | Empile des blocs de même forme le long d'une nouvelle dimension *(chapitre 10)* |
 | `x.windows(3, step=1, pad=0)` | `unfold()` | Tous les carrés de 3 x 3 d'un lot d'images `(exemples, hauteur, largeur, cartes)`. Un pixel dans plusieurs carrés reçoit le blâme de chacun *(chapitre 8)* |
 | `x > 0`, `x <= y`... | comparaisons | Des 1 (vrai) et des 0 (faux). Ne renvoient jamais de blâme |
 | `x.item()` / `x.tolist()` | `item()` / `tolist()` | Un seul nombre Python / des listes Python |
@@ -94,6 +97,8 @@ class Doubler(sb.Layer):
 
 > ✅ **Disponible depuis le chapitre 8** : `sb.pattern_finder(count, size=3, step=1, keep_size=False, inputs=None, then=sb.ignore_negatives)` (`Conv2d`, `Conv2D`), `sb.shrink(size=2)` (`MaxPool2d`, `MaxPooling2D`), et `sb.mess_with_it(shift=2, rotate=10, zoom=0.1, flip=False)` (`augment`, `RandomAugment`), une **couche** qui ne fait quelque chose que pendant l'apprentissage, comme `forget_on_purpose`. `mess_with_it(...).on(data)` abîme une copie d'un dataset une fois, pour tester. Les images ont la forme `(hauteur, largeur)` en gris, `(hauteur, largeur, 3)` en couleurs (les couleurs en dernier, comme Keras). Voir le [chapitre 8](/book/08-seeing-things).
 
+> ✅ **Disponible depuis le chapitre 10**, pour les phrases (forme `(exemples, mots, nombres par mot)`) : `sb.word_to_numbers(size, words=None)` (`Embedding`), `sb.mash()` (`GlobalAveragePooling1D`), `sb.remembers_order(size, kind="gru", every_step=False)` (`GRU`, et `sb.RNN` pour `kind="simple"`), `sb.pay_attention(heads=1)` (`MultiHeadAttention`, sans masque), `sb.position_tag()` (`PositionalEmbedding`, appris), `sb.keep_it_steady()` (`LayerNorm` ; pas de `BatchNorm`), `sb.shortcut(*layers)` (`Residual`), `sb.thinking_block(heads=1, wider=4)` (`TransformerBlock`, pre-norm). Voir le [chapitre 10](/book/10-paying-attention).
+
 ### Couches
 
 | Fonction | Alias | Ce que ça fait vraiment |
@@ -105,13 +110,16 @@ class Doubler(sb.Layer):
 | `sb.pattern_finder(32, step=2)` | `stride=2` | Avance le motif de 2 pixels à la fois : des cartes 2 fois plus petites |
 | `sb.shrink(2)` | `MaxPool2d` | Garde le plus grand nombre de chaque carré de 2 x 2 : l'image devient 2 fois plus petite dans chaque sens |
 | `sb.flatten()` | `Flatten` | Transforme une image en une ligne de nombres |
-| `sb.word_to_numbers(vocab=5000, size=64)` | `Embedding` | Transforme chaque mot en liste de nombres |
-| `sb.remembers_order(64)` | `RNN` / `GRU` | Lit une séquence dans l'ordre, un mot à la fois, et garde un résumé de ce qu'il a lu *(chapitre 10)* |
-| `sb.pay_attention(heads=4)` | `MultiHeadAttention` | Chaque mot regarde les autres mots pour se comprendre |
-| `sb.thinking_block(size=128, heads=4)` | `TransformerBlock` | Un bloc de transformer complet (attention + neurones) |
-| `sb.position_tag()` | `PositionalEncoding` | Dit à chaque mot à quelle place il est |
-| `sb.keep_it_steady()` | `LayerNorm` / `BatchNorm` | Garde les nombres dans une plage raisonnable pendant l'apprentissage |
-| `sb.shortcut(block)` | `Residual` | Laisse l'info passer à côté d'un bloc. Aide les réseaux profonds |
+| `sb.word_to_numbers(64)` | `Embedding` | Donne à chaque mot une liste de 64 nombres, apprise. Le nombre de mots vient du vocabulaire |
+| `sb.mash()` | `GlobalAveragePooling1D` | La moyenne des mots d'une phrase : une seule liste de nombres. L'ordre est perdu |
+| `sb.remembers_order(64)` | `GRU` | Lit une phrase dans l'ordre, un mot à la fois, et garde un résumé de 64 nombres. Ses portes l'empêchent d'oublier le début |
+| `sb.remembers_order(64, kind="simple")` | `RNN` | Pareil, sans portes : le blâme s'efface sur les longues phrases |
+| `sb.remembers_order(64, every_step=True)` | `return_sequences=True` | Donne la mémoire après chaque mot, pour une autre couche qui lit derrière |
+| `sb.pay_attention(heads=4)` | `MultiHeadAttention` | Chaque mot pose une question, la compare avec l'étiquette de chaque mot, et prend leurs contenus |
+| `sb.position_tag()` | `PositionalEmbedding` | Ajoute à chaque mot une liste de nombres pour sa place, apprise. Sans elle, l'attention ne voit pas l'ordre |
+| `sb.keep_it_steady()` | `LayerNorm` | Donne aux nombres de chaque mot une moyenne de 0 et un écart de 1 |
+| `sb.shortcut(*layers)` | `Residual` | Ajoute ce qui entre à ce que donnent ses couches. Aide les réseaux profonds |
+| `sb.thinking_block(heads=4)` | `TransformerBlock` | Un bloc de transformer : attention puis neurones sur chaque mot, avec `keep_it_steady` et des raccourcis |
 | `sb.unshrink(2)` | `Upsample` | Le contraire de `shrink` : chaque pixel devient un carré de 2 x 2 *(chapitre 15)* |
 | `sb.fuzzy_middle(8)` | `VAE` (reparameterization) | Au milieu d'un autoencodeur : 8 nombres un peu flous, pour pouvoir en inventer de nouveaux *(chapitre 15)* |
 | `sb.ask_the_neighbors(64)` | `GCNConv` / `GraphConv` | Chaque point d'un graphe mélange ce qu'il sait avec ce que savent ses voisins *(chapitre 16)* |
@@ -144,6 +152,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 ## 4. Les données
 
 > ✅ **Disponible depuis le chapitre 5** : `sb.Dataset`, `sb.from_lists`, `sb.from_csv` (`read_csv`, avec `answer=` et `ignore=`), `sb.split`, `sb.shuffle`, `sb.peek` (`head`), `data.right_answers()`, `bro.here_is_stuff(data)`, et `sb.datasets.flowers()`, `houses()`, `digits()`, `clothes()` (avec `test_set=True` pour les deux derniers). `sb.make_it_fair()` est devenu une **couche** (section 3), pour que le cerveau garde l'échelle.
+> ✅ **Depuis le chapitre 10** : `sb.from_sentences(sentences, answers, length=None)` (`TextVectorization`, en très simple) : le vocabulaire (`data.vocabulary`), un numéro par mot, `""` pour compléter, `"?"` pour les mots inconnus ; `sb.sentences(length, vocabulary)` pour `looks_at` ; `bro.guess("the cat saw the dog")` lit du texte ; `sb.datasets.who_did_it(count=10_000, chatter=True)`.
 > ✅ **Depuis le chapitre 8** : `sb.from_folder(folder, size=, colors=)` (`ImageFolder`), qui lit les PNG tout seul (et les JPEG avec Pillow, s'il est installé), et `sb.to_folder(data, folder)` (`save_images`), son contraire. `mess_with_it` est une couche (section 3).
 > Plus tard : `from_text` et `shakespeare` au chapitre 11 (le texte).
 
@@ -156,6 +165,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `sb.to_folder(data, "some_digits/")` | `save_images()` | Écrit les images d'un dataset en fichiers PNG, un dossier par réponse |
 | `sb.from_csv("houses.csv", answer="price")` | `read_csv()` | Charge un tableau, avec la colonne à prédire |
 | `sb.from_text("book.txt")` | `TextDataset` | Charge du texte brut |
+| `sb.from_sentences(sentences, answers)` | `TextVectorization` | Des phrases : chaque mot devient son numéro dans le vocabulaire, les phrases courtes sont complétées *(chapitre 10)* |
 | `sb.from_lists(inputs, answers)` | `TensorDataset` | Charge des données déjà en mémoire. Des noms deviennent des choix, par ordre alphabétique |
 
 ### Datasets intégrés
@@ -166,6 +176,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `sb.datasets.clothes()` | `FashionMNIST` | Petites images de vêtements |
 | `sb.datasets.flowers()` | `Iris` | 150 fleurs mesurées, le classique |
 | `sb.datasets.houses()` | `California Housing` | Prix de maisons, pour la régression |
+| `sb.datasets.who_did_it()` | | 10 000 petites phrases sur deux animaux : lequel l'a fait ? Seul l'ordre des mots le dit. Fabriqué par smolbrain *(chapitre 10)* |
 | `sb.datasets.shakespeare()` | `TinyShakespeare` | Du texte pour entraîner un mini LLM |
 
 ### Préparer
@@ -260,6 +271,7 @@ Le cœur de smolbrain.
 | `bro.worst_guesses(test_data, 10)` | `top_errors()` | Les 10 exemples où il s'est le plus trompé |
 | `bro.what_it_looks_at(image)` | `saliency_map()` | Montre quelles parties de l'image ont compté |
 | `bro.what_it_sees(image)` | `feature_maps()` | Dessine les cartes d'un `pattern_finder` : où il a trouvé chacun de ses motifs *(chapitre 8)* |
+| `bro.who_looks_at_whom("the dog was seen by the cat")` | `attention_map()` | Pour une phrase : combien chaque mot a regardé chaque mot, en %. `head=` pour une seule tête *(chapitre 10)* |
 | `bro.why()` | `explain()` | Explique ses choix (architecture, réglages auto, quantization, résultats) |
 
 ---
@@ -357,7 +369,7 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 | `NotLearningWarning` | La loss ne bouge pas | `wrong the same amount for 10 rounds. try a bigger brain or a bigger step.` |
 | `TooSlowWarning` | Tourne sur CPU alors qu'un GPU est dispo | `you have a GPU and I'm on CPU. try run_on("auto").` |
 | `UnfairDataWarning` | Classes déséquilibrées | `95% of your examples are "cat". I could say "cat" every time and be 95% right.` |
-| `TooMuchChoppingWarning` | Le prompt dépasse la mémoire du LLM | `your prompt is 3000 tokens, I remember 2048. the beginning will be forgotten.` |
+| `TooMuchChoppingWarning` | Une phrase plus longue que ce que le cerveau lit : la fin est coupée (chapitre 10). Plus tard : le prompt dépasse la mémoire du LLM | `your prompt is 3000 tokens, I remember 2048. the beginning will be forgotten.` |
 
 ---
 

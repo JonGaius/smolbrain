@@ -94,6 +94,7 @@ class Doubleur(sb.Couche):
 ## 3. Les types de couches
 
 > ✅ **Disponible depuis le chapitre 8**, avec les noms anglais : `sb.pattern_finder`, `sb.shrink` et `sb.mess_with_it` (une couche, active seulement pendant l'apprentissage). Voir le [chapitre 8](/fr/livre/08-voir-des-choses).
+> ✅ **Depuis le chapitre 10**, avec les noms anglais : `sb.word_to_numbers`, `sb.mash`, `sb.remembers_order` (GRU, ou `kind="simple"`), `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut` et `sb.thinking_block`. Voir le [chapitre 10](/fr/livre/10-faire-attention).
 
 ### Couches
 
@@ -103,13 +104,14 @@ class Doubleur(sb.Couche):
 | `sb.chercheur_de_motifs(32, taille=3)` | `pattern_finder()` | Cherche 32 motifs de 3 x 3 pixels partout dans une image. Donne une carte par motif |
 | `sb.retrecir(2)` | `shrink()` | Garde le plus grand nombre de chaque carré de 2 x 2 : l'image devient 2 fois plus petite |
 | `sb.aplatir()` | `flatten()` | Transforme une image en une ligne de nombres |
-| `sb.mots_en_nombres(vocab=5000, taille=64)` | `word_to_numbers()` | Transforme chaque mot en liste de nombres |
-| `sb.retient_l_ordre(64)` | `remembers_order()` | Lit une séquence dans l'ordre, un mot à la fois, et garde un résumé de ce qu'il a lu *(chapitre 10)* |
-| `sb.faire_attention(tetes=4)` | `pay_attention()` | Chaque mot regarde les autres mots pour se comprendre |
-| `sb.bloc_de_reflexion(taille=128, tetes=4)` | `thinking_block()` | Un bloc de transformer complet (attention + neurones) |
-| `sb.numero_de_place()` | `position_tag()` | Dit à chaque mot à quelle place il est |
-| `sb.garder_stable()` | `keep_it_steady()` | Garde les nombres dans une plage raisonnable pendant l'apprentissage |
-| `sb.raccourci(bloc)` | `shortcut()` | Laisse l'info passer à côté d'un bloc. Aide les réseaux profonds |
+| `sb.mots_en_nombres(64)` | `word_to_numbers()` | Donne à chaque mot une liste de 64 nombres, apprise |
+| `sb.ecraser()` | `mash()` | La moyenne des mots d'une phrase. L'ordre est perdu |
+| `sb.retient_l_ordre(64)` | `remembers_order()` | Lit une phrase dans l'ordre, un mot à la fois, et garde un résumé (GRU ; `kind="simple"` pour un RNN) |
+| `sb.faire_attention(tetes=4)` | `pay_attention()` | Chaque mot pose une question, la compare avec l'étiquette de chaque mot, et prend leurs contenus |
+| `sb.numero_de_place()` | `position_tag()` | Ajoute à chaque mot une liste de nombres pour sa place. Sans elle, l'attention ne voit pas l'ordre |
+| `sb.garder_stable()` | `keep_it_steady()` | Donne aux nombres de chaque mot une moyenne de 0 et un écart de 1 |
+| `sb.raccourci(couches)` | `shortcut()` | Ajoute ce qui entre à ce que donnent ses couches. Aide les réseaux profonds |
+| `sb.bloc_de_reflexion(tetes=4)` | `thinking_block()` | Un bloc de transformer : attention puis neurones sur chaque mot, avec des raccourcis |
 | `sb.agrandir(2)` | `unshrink()` | Le contraire de `retrecir` : chaque pixel devient un carré de 2 x 2 *(chapitre 15)* |
 | `sb.milieu_flou(8)` | `fuzzy_middle()` | Au milieu d'un autoencodeur : 8 nombres un peu flous, pour en inventer de nouveaux *(chapitre 15)* |
 | `sb.demander_aux_voisins(64)` | `ask_the_neighbors()` | Chaque point d'un graphe mélange ce qu'il sait avec ce que savent ses voisins *(chapitre 16)* |
@@ -142,7 +144,7 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 
 > ✅ **Disponible depuis le chapitre 5**, avec les noms anglais : `sb.from_lists`, `sb.from_csv`, `sb.split`, `sb.shuffle`, `sb.peek`, `bro.here_is_stuff`, `data.right_answers()`, et `sb.datasets.flowers()`, `houses()`, `digits()`, `clothes()`. `make_it_fair` est devenu une **couche**. Voir le [chapitre 5](/fr/livre/05-donnees).
 > ✅ **Depuis le chapitre 8** : `sb.from_folder` et `sb.to_folder` (les dossiers d'images), et `sb.mess_with_it`, devenu une couche.
-> Plus tard : le texte au chapitre 11.
+> ✅ **Depuis le chapitre 10** : `sb.from_sentences(phrases, reponses)` (le vocabulaire, un numéro par mot) et `sb.datasets.who_did_it()`. Plus tard : le texte libre au chapitre 11.
 
 ### Charger
 
@@ -153,6 +155,7 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 | `sb.depuis_csv("maisons.csv", reponse="prix")` | `from_csv()` | Charge un tableau, avec la colonne à prédire |
 | `sb.depuis_texte("livre.txt")` | `from_text()` | Charge du texte brut |
 | `sb.depuis_listes(entrees, reponses)` | `from_lists()` | Charge des données déjà en mémoire |
+| `sb.depuis_phrases(phrases, reponses)` | `from_sentences()` | Des phrases : chaque mot devient son numéro dans le vocabulaire *(chapitre 10)* |
 
 ### Datasets intégrés
 
@@ -162,6 +165,7 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 | `sb.datasets.vetements()` | `clothes()` | Petites images de vêtements (FashionMNIST) |
 | `sb.datasets.fleurs()` | `flowers()` | 150 fleurs mesurées (Iris), le classique |
 | `sb.datasets.maisons()` | `houses()` | Prix de maisons, pour la régression |
+| `sb.datasets.qui_l_a_fait()` | `who_did_it()` | 10 000 petites phrases sur deux animaux : lequel l'a fait ? *(chapitre 10)* |
 | `sb.datasets.shakespeare()` | `shakespeare()` | Du texte anglais pour entraîner un mini LLM |
 | `sb.datasets.moliere()` | `moliere()` | Pareil, mais en français. Bonus de la version FR |
 
@@ -249,6 +253,7 @@ Le cœur de smolbrain.
 | `cerveau.pires_reponses(donnees_test, 10)` | `worst_guesses()` | Les 10 exemples où il s'est le plus trompé |
 | `cerveau.ce_qu_il_regarde(image)` | `what_it_looks_at()` | Montre quelles parties de l'image ont compté |
 | `cerveau.ce_qu_il_voit(image)` | `what_it_sees()` | Dessine les cartes d'un chercheur de motifs : où il a trouvé chaque motif |
+| `cerveau.qui_regarde_qui(phrase)` | `who_looks_at_whom()` | Pour une phrase : combien chaque mot a regardé chaque mot *(chapitre 10)* |
 | `cerveau.pourquoi()` | `why()` | Explique ses choix (architecture, réglages auto, quantization, résultats) |
 
 ---
@@ -347,7 +352,7 @@ Avec `smolbrain.fr`, les messages s'affichent en français. Les erreurs françai
 | `AlertePasDeProgres` | `NotLearningWarning` | La loss ne bouge pas | `même nombre d'erreurs depuis 10 rounds. essaie un plus gros cerveau ou un plus grand pas.` |
 | `AlerteTropLent` | `TooSlowWarning` | Tourne sur CPU alors qu'un GPU est dispo | `t'as un GPU et je tourne sur le CPU. essaie tourner_sur("auto").` |
 | `AlerteDonneesInjustes` | `UnfairDataWarning` | Classes déséquilibrées | `95 % de tes exemples sont des "chat". je pourrais dire "chat" à chaque fois et avoir 95 % de bonnes réponses.` |
-| `AlerteTropLong` | `TooMuchChoppingWarning` | Le prompt dépasse la mémoire du LLM | `ton prompt fait 3000 tokens, je me souviens de 2048. le début sera oublié.` |
+| `AlerteTropLong` | `TooMuchChoppingWarning` | Une phrase plus longue que ce que le cerveau lit : la fin est coupée (chapitre 10). Plus tard : le prompt dépasse la mémoire du LLM | `ton prompt fait 3000 tokens, je me souviens de 2048. le début sera oublié.` |
 
 ---
 
