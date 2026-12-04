@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="docs/assets/logo.svg" alt="smolbrain logo: a low-resolution pixel brain" width="140">
-</p>
-
-<h1 align="center">smolbrain</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-wordmark-dark.svg">
+    <img src="docs/assets/logo-wordmark.svg" alt="smolbrain" width="420">
+  </picture>
+</h1>
 
 <p align="center"><strong>A tiny deep learning library that reads like a book.</strong><br>Small brain, low RAM.</p>
 
