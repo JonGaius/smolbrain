@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -204,16 +204,19 @@ Le cœur de smolbrain.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `bro.budget()` | `estimate_memory()` | Estime la mémoire nécessaire **avant** de lancer quoi que ce soit |
-| `sb.what_can_i_afford()` | `system_info()` | Montre la RAM, la VRAM et les cœurs disponibles |
-| `bro.bite_size(32)` | `batch_size=` | Nombre d'exemples traités en même temps (moins = moins de mémoire) |
-| `bro.pretend_bigger_bites(4)` | `gradient_accumulation` | Simule un batch 4× plus gros sans la mémoire qui va avec |
-| `bro.use_smaller_numbers()` | `mixed_precision` | Calcule en 16 bits au lieu de 32 : deux fois moins de mémoire |
+| `bro.budget(data, bite_size=)` | `estimate_memory()` | Estime la mémoire nécessaire **avant** de lancer quoi que ce soit, ligne par ligne (nombres, blâme, mémoire des pas, un pas, une bouchée, données), et dit si ça rentre dans la mémoire libre |
+| `bite_size=32` (dans `be_wrong_less`) | `batch_size=` | Nombre d'exemples traités en même temps (moins = moins de mémoire) |
+| `bro.pretend_bigger_bites(4)` | `gradient_accumulation()` | Un pas toutes les 4 bouchées, avec leur blâme additionné : les pas d'une bouchée 4× plus grosse, la mémoire d'une petite. Aussi `pretend_bigger_bites=` dans `sb.be_wrong_less` |
+| `bro.squeeze(8)` | `quantize()` | Range chaque poids en 8 bits (un entier de -127 à 127 et une échelle par neurone) ou en 16 bits (`float16`) : 4 ou 2 fois plus petit. Le cerveau répond, mais n'apprend plus. Gardé serré dans le `.smol` |
+| `bro.fit_in("150KB")` | | Serre juste assez (16 bits, sinon 8) pour tenir dans cette mémoire. `TooBigError` si même 8 bits ne suffit pas |
+| `bro.use_smaller_numbers()` | `mixed_precision` | Calcule en 16 bits au lieu de 32 : deux fois moins de mémoire *(chapitre 14 : sur processeur avec NumPy, les `float16` sont des centaines de fois plus lents)* |
+| `bro.squeeze(4)` | `quantize(4)` | 4 bits par poids *(chapitre 12, avec QLoRA)* |
 | `bro.trade_speed_for_memory()` | `gradient_checkpointing` | Recalcule au lieu de stocker : plus lent, mais beaucoup moins de mémoire |
-| `bro.fit_in("4GB")` | `quantize()` | Compresse le modèle pour qu'il tienne dans cette mémoire (choisit int8/int4 tout seul) |
 | `bro.load_only_when_needed()` | `mmap` / `lazy_load` | Lit les poids sur le disque au lieu de tout mettre en RAM |
 | `bro.trim_useless(0.3)` | `prune()` | Supprime les 30 % de connexions les moins utiles |
 | `big.teach(small)` | `distill()` | Un gros cerveau entraîne un petit à l'imiter |
+
+> ✅ **Disponible depuis le chapitre 9** : `bro.budget()`, `pretend_bigger_bites`, `bro.squeeze(16 / 8)` et `bro.fit_in()`, avec leurs alias. `bro.weigh()` et `show_me_inside()` disent si un cerveau est serré. Le reste de la section est le plan. Voir le [chapitre 9](/book/09-doing-more-with-less).
 
 ---
 
@@ -221,6 +224,7 @@ Le cœur de smolbrain.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
+| `sb.what_can_i_afford()` | `system_info()` | Montre la mémoire (totale et libre), les cœurs, et le système. La carte graphique viendra au chapitre 14 *(chapitre 9)* |
 | `bro.run_on("auto")` | `to(device)` | Choisit le meilleur matériel disponible (par défaut) |
 | `bro.run_on("cpu" / "gpu" / "apple")` | `to("cuda")` / `to("mps")` | Force un matériel précis |
 | `sb.what_do_i_have()` | `device_info()` | Liste le matériel détecté |
@@ -230,7 +234,7 @@ Le cœur de smolbrain.
 
 ## 8. Vérifier et observer
 
-> ✅ **Disponible depuis le chapitre 6** : toute la section, avec ses alias. En plus : `bro.be_wrong_less(..., check_with=later)` mesure le cerveau sur des données dont il n'apprend pas, après chaque tour (`validation_data` chez Keras), et `stop_when_bored` les surveille ; `bro.show_progress(picture=True)` utilise matplotlib (`pip install "smolbrain[plot]"`) ; `data.example(i)` donne un seul exemple ; `prove_it` lance `MemorizedItWarning` quand le cerveau fait 10 points de mieux sur ce dont il a appris. `bro.why()` dit ses choix d'aujourd'hui (regard, réponses, dernière couche, juge, pas, bouchées, `make_it_fair`, entraînement, preuve) ; la quantization viendra au chapitre 9. Voir le [chapitre 6](/book/06-did-it-really-learn).
+> ✅ **Disponible depuis le chapitre 6** : toute la section, avec ses alias. En plus : `bro.be_wrong_less(..., check_with=later)` mesure le cerveau sur des données dont il n'apprend pas, après chaque tour (`validation_data` chez Keras), et `stop_when_bored` les surveille ; `bro.show_progress(picture=True)` utilise matplotlib (`pip install "smolbrain[plot]"`) ; `data.example(i)` donne un seul exemple ; `prove_it` lance `MemorizedItWarning` quand le cerveau fait 10 points de mieux sur ce dont il a appris. `bro.why()` dit ses choix d'aujourd'hui (regard, réponses, dernière couche, juge, pas, bouchées, `make_it_fair`, entraînement, preuve) ; depuis le chapitre 9, aussi `pretend_bigger_bites` et `squeeze`. Voir le [chapitre 6](/book/06-did-it-really-learn).
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|

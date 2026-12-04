@@ -57,6 +57,7 @@ print(sb.__version__)
 | 6 | [A-t-il vraiment appris ? Vérifier le travail d'un cerveau](./06-a-t-il-vraiment-appris) | ✅ Prêt |
 | 7 | [Garder un cerveau : les fichiers `.smol`](./07-garder-un-cerveau) | ✅ Prêt |
 | 8 | [Voir des choses : chercheurs de motifs et rétrécissement](./08-voir-des-choses) | ✅ Prêt |
+| 9 | [Faire plus avec moins : budget et serrage](./09-faire-plus-avec-moins) | ✅ Prêt |
 
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 

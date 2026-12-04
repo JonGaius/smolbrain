@@ -194,16 +194,18 @@ Le cœur de smolbrain.
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
-| `cerveau.budget()` | `budget()` | Estime la mémoire nécessaire **avant** de lancer quoi que ce soit |
-| `sb.ce_que_je_peux_me_payer()` | `what_can_i_afford()` | Montre la RAM, la VRAM et les cœurs disponibles |
-| `cerveau.taille_des_bouchees(32)` | `bite_size()` | Nombre d'exemples traités en même temps (moins = moins de mémoire) |
-| `cerveau.faire_semblant_de_grosses_bouchees(4)` | `pretend_bigger_bites()` | Simule un batch 4× plus gros sans la mémoire qui va avec |
-| `cerveau.utiliser_des_petits_nombres()` | `use_smaller_numbers()` | Calcule en 16 bits au lieu de 32 : deux fois moins de mémoire |
+| `cerveau.budget()` | `budget()` | Estime la mémoire nécessaire **avant** de lancer quoi que ce soit, ligne par ligne, et dit si ça rentre |
+| `taille_des_bouchees=32` | `bite_size=` | Nombre d'exemples traités en même temps (moins = moins de mémoire) |
+| `cerveau.faire_semblant_de_grosses_bouchees(4)` | `pretend_bigger_bites()` | Un pas toutes les 4 bouchées : les pas d'une bouchée 4× plus grosse, la mémoire d'une petite |
+| `cerveau.serrer(8)` | `squeeze()` | Range chaque poids en 8 bits (ou 16) : 4 fois (ou 2 fois) plus petit. Le cerveau répond, mais n'apprend plus |
+| `cerveau.utiliser_des_petits_nombres()` | `use_smaller_numbers()` | Calcule en 16 bits au lieu de 32 : deux fois moins de mémoire *(chapitre 14 : sur processeur, les `float16` sont des centaines de fois plus lents)* |
 | `cerveau.echanger_vitesse_contre_memoire()` | `trade_speed_for_memory()` | Recalcule au lieu de stocker : plus lent, mais beaucoup moins de mémoire |
-| `cerveau.tenir_dans("4Go")` | `fit_in()` | Compresse le modèle pour qu'il tienne dans cette mémoire (choisit int8/int4 tout seul). Accepte `"4Go"` et `"4GB"` |
+| `cerveau.tenir_dans("4Go")` | `fit_in()` | Compresse le modèle pour qu'il tienne dans cette mémoire (choisit 16 ou 8 bits tout seul ; 4 bits au chapitre 12). Accepte `"4Go"` et `"4GB"` |
 | `cerveau.charger_seulement_si_besoin()` | `load_only_when_needed()` | Lit les poids sur le disque au lieu de tout mettre en RAM |
 | `cerveau.virer_l_inutile(0.3)` | `trim_useless()` | Supprime les 30 % de connexions les moins utiles |
 | `gros.enseigner_a(petit)` | `teach()` | Un gros cerveau entraîne un petit à l'imiter |
+
+> ✅ **En anglais depuis le chapitre 9** : `budget`, `pretend_bigger_bites`, `squeeze` et `fit_in`. Voir le [chapitre 9](/fr/livre/09-faire-plus-avec-moins).
 
 ---
 
@@ -211,6 +213,7 @@ Le cœur de smolbrain.
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
+| `sb.ce_que_je_peux_me_payer()` | `what_can_i_afford()` | Montre la mémoire (totale et libre) et les cœurs. La carte graphique viendra au chapitre 14 |
 | `cerveau.tourner_sur("auto")` | `run_on()` | Choisit le meilleur matériel disponible (par défaut) |
 | `cerveau.tourner_sur("cpu" / "gpu" / "apple")` | `run_on()` | Force un matériel précis |
 | `sb.qu_est_ce_que_j_ai()` | `what_do_i_have()` | Liste le matériel détecté |

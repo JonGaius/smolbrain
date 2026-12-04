@@ -14,8 +14,8 @@ dictionary entries and book page (English and French) all exist.
 | 6 | Checking its work: `prove_it`, `why`, plots | `observe` | ✅ Done |
 | 7 | Keeping a brain around: `.smol` files | `storage` | ✅ Done |
 | 8 | Seeing things: convolutions and pooling | `layers` | ✅ Done |
-| 9 | Doing more with less: budget, mixed precision, quantization | `efficiency` | ⏳ Next |
-| 10 | Paying attention: embeddings, attention, transformer blocks | `layers` | |
+| 9 | Doing more with less: budget, mixed precision, quantization | `efficiency` | ✅ Done |
+| 10 | Paying attention: embeddings, attention, transformer blocks | `layers` | ⏳ Next |
 | 11 | Brains that talk: Blabber, tokenizer, generation | `llm` | |
 | 12 | Learning a bit more: LoRA, QLoRA | `llm` | |
 | 13 | En français | `fr` | |

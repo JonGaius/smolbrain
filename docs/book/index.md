@@ -53,6 +53,7 @@ print(sb.__version__)
 | 6 | [Did it really learn? Checking a brain's work](./06-did-it-really-learn) | ✅ Ready |
 | 7 | [Keeping a brain around: `.smol` files](./07-keeping-a-brain) | ✅ Ready |
 | 8 | [Seeing things: pattern finders and shrinking](./08-seeing-things) | ✅ Ready |
+| 9 | [Doing more with less: budget and squeezing](./09-doing-more-with-less) | ✅ Ready |
 
 The full plan is on the [roadmap](/project/roadmap).
 
