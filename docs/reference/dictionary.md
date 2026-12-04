@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, `sb.same_luck` (section 5), and in section 3 `sb.neurons`, `sb.flatten`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 5 (`sb.be_wrong_less` and its options, judges, steps), and in section 3 `sb.neurons`, `sb.flatten`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -153,6 +153,11 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 ---
 
 ## 5. Apprendre
+
+> ✅ **Disponible depuis le chapitre 3**, en fonction : `sb.be_wrong_less(brain, inputs, answers, times=, judged_by=, learns_like=, step=, carefully=, bite_size=, calm_down=, slow_down_over_time=, stop_when_bored=, quiet=)` (alias `train`), qui renvoie un `History`, et `sb.how_wrong(brain, inputs, answers)` (alias `compute_loss`).
+> Juges : `sb.squared_error` (`mse`), `sb.surprise` (`cross_entropy`), `sb.yes_no_surprise` (`binary_cross_entropy`).
+> Pas : `sb.SmartSteps` (`Adam`, par défaut), `sb.PlainSteps` (`SGD`), et `"adamw"`. Rails : `sb.calm_down(numbers, limit)` (`clip_gradients`).
+> Les méthodes `brain.*` ci-dessous arrivent avec `sb.Brain` au chapitre 4 ; `save_progress_every` et `continue_from` au chapitre 7.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|

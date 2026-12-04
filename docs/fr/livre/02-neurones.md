@@ -290,4 +290,4 @@ echelle.facteur   # numbers(3., blame_me=True)
 - Crée ta propre couche avec `sb.Layer` et `think()`. `learnable()` trouve ses nombres.
 - Un seul neurone ne peut pas apprendre le XOR. Deux couches le peuvent.
 
-**Ensuite :** le chapitre 3 transforme la boucle d'apprentissage répétitive en `be_wrong_less()` (« se tromper moins »), et explique de meilleures façons de mesurer « faux » et de faire des pas.
+**Ensuite :** le [chapitre 3](./03-se-tromper-moins) transforme la boucle d'apprentissage répétitive en `be_wrong_less()` (« se tromper moins »), et explique de meilleures façons de mesurer « faux » et de faire des pas.

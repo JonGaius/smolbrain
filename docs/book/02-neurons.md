@@ -290,4 +290,4 @@ scale.factor   # numbers(3., blame_me=True)
 - Make your own layer with `sb.Layer` and `think()`. `learnable()` finds its numbers.
 - One neuron can't learn XOR. Two layers can.
 
-**Next:** chapter 3 turns the repetitive learning loop into `be_wrong_less()`, and explains better ways to measure "wrong" and to take steps.
+**Next:** [chapter 3](./03-being-wrong-less) turns the repetitive learning loop into `be_wrong_less()`, and explains better ways to measure "wrong" and to take steps.

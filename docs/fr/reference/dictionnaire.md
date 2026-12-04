@@ -156,6 +156,9 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 
 ## 5. Apprendre
 
+> ✅ **Disponible depuis le chapitre 3**, avec les noms anglais : `sb.be_wrong_less(cerveau, entrees, reponses, times=, judged_by=, learns_like=, step=, carefully=, bite_size=, calm_down=, slow_down_over_time=, stop_when_bored=, quiet=)`, qui renvoie un `History`, et `sb.how_wrong(...)`. Juges : `squared_error`, `surprise`, `yes_no_surprise`. Pas : `SmartSteps` (Adam), `PlainSteps` (SGD). Voir le [chapitre 3](/fr/livre/03-se-tromper-moins).
+> Les méthodes `cerveau.*` ci-dessous arrivent avec `sb.Brain` au chapitre 4 ; les sauvegardes au chapitre 7.
+
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
 | `cerveau.se_tromper_moins(fois=5)` | `be_wrong_less()` | Entraîne pendant 5 epochs. Parce que c'est exactement ce qu'est l'entraînement |
