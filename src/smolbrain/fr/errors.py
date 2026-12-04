@@ -24,6 +24,7 @@ from smolbrain.errors import (
     UnfairDataWarning,
     WrongJudgeError,
     WrongShapeError,
+    WrongThingError,
 )
 
 __all__ = [
@@ -36,6 +37,7 @@ __all__ = [
     "ErreurDonneesPourries",
     "ErreurIntrouvable",
     "ErreurMauvaisJuge",
+    "ErreurMauvaiseChose",
     "ErreurMauvaiseForme",
     "ErreurPasDeDonnees",
     "ErreurPasDeGpu",
@@ -85,6 +87,10 @@ class ErreurIntrouvable(NotFoundError):
 
 class ErreurRienABlamer(NothingToBlameError):
     """``trouver_les_coupables()`` appelé alors qu'aucun nombre ne demandait à être blâmé."""
+
+
+class ErreurMauvaiseChose(WrongThingError):
+    """Une fonction a reçu la mauvaise sorte de chose : un nombre au lieu d'une couche, etc."""
 
 
 # ---------------------------------------------------------------- alertes

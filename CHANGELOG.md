@@ -8,6 +8,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 4, "Building a brain": `sb.Brain` (also `Model`) with `looks_at` (`sb.columns`,
+  `sb.image`), `thinks_with`, `answers` (`sb.one_of`, `sb.yes_or_no`, `sb.some_of`,
+  `sb.a_number`, with named choices), `forget_on_purpose`, `show_me_inside`, `guess`,
+  `be_wrong_less`, `how_wrong`, `history`, and the settings `learns_like`, `judged_by`,
+  `calm_down`, `slow_down_over_time`, `stop_when_bored`.
+- `sb.forget_on_purpose` (also `Dropout`), active only inside `learning_mode()`.
+- `WrongThingError` (and `ErreurMauvaiseChose`), for the wrong kind of thing.
+- `Backend.chance()`: random numbers between 0 and 1.
 - Chapter 3, "Being wrong less": `sb.be_wrong_less` (also `train`) with `times`, `judged_by`,
   `learns_like`, `step`, `carefully`, `bite_size`, `calm_down`, `slow_down_over_time`,
   `stop_when_bored` and `quiet`; it returns a `History`. `sb.how_wrong` (also `compute_loss`).

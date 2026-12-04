@@ -27,3 +27,14 @@ def test_sum_and_shape_helpers() -> None:
     assert backend.shape(backend.transpose(x, (1, 0))) == (3, 2)
     assert backend.shape(backend.broadcast_to(backend.ones((1, 3), "float32"), (4, 3))) == (4, 3)
     assert "1." in backend.pretty(x)
+
+
+def test_chance_is_between_0_and_1_and_repeatable() -> None:
+    backend = NumpyBackend()
+    backend.seed(1)
+    first = backend.chance((1000,), "float32")
+    backend.seed(1)
+    assert (backend.chance((1000,), "float32") == first).all()
+    assert first.min() >= 0
+    assert first.max() < 1
+    assert backend.dtype(first) == "float32"

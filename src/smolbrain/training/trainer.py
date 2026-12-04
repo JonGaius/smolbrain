@@ -28,7 +28,7 @@ from smolbrain.errors import (
     WrongShapeError,
     teach,
 )
-from smolbrain.layers import Layer
+from smolbrain.layers import Layer, learning_mode
 from smolbrain.training.callbacks import calm_down as calm_blame_down
 from smolbrain.training.history import History
 from smolbrain.training.losses import Judge, find_judge
@@ -100,7 +100,8 @@ def be_wrong_less(
         total = 0.0
         for rows in _bites(count, bite_size):
             x, y = _rows(inputs, rows), _rows(answers, rows)
-            with get_backend().quiet_overflow():  # GaveUpError explains it better
+            # quiet_overflow: GaveUpError explains it better than NumPy's warnings.
+            with learning_mode(), get_backend().quiet_overflow():
                 loss = judge(brain(x), y)
             value = loss.item()
             if not math.isfinite(value):

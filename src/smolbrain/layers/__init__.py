@@ -12,20 +12,31 @@ from smolbrain.layers.activations import (
     squash_both_ways,
     tanh,
 )
-from smolbrain.layers.base import Layer
+from smolbrain.layers.base import Layer, is_learning, learning_mode
 from smolbrain.layers.dense import Dense, Linear, Neurons, neurons
-from smolbrain.layers.structural import Flatten, flatten
+from smolbrain.layers.structural import (
+    Dropout,
+    Flatten,
+    ForgetOnPurpose,
+    flatten,
+    forget_on_purpose,
+)
 
 __all__ = [
     "Dense",
+    "Dropout",
     "Flatten",
+    "ForgetOnPurpose",
     "Layer",
     "Linear",
     "Neurons",
     "flatten",
+    "forget_on_purpose",
     "gelu",
     "ignore_negatives",
     "into_percentages",
+    "is_learning",
+    "learning_mode",
     "neurons",
     "relu",
     "sigmoid",

@@ -31,6 +31,9 @@ class NumpyBackend:
     def random(self, shape: Shape, dtype: str) -> Array:
         return self._rng.standard_normal(shape).astype(dtype)
 
+    def chance(self, shape: Shape, dtype: str) -> Array:
+        return self._rng.random(shape).astype(dtype)
+
     def seed(self, value: int) -> None:
         self._rng = np.random.default_rng(value)
 

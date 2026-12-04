@@ -17,13 +17,22 @@ Dictionary, section 5.
 from __future__ import annotations
 
 import difflib
+import functools
 from collections.abc import Callable, Iterable
 
 from smolbrain.backend import Array
 from smolbrain.core import Numbers
 from smolbrain.errors import NotFoundError, NothingToBlameError
 
-__all__ = ["SGD", "Adam", "Optimizer", "PlainSteps", "SmartSteps", "make_optimizer"]
+__all__ = [
+    "SGD",
+    "Adam",
+    "Optimizer",
+    "PlainSteps",
+    "SmartSteps",
+    "find_optimizer",
+    "make_optimizer",
+]
 
 
 class Optimizer:
@@ -156,18 +165,26 @@ OPTIMIZERS: dict[str, tuple[OptimizerMaker, dict[str, float]]] = {
 }
 
 
-def make_optimizer(
-    how: str | OptimizerMaker, numbers: Iterable[Numbers], *, step: float | None = None
-) -> Optimizer:
-    """An optimizer from its name (``"smart_steps"``, ``"adam"``, ``"sgd"``...) or its class."""
+def find_optimizer(how: str | OptimizerMaker) -> OptimizerMaker:
+    """The way of learning called ``how`` (``"smart_steps"``, ``"adam"``, ``"sgd"``...).
+
+    Gives back something to call with ``(numbers, step=...)``. A class is returned as is.
+    """
     if callable(how):
-        return how(numbers, step=step)
+        return how
     if how in OPTIMIZERS:
         maker, options = OPTIMIZERS[how]
-        return maker(numbers, step=step, **options)
+        return functools.partial(maker, **options)
     close = difflib.get_close_matches(how, OPTIMIZERS, n=1)
     raise NotFoundError(
         f'there is no way of learning called "{how}".'
         + (f' did you mean "{close[0]}"?' if close else ""),
         try_this="one of: " + ", ".join(OPTIMIZERS),
     )
+
+
+def make_optimizer(
+    how: str | OptimizerMaker, numbers: Iterable[Numbers], *, step: float | None = None
+) -> Optimizer:
+    """An optimizer from its name (``"smart_steps"``, ``"adam"``, ``"sgd"``...) or its class."""
+    return find_optimizer(how)(numbers, step=step)

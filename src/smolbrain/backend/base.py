@@ -46,6 +46,10 @@ class Backend(Protocol):
         """Random numbers from a standard normal distribution (mean 0, spread 1)."""
         ...
 
+    def chance(self, shape: Shape, dtype: str) -> Array:
+        """Random numbers between 0 and 1, every value equally likely (uses the same luck)."""
+        ...
+
     def seed(self, value: int) -> None:
         """Make ``random`` give the same numbers every time."""
         ...

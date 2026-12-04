@@ -15,11 +15,35 @@ it can learn, and clearing their blame.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from smolbrain.core import Numbers
 
-__all__ = ["Layer"]
+__all__ = ["Layer", "is_learning", "learning_mode"]
+
+_learning = False
+
+
+@contextmanager
+def learning_mode() -> Iterator[None]:
+    """While inside, layers know the brain is learning (and not just answering).
+
+    A few layers behave differently while learning: ``forget_on_purpose`` only
+    forgets during learning. ``be_wrong_less`` turns this on by itself.
+    """
+    global _learning
+    before, _learning = _learning, True
+    try:
+        yield
+    finally:
+        _learning = before
+
+
+def is_learning() -> bool:
+    """True inside :func:`learning_mode`."""
+    return _learning
 
 
 class Layer:

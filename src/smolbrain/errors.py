@@ -34,6 +34,7 @@ __all__ = [
     "UnfairDataWarning",
     "WrongJudgeError",
     "WrongShapeError",
+    "WrongThingError",
     "teach",
 ]
 
@@ -94,6 +95,10 @@ class NotFoundError(SmolbrainError, LookupError):
 
 class NothingToBlameError(SmolbrainError, RuntimeError):
     """``find_who_to_blame()`` was called, but no number involved asked to be blamed."""
+
+
+class WrongThingError(SmolbrainError, TypeError):
+    """A function got the wrong kind of thing: a number instead of a layer, and so on."""
 
 
 # ---------------------------------------------------------------- warnings

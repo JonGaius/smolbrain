@@ -1,1 +1,284 @@
-"""What a brain answers: ``one_of``, ``yes_or_no``, ``a_number``, ``some_of``, ``next_word``."""
+"""What a brain answers: ``one_of``, ``yes_or_no``, ``some_of``, ``a_number``.
+
+Saying what the brain answers decides three things for you:
+
+1. its last layer: how many neurons, and which activation;
+2. its judge: how its mistakes are measured;
+3. how its outputs are read back as answers: a name, ``True``, a number...
+
+Dictionary, section 2.
+"""
+
+from __future__ import annotations
+
+import difflib
+from collections.abc import Sequence
+from typing import Any
+
+from smolbrain.core import Numbers
+from smolbrain.errors import BadDataError, WrongShapeError, WrongThingError
+from smolbrain.layers import squash01
+from smolbrain.layers.dense import Activation
+from smolbrain.training.losses import Judge, squared_error, surprise, yes_no_surprise
+
+__all__ = ["Answers", "a_number", "one_of", "some_of", "yes_or_no"]
+
+
+class Answers:
+    """What a brain answers. Make one with ``sb.one_of()``, ``sb.yes_or_no()``..."""
+
+    #: Said in words, like "one of 3 choices".
+    words: str
+    #: How many neurons the last layer needs.
+    neurons: int
+    #: The activation of the last layer.
+    then: Activation | None
+    #: The judge used when none is chosen.
+    judge: Judge
+    #: The judges that make sense for this kind of answer.
+    fair_judges: tuple[Judge, ...]
+
+    def prepare(self, answers: object) -> Numbers:
+        """Turn the right answers into numbers the judge understands."""
+        raise NotImplementedError
+
+    def read(self, outputs: Numbers) -> list[Any]:
+        """Turn the last layer's numbers into one answer per example."""
+        raise NotImplementedError
+
+    def __str__(self) -> str:
+        return self.words
+
+
+# ---------------------------------------------------------------- one choice
+
+
+class OneOf(Answers):
+    """One choice among several. Judged by ``surprise``."""
+
+    then = None  # surprise wants raw scores
+    judge = staticmethod(surprise)
+    fair_judges = (surprise,)
+
+    def __init__(self, choices: Sequence[int | str]) -> None:
+        self.count, self.names = _count_and_names("one_of", choices)
+        self.neurons = self.count
+        self.words = _choice_words("one of", self.count, self.names)
+
+    def prepare(self, answers: object) -> Numbers:
+        if self.names is not None and _has_text(answers):
+            answers = [_index_of(name, self.names) for name in _as_list(answers)]
+        found = _as_numbers(answers)
+        if len(found.shape) == 2 and found.shape[1] == 1:
+            found = found.reshape(-1)  # a column of choices is fine too
+        if len(found.shape) == 1:
+            biggest = found.max().item()
+            if biggest > self.count - 1:
+                raise BadDataError(
+                    f"the answers go up to {biggest:g}, but this brain answers "
+                    f"one of {self.count} (numbered 0 to {self.count - 1}).",
+                    try_this=f"brain.answers(sb.one_of({int(biggest) + 1}))",
+                )
+        return found
+
+    def read(self, outputs: Numbers) -> list[Any]:
+        picks = [row.index(max(row)) for row in outputs.tolist()]
+        return picks if self.names is None else [self.names[i] for i in picks]
+
+
+def one_of(*choices: int | str) -> OneOf:
+    """The brain picks one choice among several.
+
+    Give how many choices, ``sb.one_of(10)``, or their names,
+    ``sb.one_of("cat", "dog", "bird")``. With names, the answers can be names
+    too, and ``brain.guess()`` answers with names.
+    """
+    return OneOf(choices)
+
+
+# ---------------------------------------------------------------- yes or no
+
+
+class YesOrNo(Answers):
+    """Yes or no. Judged by ``yes_no_surprise``."""
+
+    words = "yes or no"
+    neurons = 1
+    then = staticmethod(squash01)  # the chance of "yes", between 0 and 1
+    judge = staticmethod(yes_no_surprise)
+    fair_judges = (yes_no_surprise, squared_error)
+
+    def prepare(self, answers: object) -> Numbers:
+        found = _as_numbers(answers)
+        if len(found.shape) == 1:
+            found = found.reshape(-1, 1)  # one answer per row
+        _check_between_0_and_1(found, "yes/no answers must be 1 (yes) or 0 (no)")
+        return found
+
+    def read(self, outputs: Numbers) -> list[Any]:
+        return [chance >= 0.5 for chance in outputs.reshape(-1).tolist()]
+
+
+def yes_or_no() -> YesOrNo:
+    """The brain answers yes or no. The answers are ``1`` / ``True`` for yes, ``0`` for no."""
+    return YesOrNo()
+
+
+# ---------------------------------------------------------------- some choices
+
+
+class SomeOf(Answers):
+    """Any number of choices at once. Each choice is its own yes/no question."""
+
+    then = staticmethod(squash01)
+    judge = staticmethod(yes_no_surprise)
+    fair_judges = (yes_no_surprise, squared_error)
+
+    def __init__(self, choices: Sequence[int | str]) -> None:
+        self.count, self.names = _count_and_names("some_of", choices)
+        self.neurons = self.count
+        self.words = _choice_words("some of", self.count, self.names)
+
+    def prepare(self, answers: object) -> Numbers:
+        rows = _as_list(answers)
+        if self.names is not None and any(_has_text(row) for row in rows):
+            names = self.names
+            answers = [[float(name in _as_list(row)) for name in names] for row in rows]
+            for row in rows:
+                for name in _as_list(row):
+                    _index_of(name, names)  # complain about unknown names
+        found = _as_numbers(answers)
+        if len(found.shape) != 2 or found.shape[1] != self.count:
+            raise WrongShapeError(
+                f"some_of({self.count}) needs one row of {self.count} yes/no answers "
+                f"per example, got answers of shape {found.shape}.",
+                try_this="[1, 0, 1] means: choices 0 and 2, not choice 1",
+            )
+        _check_between_0_and_1(found, "each answer must be 1 (yes) or 0 (no)")
+        return found
+
+    def read(self, outputs: Numbers) -> list[Any]:
+        picked = [[i for i, chance in enumerate(row) if chance >= 0.5] for row in outputs.tolist()]
+        if self.names is None:
+            return picked
+        names = self.names
+        return [[names[i] for i in row] for row in picked]
+
+
+def some_of(*choices: int | str) -> SomeOf:
+    """The brain picks any number of choices at once (none, one, or several).
+
+    Like ``one_of``: give how many choices, or their names. A photo can show a
+    cat *and* a dog: ``sb.some_of("cat", "dog", "bird")``.
+    """
+    return SomeOf(choices)
+
+
+# ---------------------------------------------------------------- a number
+
+
+class ANumber(Answers):
+    """One or more numbers. Judged by ``squared_error``."""
+
+    then = None  # any number, negative or huge
+    judge = staticmethod(squared_error)
+    fair_judges = (squared_error,)
+
+    def __init__(self, count: int) -> None:
+        if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+            raise WrongShapeError(
+                f"a_number() needs how many numbers to answer, at least 1. got {count!r}.",
+                try_this="sb.a_number() for one number",
+            )
+        self.neurons = count
+        self.words = "a number" if count == 1 else f"{count} numbers"
+
+    def prepare(self, answers: object) -> Numbers:
+        found = _as_numbers(answers)
+        if len(found.shape) == 1 and self.neurons == 1:
+            found = found.reshape(-1, 1)  # one answer per row
+        return found
+
+    def read(self, outputs: Numbers) -> list[Any]:
+        rows: list[list[float]] = outputs.tolist()
+        return [row[0] for row in rows] if self.neurons == 1 else rows
+
+
+def a_number(count: int = 1) -> ANumber:
+    """The brain answers a number (a price, a temperature). ``count`` numbers if more than 1."""
+    return ANumber(count)
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _count_and_names(name: str, choices: Sequence[int | str]) -> tuple[int, list[str] | None]:
+    """``(3,)`` gives 3 choices without names; ``("cat", "dog")`` gives 2 named choices."""
+    if len(choices) == 1 and isinstance(choices[0], int) and not isinstance(choices[0], bool):
+        count, names = choices[0], None
+    elif choices and all(isinstance(choice, str) for choice in choices):
+        count, names = len(choices), [str(choice) for choice in choices]
+        if len(set(names)) != count:
+            raise BadDataError(
+                f"{name}() got the same name twice: {names}.",
+                try_this="give each choice its own name",
+            )
+    else:
+        raise WrongThingError(
+            f"{name}() needs how many choices there are, or their names. got {tuple(choices)!r}.",
+            try_this=f'sb.{name}(10), or sb.{name}("cat", "dog", "bird")',
+        )
+    if count < 2:
+        raise BadDataError(
+            f"{name}() needs at least 2 choices, got {count}. one choice isn't a choice.",
+            try_this="sb.yes_or_no(), for a question with two answers",
+        )
+    return count, names
+
+
+def _choice_words(start: str, count: int, names: list[str] | None) -> str:
+    if names is None:
+        return f"{start} {count} choices"
+    return f"{start}: " + ", ".join(names)
+
+
+def _as_numbers(data: object) -> Numbers:
+    return data if isinstance(data, Numbers) else Numbers(data)
+
+
+def _as_list(data: object) -> list[Any]:
+    if isinstance(data, str):
+        return [data]
+    if isinstance(data, Numbers):
+        result: list[Any] = data.tolist()
+        return result
+    items: list[Any] = list(data)  # type: ignore[call-overload]
+    return items
+
+
+def _has_text(data: object) -> bool:
+    """True if ``data`` is a name, or a list that holds names."""
+    if isinstance(data, str):
+        return True
+    if isinstance(data, (list, tuple, set)):
+        return any(_has_text(item) for item in data)
+    return False
+
+
+def _index_of(name: object, names: list[str]) -> int:
+    if name in names:
+        return names.index(str(name))
+    close = difflib.get_close_matches(str(name), names, n=1)
+    raise BadDataError(
+        f'"{name}" is not one of the choices.' + (f' did you mean "{close[0]}"?' if close else ""),
+        try_this="the choices are: " + ", ".join(names),
+    )
+
+
+def _check_between_0_and_1(found: Numbers, problem: str) -> None:
+    smallest, biggest = -((-found).max().item()), found.max().item()
+    if smallest < 0 or biggest > 1:
+        raise BadDataError(
+            f"{problem}, but they go from {smallest:g} to {biggest:g}.",
+            try_this="sb.a_number(), if the brain should answer any number",
+        )

@@ -146,3 +146,39 @@ def test_two_layers_learn_xor() -> None:
 
     guesses = [round(g[0]) for g in answer(hidden(x)).tolist()]
     assert guesses == [0, 1, 1, 0]
+
+
+# ---------------------------------------------------------------- forget_on_purpose
+
+
+def test_forget_on_purpose_does_nothing_outside_learning() -> None:
+    x = sb.ones(4, 10)
+    assert sb.forget_on_purpose(0.5)(x).tolist() == x.tolist()
+
+
+def test_forget_on_purpose_hides_numbers_while_learning() -> None:
+    from smolbrain.layers import is_learning, learning_mode
+
+    sb.same_luck(0)
+    x = sb.ones(100, 100)
+    assert not is_learning()
+    with learning_mode():
+        assert is_learning()
+        out = sb.forget_on_purpose(0.2)(x)
+    assert not is_learning()
+    values = out.tolist()
+    zeros = sum(v == 0 for row in values for v in row)
+    assert 1500 < zeros < 2500  # about 20% of 10,000
+    assert out.mean().item() == pytest.approx(1, abs=0.05)  # the total stays about the same
+
+
+def test_forget_on_purpose_zero_and_bad_shares() -> None:
+    from smolbrain.layers import learning_mode
+
+    x = sb.ones(2, 2)
+    with learning_mode():
+        assert sb.forget_on_purpose(0)(x).tolist() == x.tolist()
+    for share in (-0.1, 1, 1.5):
+        with pytest.raises(sb.BadDataError, match="from 0 to 1"):
+            sb.forget_on_purpose(share)
+    assert sb.Dropout is sb.ForgetOnPurpose
