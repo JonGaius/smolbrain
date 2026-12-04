@@ -42,6 +42,7 @@ import smolbrain.fr as sb
 | `x.exp()` / `x.log()` | `exp()` / `log()` | Exponentielle / logarithme de chaque nombre |
 | `x.tanh()` | `tanh()` | Écrase chaque nombre entre -1 et 1 |
 | `x.max(axe=0)` | `max()` | Le plus grand nombre. Seul le gagnant reçoit le blâme |
+| `x.fenetres(3)` | `windows()` | Tous les carrés de 3 x 3 d'un lot d'images, côte à côte |
 | `x > 0`, `x <= y`... | comparaisons | Des 1 (vrai) et des 0 (faux). Ne renvoient jamais de blâme |
 | `x.valeur()` / `x.en_listes()` | `item()` / `tolist()` | Un seul nombre Python / des listes Python |
 | `a @ b` | `a @ b` | Multiplication de matrices |
@@ -92,13 +93,15 @@ class Doubleur(sb.Couche):
 
 ## 3. Les types de couches
 
+> ✅ **Disponible depuis le chapitre 8**, avec les noms anglais : `sb.pattern_finder`, `sb.shrink` et `sb.mess_with_it` (une couche, active seulement pendant l'apprentissage). Voir le [chapitre 8](/fr/livre/08-voir-des-choses).
+
 ### Couches
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
 | `sb.neurones(128)` | `neurons()` | Couche classique : 128 neurones connectés à tout |
-| `sb.chercheur_de_motifs(32, taille=3)` | `pattern_finder()` | Cherche des motifs (bords, formes) dans une image |
-| `sb.retrecir(2)` | `shrink()` | Réduit l'image en gardant l'essentiel |
+| `sb.chercheur_de_motifs(32, taille=3)` | `pattern_finder()` | Cherche 32 motifs de 3 x 3 pixels partout dans une image. Donne une carte par motif |
+| `sb.retrecir(2)` | `shrink()` | Garde le plus grand nombre de chaque carré de 2 x 2 : l'image devient 2 fois plus petite |
 | `sb.aplatir()` | `flatten()` | Transforme une image en une ligne de nombres |
 | `sb.mots_en_nombres(vocab=5000, taille=64)` | `word_to_numbers()` | Transforme chaque mot en liste de nombres |
 | `sb.retient_l_ordre(64)` | `remembers_order()` | Lit une séquence dans l'ordre et s'en souvient |
@@ -125,13 +128,15 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 ## 4. Les données
 
 > ✅ **Disponible depuis le chapitre 5**, avec les noms anglais : `sb.from_lists`, `sb.from_csv`, `sb.split`, `sb.shuffle`, `sb.peek`, `bro.here_is_stuff`, `data.right_answers()`, et `sb.datasets.flowers()`, `houses()`, `digits()`, `clothes()`. `make_it_fair` est devenu une **couche**. Voir le [chapitre 5](/fr/livre/05-donnees).
-> Plus tard : les dossiers d'images et `chambouler` au chapitre 8, le texte au chapitre 11.
+> ✅ **Depuis le chapitre 8** : `sb.from_folder` et `sb.to_folder` (les dossiers d'images), et `sb.mess_with_it`, devenu une couche.
+> Plus tard : le texte au chapitre 11.
 
 ### Charger
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
 | `sb.depuis_dossier("chats_et_chiens/")` | `from_folder()` | Charge des images. Le nom de chaque sous-dossier = la réponse |
+| `sb.vers_dossier(donnees, "quelques_chiffres/")` | `to_folder()` | Écrit les images d'un dataset en fichiers PNG, un dossier par réponse |
 | `sb.depuis_csv("maisons.csv", reponse="prix")` | `from_csv()` | Charge un tableau, avec la colonne à prédire |
 | `sb.depuis_texte("livre.txt")` | `from_text()` | Charge du texte brut |
 | `sb.depuis_listes(entrees, reponses)` | `from_lists()` | Charge des données déjà en mémoire |
@@ -155,7 +160,8 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 | `sb.diviser(donnees, garder_pour_plus_tard=0.2)` | `split()` | Met 20 % des données de côté pour tester plus tard |
 | `sb.melanger(donnees)` | `shuffle()` | Mélange, pour que le cerveau ne retienne pas l'ordre |
 | `cerveau.reflechit_avec(sb.rendre_equitable(), ...)` | `make_it_fair()` | Couche, en premier : met toutes les colonnes à la même échelle, et s'en souvient |
-| `sb.chambouler(retourner=True, tourner=15, zoom=0.1)` | `mess_with_it()` | Crée des variantes des images (retournées, tournées…) pour avoir plus d'exemples |
+| `cerveau.reflechit_avec(sb.chambouler(), ...)` | `mess_with_it()` | Couche, en premier : pendant l'apprentissage, déplace, tourne et zoome chaque image un peu, au hasard |
+| `sb.chambouler(retourner=True, tourner=15, zoom=0.1)` | `mess_with_it(flip=, rotate=, zoom=)` | Pareil, en retournant aussi la moitié des images |
 | `sb.jeter_un_oeil(donnees, 5)` | `peek()` | Montre 5 exemples, pour vérifier ce qu'on donne au cerveau |
 
 ---
@@ -226,6 +232,7 @@ Le cœur de smolbrain.
 | `cerveau.ou_ca_coince(donnees_test)` | `where_it_fails()` | Montre ce qu'il confond (ex : les 4 pris pour des 9) |
 | `cerveau.pires_reponses(donnees_test, 10)` | `worst_guesses()` | Les 10 exemples où il s'est le plus trompé |
 | `cerveau.ce_qu_il_regarde(image)` | `what_it_looks_at()` | Montre quelles parties de l'image ont compté |
+| `cerveau.ce_qu_il_voit(image)` | `what_it_sees()` | Dessine les cartes d'un chercheur de motifs : où il a trouvé chaque motif |
 | `cerveau.pourquoi()` | `why()` | Explique ses choix (architecture, réglages auto, quantization, résultats) |
 
 ---
@@ -335,30 +342,27 @@ Avec `smolbrain.fr`, les messages s'affichent en français. Les erreurs françai
 ```python
 import smolbrain.fr as sb
 
-cerveau = sb.Cerveau("devineur de chiffres")
-cerveau.regarde(sb.image(28, 28))
+sb.meme_chance(0)
+entrainement, plus_tard = sb.diviser(sb.datasets.chiffres(), garder_pour_plus_tard=0.2)
+
+cerveau = sb.Cerveau("chiffres endurcis")
 cerveau.reflechit_avec(
-    sb.chercheur_de_motifs(32, taille=3),
+    sb.chambouler(),
+    sb.chercheur_de_motifs(8),
+    sb.retrecir(2),
+    sb.chercheur_de_motifs(16),
     sb.retrecir(2),
     sb.aplatir(),
-    sb.neurones(128),
+    64,
 )
-cerveau.oublier_expres(0.2)
-cerveau.repond(sb.un_parmi(10))
-
-entrainement, test = sb.diviser(sb.datasets.chiffres(), garder_pour_plus_tard=0.2)
-
 cerveau.voila_des_trucs(entrainement)
-cerveau.se_tromper_moins(fois=5)
-cerveau.montrer_les_progres()
+cerveau.se_tromper_moins(fois=3)
 
-cerveau.prouve_le(test)
-# juste 98 % du temps. faux le reste. comme tout le monde.
+cerveau.prouve_le(plus_tard)
+# juste 11 695 fois sur 12 000 : 97,5 %  (27 562 nombres, chapitre 8)
 
-cerveau.ou_ca_coince(test)
-# confond surtout les 4 et les 9. ça se comprend.
-
-cerveau.garder("chiffres.smol")
+cerveau.ou_ca_coince(plus_tard)
+cerveau.garder("chiffres")
 ```
 
 ### Prédire un prix (tableau CSV)

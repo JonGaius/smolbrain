@@ -56,6 +56,7 @@ export default defineConfig({
                 { text: '5. What the brain learns from', link: '/book/05-data' },
                 { text: '6. Did it really learn?', link: '/book/06-did-it-really-learn' },
                 { text: '7. Keeping a brain around', link: '/book/07-keeping-a-brain' },
+                { text: '8. Seeing things', link: '/book/08-seeing-things' },
               ],
             },
             {
@@ -106,6 +107,7 @@ export default defineConfig({
                 { text: '5. Ce dont le cerveau apprend', link: '/fr/livre/05-donnees' },
                 { text: '6. A-t-il vraiment appris ?', link: '/fr/livre/06-a-t-il-vraiment-appris' },
                 { text: '7. Garder un cerveau', link: '/fr/livre/07-garder-un-cerveau' },
+                { text: '8. Voir des choses', link: '/fr/livre/08-voir-des-choses' },
               ],
             },
             {

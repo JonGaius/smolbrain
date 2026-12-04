@@ -244,7 +244,7 @@ crammer.prove_it(later)
 right 10,001 times out of 12,000: 83.3%
 (always answering 1 would be right 11.1% of the time)
 MemorizedItWarning: 100.0% right on what it learned from, 83.3% on new examples: it memorized instead of learning.
-  try: more examples first. then forget_on_purpose(0.2), or a smaller brain
+  try: more examples first: for images, sb.mess_with_it() makes more. then forget_on_purpose(0.2), or a smaller brain
 ```
 
 When you prove a brain on new examples, it also checks itself on the examples it learned from. If it's much better there (10 points or more), it warns you.

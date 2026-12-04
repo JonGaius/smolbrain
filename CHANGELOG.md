@@ -8,6 +8,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 8, "Seeing things": `sb.pattern_finder(count, size=3, step=1, keep_size=False)`
+  (also `Conv2d` / `Conv2D`), a convolution that gives one map per pattern, and
+  `sb.shrink(size=2)` (also `MaxPool2d` / `MaxPooling2D`), max pooling. Images are
+  channels-last: `(examples, height, width)` or `(examples, height, width, colors)`.
+- `sb.mess_with_it(shift=2, rotate=10, zoom=0.1, flip=False)` (also `augment`,
+  `RandomAugment`): a layer that moves, turns, zooms and flips images at random while
+  learning only; `.on(data)` messes with a copy of a dataset once, to test a brain.
+- `sb.from_folder(folder, size=, colors=)` (also `ImageFolder`): one subfolder per answer.
+  PNG files are read by smolbrain itself (zlib, every filter, palettes, 1 to 16 bits);
+  other kinds use Pillow if it's installed. `sb.to_folder(data, folder)` (also
+  `save_images`) writes a dataset as PNG files.
+- `bro.what_it_sees(image, layer=)` (also `feature_maps`): draws the maps of a pattern
+  finder with characters.
+- `Numbers.windows(size, step, pad)` (also `unfold`), with its backward rule;
+  `Backend.windows()`, `add_windows()` and `pick_pixels()`.
+- `.smol` recipes know `pattern_finder`, `shrink` and `mess_with_it`; `show_me_inside`
+  gives the shape of every map.
+
 - Chapter 7, "Keeping a brain around": `bro.keep(file)` (also `save`) and `sb.open(file)`
   (also `sb.load`) write and read `.smol` files: safetensors files, with the brain's recipe
   (layers, answers, settings, history, diary) and a SHA-256 fingerprint in the metadata.

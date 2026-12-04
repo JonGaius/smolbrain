@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.flatten`, `sb.make_it_fair`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -39,6 +39,7 @@ import smolbrain as sb
 | `x.exp()` / `x.log()` | `exp()` / `log()` | Exponentielle / logarithme de chaque nombre |
 | `x.tanh()` | `tanh()` | Écrase chaque nombre entre -1 et 1 |
 | `x.max(axis=0)` | `max()` | Le plus grand nombre. Seul le gagnant reçoit le blâme |
+| `x.windows(3, step=1, pad=0)` | `unfold()` | Tous les carrés de 3 x 3 d'un lot d'images `(exemples, hauteur, largeur, cartes)`. Un pixel dans plusieurs carrés reçoit le blâme de chacun *(chapitre 8)* |
 | `x > 0`, `x <= y`... | comparaisons | Des 1 (vrai) et des 0 (faux). Ne renvoient jamais de blâme |
 | `x.item()` / `x.tolist()` | `item()` / `tolist()` | Un seul nombre Python / des listes Python |
 | `a @ b` | `matmul()` | Multiplication de matrices |
@@ -91,14 +92,18 @@ class Doubler(sb.Layer):
 
 ## 3. Les types de couches
 
+> ✅ **Disponible depuis le chapitre 8** : `sb.pattern_finder(count, size=3, step=1, keep_size=False, inputs=None, then=sb.ignore_negatives)` (`Conv2d`, `Conv2D`), `sb.shrink(size=2)` (`MaxPool2d`, `MaxPooling2D`), et `sb.mess_with_it(shift=2, rotate=10, zoom=0.1, flip=False)` (`augment`, `RandomAugment`), une **couche** qui ne fait quelque chose que pendant l'apprentissage, comme `forget_on_purpose`. `mess_with_it(...).on(data)` abîme une copie d'un dataset une fois, pour tester. Les images ont la forme `(hauteur, largeur)` en gris, `(hauteur, largeur, 3)` en couleurs (les couleurs en dernier, comme Keras). Voir le [chapitre 8](/book/08-seeing-things).
+
 ### Couches
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
 | `sb.neurons(128)` | `Dense` / `Linear` | Couche classique : 128 neurones connectés à tout |
 | `sb.neurons(128, inputs=784)` | `Dense(784, 128)` | Pareil, en créant les poids tout de suite (sinon : au premier passage) |
-| `sb.pattern_finder(32, size=3)` | `Conv2d` | Cherche des motifs (bords, formes) dans une image |
-| `sb.shrink(2)` | `MaxPool2d` | Réduit l'image en gardant l'essentiel |
+| `sb.pattern_finder(32, size=3)` | `Conv2d` | Cherche 32 motifs de 3 x 3 pixels (bords, formes) partout dans une image. Donne une carte par motif |
+| `sb.pattern_finder(32, keep_size=True)` | `padding="same"` | Pareil, avec un bord de zéros : les cartes gardent la taille de l'image |
+| `sb.pattern_finder(32, step=2)` | `stride=2` | Avance le motif de 2 pixels à la fois : des cartes 2 fois plus petites |
+| `sb.shrink(2)` | `MaxPool2d` | Garde le plus grand nombre de chaque carré de 2 x 2 : l'image devient 2 fois plus petite dans chaque sens |
 | `sb.flatten()` | `Flatten` | Transforme une image en une ligne de nombres |
 | `sb.word_to_numbers(vocab=5000, size=64)` | `Embedding` | Transforme chaque mot en liste de nombres |
 | `sb.remembers_order(64)` | `LSTM` / `GRU` | Lit une séquence dans l'ordre et s'en souvient |
@@ -126,13 +131,16 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 ## 4. Les données
 
 > ✅ **Disponible depuis le chapitre 5** : `sb.Dataset`, `sb.from_lists`, `sb.from_csv` (`read_csv`, avec `answer=` et `ignore=`), `sb.split`, `sb.shuffle`, `sb.peek` (`head`), `data.right_answers()`, `bro.here_is_stuff(data)`, et `sb.datasets.flowers()`, `houses()`, `digits()`, `clothes()` (avec `test_set=True` pour les deux derniers). `sb.make_it_fair()` est devenu une **couche** (section 3), pour que le cerveau garde l'échelle.
-> Plus tard : `from_folder` et `mess_with_it` au chapitre 8 (les images), `from_text` et `shakespeare` au chapitre 11 (le texte).
+> ✅ **Depuis le chapitre 8** : `sb.from_folder(folder, size=, colors=)` (`ImageFolder`), qui lit les PNG tout seul (et les JPEG avec Pillow, s'il est installé), et `sb.to_folder(data, folder)` (`save_images`), son contraire. `mess_with_it` est une couche (section 3).
+> Plus tard : `from_text` et `shakespeare` au chapitre 11 (le texte).
 
 ### Charger
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
 | `sb.from_folder("cats_and_dogs/")` | `ImageFolder` | Charge des images. Le nom de chaque sous-dossier = la réponse |
+| `sb.from_folder("pets/", size=(64, 64))` | `Resize` | Pareil, en étirant toutes les images à la même taille |
+| `sb.to_folder(data, "some_digits/")` | `save_images()` | Écrit les images d'un dataset en fichiers PNG, un dossier par réponse |
 | `sb.from_csv("houses.csv", answer="price")` | `read_csv()` | Charge un tableau, avec la colonne à prédire |
 | `sb.from_text("book.txt")` | `TextDataset` | Charge du texte brut |
 | `sb.from_lists(inputs, answers)` | `TensorDataset` | Charge des données déjà en mémoire. Des noms deviennent des choix, par ordre alphabétique |
@@ -157,7 +165,9 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `bro.thinks_with(sb.make_it_fair(), ...)` | `Normalization` | Couche, en premier : met toutes les colonnes à la même échelle, apprise sur les données d'entraînement, et s'en souvient |
 | `sb.make_it_fair(fill_missing=True)` | `SimpleImputer` | Pareil, et remplace les valeurs manquantes par la moyenne de la colonne |
 | `data.right_answers()` | `y` | Les bonnes réponses, avec les mêmes mots que `bro.guess()` |
-| `sb.mess_with_it(flip=True, rotate=15, zoom=0.1)` | `augment()` | Crée des variantes des images (retournées, tournées…) pour avoir plus d'exemples |
+| `bro.thinks_with(sb.mess_with_it(), ...)` | `augment()` | Couche, en premier : pendant l'apprentissage, déplace, tourne et zoome chaque image un peu, au hasard. Plus d'exemples, gratuitement |
+| `sb.mess_with_it(flip=True, rotate=15, zoom=0.1)` | `RandomFlip`... | Pareil, en retournant aussi la moitié des images (bien pour des chats, pas pour des chiffres) |
+| `sb.mess_with_it(shift=3).on(test_data)` | | Une copie abîmée d'un dataset, une fois : pour tester un cerveau sur des images moins sages |
 | `sb.peek(data, 5)` | `head()` | Montre 5 exemples, pour vérifier ce qu'on donne au cerveau. Les images sont dessinées avec des caractères |
 
 ---
@@ -232,6 +242,7 @@ Le cœur de smolbrain.
 | `bro.where_it_fails(test_data)` | `confusion_matrix()` | Montre ce qu'il confond (ex : les 4 pris pour des 9) |
 | `bro.worst_guesses(test_data, 10)` | `top_errors()` | Les 10 exemples où il s'est le plus trompé |
 | `bro.what_it_looks_at(image)` | `saliency_map()` | Montre quelles parties de l'image ont compté |
+| `bro.what_it_sees(image)` | `feature_maps()` | Dessine les cartes d'un `pattern_finder` : où il a trouvé chacun de ses motifs *(chapitre 8)* |
 | `bro.why()` | `explain()` | Explique ses choix (architecture, réglages auto, quantization, résultats) |
 
 ---
@@ -340,30 +351,27 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 ```python
 import smolbrain as sb
 
-bro = sb.Brain("digit guesser")
-bro.looks_at(sb.image(28, 28))
+sb.same_luck(0)
+learning, later = sb.split(sb.datasets.digits(), keep_for_later=0.2)
+
+bro = sb.Brain("tough digits")
 bro.thinks_with(
-    sb.pattern_finder(32, size=3),
+    sb.mess_with_it(),
+    sb.pattern_finder(8),
+    sb.shrink(2),
+    sb.pattern_finder(16),
     sb.shrink(2),
     sb.flatten(),
-    sb.neurons(128),
+    64,
 )
-bro.forget_on_purpose(0.2)
-bro.answers(sb.one_of(10))
+bro.here_is_stuff(learning)
+bro.be_wrong_less(times=3)
 
-train, test = sb.split(sb.datasets.digits(), keep_for_later=0.2)
+bro.prove_it(later)
+# right 11,695 times out of 12,000: 97.5%  (27,562 numbers, chapitre 8)
 
-bro.here_is_stuff(train)
-bro.be_wrong_less(times=5)
-bro.show_progress()
-
-bro.prove_it(test)
-# right 98% of the time. wrong the rest. like everyone.
-
-bro.where_it_fails(test)
-# mostly confuses 4 and 9. fair.
-
-bro.keep("digits.smol")
+bro.where_it_fails(later)
+bro.keep("digits")
 ```
 
 ### Prédire un prix (tableau CSV)

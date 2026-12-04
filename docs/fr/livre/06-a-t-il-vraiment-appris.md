@@ -244,7 +244,7 @@ bachoteur.prove_it(plus_tard)
 right 10,001 times out of 12,000: 83.3%
 (always answering 1 would be right 11.1% of the time)
 MemorizedItWarning: 100.0% right on what it learned from, 83.3% on new examples: it memorized instead of learning.
-  try: more examples first. then forget_on_purpose(0.2), or a smaller brain
+  try: more examples first: for images, sb.mess_with_it() makes more. then forget_on_purpose(0.2), or a smaller brain
 ```
 
 Quand tu prouves un cerveau sur de nouveaux exemples, il se vérifie aussi sur les exemples dont il a appris. S'il y est bien meilleur (10 points ou plus), il te prévient : « 100 % de juste sur ce dont il a appris, 83,3 % sur de nouveaux exemples : il a appris par cœur au lieu d'apprendre ».

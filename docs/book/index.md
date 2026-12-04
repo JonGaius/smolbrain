@@ -52,6 +52,7 @@ print(sb.__version__)
 | 5 | [What the brain learns from: datasets](./05-data) | ✅ Ready |
 | 6 | [Did it really learn? Checking a brain's work](./06-did-it-really-learn) | ✅ Ready |
 | 7 | [Keeping a brain around: `.smol` files](./07-keeping-a-brain) | ✅ Ready |
+| 8 | [Seeing things: pattern finders and shrinking](./08-seeing-things) | ✅ Ready |
 
 The full plan is on the [roadmap](/project/roadmap).
 
