@@ -14,6 +14,7 @@ every future backend.
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from typing import Any, Protocol
 
 #: An n-dimensional array, in whatever form the backend uses.
@@ -47,6 +48,14 @@ class Backend(Protocol):
 
     def seed(self, value: int) -> None:
         """Make ``random`` give the same numbers every time."""
+        ...
+
+    def arange(self, n: int, dtype: str) -> Array:
+        """The numbers 0, 1, 2, ... n - 1."""
+        ...
+
+    def shuffled_order(self, n: int) -> Array:
+        """The integers 0 to n - 1, in a random order (uses the same luck as ``random``)."""
         ...
 
     # --- looking at arrays
@@ -83,3 +92,16 @@ class Backend(Protocol):
     def transpose(self, x: Array, axes: tuple[int, ...]) -> Array: ...
 
     def broadcast_to(self, x: Array, shape: Shape) -> Array: ...
+
+    def take(self, x: Array, indices: Array) -> Array:
+        """The rows of ``x`` at the given positions, along the first dimension."""
+        ...
+
+    # --- errors
+    def quiet_overflow(self) -> AbstractContextManager[Any]:
+        """Inside this block, overflows and NaN give inf/nan silently, without warnings.
+
+        For code that checks the results itself and explains the problem better
+        (like ``be_wrong_less``, which raises ``GaveUpError``).
+        """
+        ...

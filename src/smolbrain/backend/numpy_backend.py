@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from typing import Any
 
 import numpy as np
@@ -32,6 +33,12 @@ class NumpyBackend:
 
     def seed(self, value: int) -> None:
         self._rng = np.random.default_rng(value)
+
+    def arange(self, n: int, dtype: str) -> Array:
+        return np.arange(n, dtype=dtype)
+
+    def shuffled_order(self, n: int) -> Array:
+        return self._rng.permutation(n)
 
     # --- looking at arrays
     def shape(self, x: Array) -> Shape:
@@ -71,3 +78,10 @@ class NumpyBackend:
 
     def broadcast_to(self, x: Array, shape: Shape) -> Array:
         return np.broadcast_to(x, shape)
+
+    def take(self, x: Array, indices: Array) -> Array:
+        return np.take(x, indices, axis=0)
+
+    # --- errors
+    def quiet_overflow(self) -> AbstractContextManager[Any]:
+        return np.errstate(over="ignore", invalid="ignore")

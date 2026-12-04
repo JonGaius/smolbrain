@@ -8,6 +8,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 3, "Being wrong less": `sb.be_wrong_less` (also `train`) with `times`, `judged_by`,
+  `learns_like`, `step`, `carefully`, `bite_size`, `calm_down`, `slow_down_over_time`,
+  `stop_when_bored` and `quiet`; it returns a `History`. `sb.how_wrong` (also `compute_loss`).
+- Judges: `squared_error` (`mse`), `surprise` (`cross_entropy`), `yes_no_surprise`
+  (`binary_cross_entropy`).
+- Optimizers: `SmartSteps` (`Adam`, AdamW with `shrink_weights`), `PlainSteps` (`SGD`, with
+  momentum). `calm_down` (`clip_gradients`) and a cosine step schedule.
+- `GaveUpError` when the loss explodes, `NotLearningWarning` when it doesn't move.
 - Chapter 2, "Neurons and layers": `sb.Layer` (`think`, `learnable`, `forget_blame`),
   `sb.neurons` (also `Dense` / `Linear`), `sb.flatten`, and the activations
   `ignore_negatives`, `smooth_ignore_negatives`, `squash01`, `squash_both_ways`,
