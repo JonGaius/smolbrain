@@ -16,6 +16,7 @@ from smolbrain.errors import (
     NoDataError,
     NoGpuError,
     NotFoundError,
+    NothingToBlameError,
     NotLearningWarning,
     TooBigError,
     TooMuchChoppingWarning,
@@ -39,6 +40,7 @@ __all__ = [
     "ErreurPasDeDonnees",
     "ErreurPasDeGpu",
     "ErreurPasDeReponse",
+    "ErreurRienABlamer",
     "ErreurTropGros",
 ]
 
@@ -79,6 +81,10 @@ class ErreurPasDeGpu(NoGpuError):
 
 class ErreurIntrouvable(NotFoundError):
     """Fichier, modèle ou dataset introuvable."""
+
+
+class ErreurRienABlamer(NothingToBlameError):
+    """``trouver_les_coupables()`` appelé alors qu'aucun nombre ne demandait à être blâmé."""
 
 
 # ---------------------------------------------------------------- alertes

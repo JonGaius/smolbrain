@@ -1,4 +1,21 @@
 """Chapter 1 -- Your brain is just numbers.
 
 The bottom floor: tensors (``sb.numbers``) and autograd (``find_who_to_blame``).
-Dictionary, section 1."""
+Dictionary, section 1.
+"""
+
+from smolbrain.core.autograd import no_blame, no_grad
+from smolbrain.core.creation import numbers, ones, randn, random, tensor, zeros
+from smolbrain.core.tensor import Numbers
+
+__all__ = [
+    "Numbers",
+    "no_blame",
+    "no_grad",
+    "numbers",
+    "ones",
+    "randn",
+    "random",
+    "tensor",
+    "zeros",
+]

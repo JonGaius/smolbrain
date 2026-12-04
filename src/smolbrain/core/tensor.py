@@ -1,1 +1,438 @@
-"""``Numbers``: the tensor. Shape, data, and its share of the blame (gradient)."""
+"""``Numbers``: the tensor.
+
+A ``Numbers`` is a block of numbers (one number, a line, a grid, or more
+dimensions) that remembers how it was made.
+
+Every operation below does two things:
+
+1. **the calculation** (the *forward* pass), done right away;
+2. **the backward rule**, saved for later: how to share the blame for an error
+   between the numbers that went into the calculation.
+
+The backward rules are the whole trick of deep learning. Each one is a small
+piece of calculus (a derivative), written next to the operation it belongs to,
+so you can read them together.
+
+Dictionary, section 1.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from math import prod
+from typing import Union
+
+from smolbrain.backend import Array, Shape, get_backend
+from smolbrain.core import autograd
+from smolbrain.core.dtypes import DEFAULT_DTYPE
+from smolbrain.errors import NothingToBlameError, WrongShapeError
+
+__all__ = ["Numbers"]
+
+#: What can be combined with ``Numbers``: other ``Numbers``, or plain Python numbers.
+Operand = Union["Numbers", float, int]
+
+
+def _nothing_to_do() -> None:
+    """The backward rule of numbers that were not made by an operation."""
+
+
+class Numbers:
+    """A block of numbers that remembers how it was made.
+
+    Create one with :func:`smolbrain.numbers`, not with this class directly.
+    """
+
+    # Let NumPy hand control to us in ``numpy_array * numbers``.
+    __array_ufunc__ = None
+
+    def __init__(
+        self,
+        data: object,
+        *,
+        blame_me: bool = False,
+        dtype: str | None = None,
+    ) -> None:
+        if isinstance(data, Numbers):
+            data = data.data
+        backend = get_backend()
+
+        #: The numbers themselves, in the backend's own format.
+        self.data: Array = backend.array(data, dtype or DEFAULT_DTYPE)
+        #: Whether this block wants to receive its share of the blame (its gradient).
+        self.blame_me: bool = blame_me
+        #: Its share of the blame, after ``find_who_to_blame()``. ``None`` before that.
+        self.blame: Array = None
+
+        # How it was made: the numbers it came from, and how to pass blame back to them.
+        self._parents: tuple[Numbers, ...] = ()
+        self._backward: Callable[[], None] = _nothing_to_do
+        self._op: str = ""
+
+    @classmethod
+    def _from_op(cls, data: Array, parents: tuple[Numbers, ...], op: str) -> Numbers:
+        """The result of an operation. It remembers its parents only if one of them wants blame."""
+        out = cls.__new__(cls)
+        out.data = data
+        out.blame = None
+        out.blame_me = autograd.blame_is_on() and any(p.blame_me for p in parents)
+        out._parents = parents if out.blame_me else ()
+        out._backward = _nothing_to_do
+        out._op = op
+        return out
+
+    def _receive_blame(self, blame: Array) -> None:
+        """Add some blame to this block. Blame adds up when a number is used several times."""
+        if not self.blame_me:
+            return
+        blame = get_backend().array(blame, self.dtype)
+        self.blame = blame if self.blame is None else self.blame + blame
+
+    # ------------------------------------------------------------ looking at it
+
+    @property
+    def shape(self) -> Shape:
+        """The size of each dimension. ``()`` means a single number."""
+        return get_backend().shape(self.data)
+
+    @property
+    def dtype(self) -> str:
+        """The number type (``"float32"`` by default)."""
+        return get_backend().dtype(self.data)
+
+    @property
+    def size(self) -> int:
+        """How many numbers there are in total."""
+        return prod(self.shape)
+
+    def item(self) -> float:
+        """The value of a block that holds exactly one number, as a plain Python number."""
+        if self.size != 1:
+            raise WrongShapeError(
+                f"item() needs exactly one number. "
+                f"this block has {self.size} (shape {self.shape}).",
+                try_this="tolist() to get all of them",
+            )
+        value = get_backend().to_python(get_backend().reshape(self.data, ()))
+        return float(value)
+
+    def tolist(self) -> object:
+        """The numbers as nested Python lists."""
+        return get_backend().to_python(self.data)
+
+    def __repr__(self) -> str:
+        blame = ", blame_me=True" if self.blame_me else ""
+        values = get_backend().pretty(self.data).replace("\n", "\n" + " " * len("numbers("))
+        return f"numbers({values}{blame})"
+
+    # ------------------------------------------------------------ adding
+
+    def __add__(self, other: Operand) -> Numbers:
+        other = _as_numbers(other, like=self)
+        out = Numbers._from_op(_combine(self, other, "add", lambda a, b: a + b), (self, other), "+")
+
+        def backward() -> None:
+            # a + b: if the sum is off by some amount, a and b are both fully to blame.
+            self._receive_blame(_unbroadcast(out.blame, self.shape))
+            other._receive_blame(_unbroadcast(out.blame, other.shape))
+
+        out._backward = backward
+        return out
+
+    def __radd__(self, other: Operand) -> Numbers:
+        return self + other
+
+    def __neg__(self) -> Numbers:
+        out = Numbers._from_op(-self.data, (self,), "neg")
+
+        def backward() -> None:
+            # -a: same blame, opposite direction.
+            self._receive_blame(-out.blame)
+
+        out._backward = backward
+        return out
+
+    def __sub__(self, other: Operand) -> Numbers:
+        return self + (-_as_numbers(other, like=self))
+
+    def __rsub__(self, other: Operand) -> Numbers:
+        return _as_numbers(other, like=self) + (-self)
+
+    # ------------------------------------------------------------ multiplying
+
+    def __mul__(self, other: Operand) -> Numbers:
+        other = _as_numbers(other, like=self)
+        out = Numbers._from_op(
+            _combine(self, other, "multiply", lambda a, b: a * b), (self, other), "*"
+        )
+
+        def backward() -> None:
+            # a * b: a's blame is scaled by b, and b's blame is scaled by a.
+            # (If b is big, a small change in a makes a big change in the result.)
+            self._receive_blame(_unbroadcast(out.blame * other.data, self.shape))
+            other._receive_blame(_unbroadcast(out.blame * self.data, other.shape))
+
+        out._backward = backward
+        return out
+
+    def __rmul__(self, other: Operand) -> Numbers:
+        return self * other
+
+    def __pow__(self, power: float | Numbers) -> Numbers:
+        if isinstance(power, Numbers):
+            raise TypeError("x ** y only works when y is a plain number (like 2 or 0.5), for now.")
+        out = Numbers._from_op(self.data**power, (self,), f"**{power}")
+
+        def backward() -> None:
+            # a ** p: the blame is scaled by p * a ** (p - 1). (The power rule.)
+            self._receive_blame(out.blame * power * self.data ** (power - 1))
+
+        out._backward = backward
+        return out
+
+    def __truediv__(self, other: Operand) -> Numbers:
+        return self * _as_numbers(other, like=self) ** -1
+
+    def __rtruediv__(self, other: Operand) -> Numbers:
+        return _as_numbers(other, like=self) * self**-1
+
+    def __matmul__(self, other: Numbers) -> Numbers:
+        other = _as_numbers(other, like=self)
+        _check_matmul(self, other)
+        out = Numbers._from_op(self.data @ other.data, (self, other), "@")
+
+        def backward() -> None:
+            # a @ b: each number of a met a whole column of b, and each number of b met
+            # a whole row of a. Passing blame back is the same multiplication, flipped.
+            backend = get_backend()
+            self._receive_blame(out.blame @ backend.transpose(other.data, (1, 0)))
+            other._receive_blame(backend.transpose(self.data, (1, 0)) @ out.blame)
+
+        out._backward = backward
+        return out
+
+    def __rmatmul__(self, other: Numbers) -> Numbers:
+        return _as_numbers(other, like=self) @ self
+
+    # ------------------------------------------------------------ exp and log
+
+    def exp(self) -> Numbers:
+        """e to the power of each number."""
+        out = Numbers._from_op(get_backend().exp(self.data), (self,), "exp")
+
+        def backward() -> None:
+            # exp(a) is its own derivative: the blame is scaled by the result itself.
+            self._receive_blame(out.blame * out.data)
+
+        out._backward = backward
+        return out
+
+    def log(self) -> Numbers:
+        """The natural logarithm of each number."""
+        out = Numbers._from_op(get_backend().log(self.data), (self,), "log")
+
+        def backward() -> None:
+            # log(a): the blame is divided by a. Small numbers get a lot of blame.
+            self._receive_blame(out.blame / self.data)
+
+        out._backward = backward
+        return out
+
+    # ------------------------------------------------------------ summing up
+
+    def sum(self, axis: int | Sequence[int] | None = None, keepdims: bool = False) -> Numbers:
+        """Add numbers together: all of them, or only along some dimensions."""
+        axes = _normalize_axes(axis, len(self.shape))
+        backend = get_backend()
+        out = Numbers._from_op(backend.sum(self.data, axes, keepdims), (self,), "sum")
+
+        def backward() -> None:
+            # Every number that went into the sum is fully to blame: the blame of the sum
+            # is copied back to each of them.
+            kept_shape = tuple(
+                1 if (axes is None or i in axes) else size for i, size in enumerate(self.shape)
+            )
+            blame = backend.reshape(out.blame, kept_shape)
+            self._receive_blame(backend.broadcast_to(blame, self.shape))
+
+        out._backward = backward
+        return out
+
+    def mean(self, axis: int | Sequence[int] | None = None, keepdims: bool = False) -> Numbers:
+        """The average: the sum, divided by how many numbers were added."""
+        axes = _normalize_axes(axis, len(self.shape))
+        count = prod(self.shape) if axes is None else prod(self.shape[i] for i in axes)
+        return self.sum(axis, keepdims) / count
+
+    # ------------------------------------------------------------ changing the shape
+
+    def reshape(self, *shape: int | Sequence[int]) -> Numbers:
+        """Same numbers, new shape. ``-1`` means "whatever size makes it fit"."""
+        new_shape = _shape_from_args(shape)
+        backend = get_backend()
+        try:
+            data = backend.reshape(self.data, new_shape)
+        except ValueError:
+            raise WrongShapeError(
+                f"can't reshape {self.size} numbers (shape {self.shape}) into shape {new_shape}.",
+                try_this="the new shape must hold exactly the same number of values",
+            ) from None
+        out = Numbers._from_op(data, (self,), "reshape")
+
+        def backward() -> None:
+            # Reshaping moves nothing: the blame just takes the old shape back.
+            self._receive_blame(backend.reshape(out.blame, self.shape))
+
+        out._backward = backward
+        return out
+
+    def flatten(self) -> Numbers:
+        """All the numbers on a single line."""
+        return self.reshape(-1)
+
+    def transpose(self, *axes: int) -> Numbers:
+        """Swap dimensions. With no arguments, reverse them (rows become columns)."""
+        order = tuple(axes) if axes else tuple(reversed(range(len(self.shape))))
+        backend = get_backend()
+        out = Numbers._from_op(backend.transpose(self.data, order), (self,), "transpose")
+
+        def backward() -> None:
+            # Swap the blame back the other way.
+            undo = tuple(sorted(range(len(order)), key=order.__getitem__))
+            self._receive_blame(backend.transpose(out.blame, undo))
+
+        out._backward = backward
+        return out
+
+    @property
+    def T(self) -> Numbers:  # noqa: N802 -- the usual name for a transpose
+        """Rows become columns. Same as ``transpose()``."""
+        return self.transpose()
+
+    # ------------------------------------------------------------ blame
+
+    def find_who_to_blame(self) -> None:
+        """Compute every gradient: how much each number contributed to this one.
+
+        Call it on the loss (a single number). Afterwards, each block created with
+        ``blame_me=True`` has its share of the blame in ``.blame``.
+        """
+        if not self.blame_me:
+            raise NothingToBlameError(
+                "nothing here can be blamed: none of the numbers that made this one "
+                "were created with blame_me=True.",
+                try_this="sb.numbers(..., blame_me=True) for the numbers you want to improve",
+            )
+        if self.size != 1:
+            raise WrongShapeError(
+                "find_who_to_blame() starts from one single number (usually the loss). "
+                f"this block has shape {self.shape}.",
+                try_this=".sum() or .mean() first, to turn it into one number",
+            )
+
+        order = autograd.walk_backwards(self)
+        # Numbers made by operations start from zero blame at every walk. Only the
+        # numbers you created yourself keep adding up blame, until forget_blame().
+        for node in order:
+            if node._parents:
+                node.blame = None
+
+        self._receive_blame(get_backend().ones(self.shape, self.dtype))
+        for node in reversed(order):
+            if node._parents:  # numbers you created yourself have no one to pass blame to
+                node._backward()
+
+    def forget_blame(self) -> None:
+        """Clear the blame, before the next ``find_who_to_blame()``."""
+        self.blame = None
+
+    # ------------------------------------------------------------ serious aliases
+
+    #: Serious alias of :meth:`find_who_to_blame`.
+    backward = find_who_to_blame
+    #: Serious alias of :meth:`forget_blame`.
+    zero_grad = forget_blame
+
+    @property
+    def grad(self) -> Array:
+        """Serious alias of ``blame``."""
+        return self.blame
+
+    @property
+    def requires_grad(self) -> bool:
+        """Serious alias of ``blame_me``."""
+        return self.blame_me
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _as_numbers(value: Operand, *, like: Numbers) -> Numbers:
+    """Wrap plain Python numbers, so ``x * 2`` works."""
+    if isinstance(value, Numbers):
+        return value
+    return Numbers(value, dtype=like.dtype)
+
+
+def _combine(a: Numbers, b: Numbers, verb: str, fn: Callable[[Array, Array], Array]) -> Array:
+    """Apply ``fn`` to two blocks, and explain what to do when their shapes don't fit."""
+    try:
+        return fn(a.data, b.data)
+    except ValueError:
+        raise WrongShapeError(
+            f"can't {verb} shapes {a.shape} and {b.shape}: they don't line up.",
+            try_this="shapes match when, from the right, each size is equal or 1. "
+            "reshape one of them so they do",
+        ) from None
+
+
+def _unbroadcast(blame: Array, shape: Shape) -> Array:
+    """Shrink blame back to ``shape``, after broadcasting stretched a block.
+
+    When ``(3, 4) + (4,)`` is computed, the ``(4,)`` block is reused for each of
+    the 3 rows. So its blame is the blame of all 3 rows, added together.
+    """
+    backend = get_backend()
+    blame_shape = backend.shape(blame)
+    extra = len(blame_shape) - len(shape)
+    stretched = tuple(range(extra)) + tuple(
+        extra + i for i, size in enumerate(shape) if size == 1 and blame_shape[extra + i] != 1
+    )
+    if stretched:
+        blame = backend.sum(blame, stretched, True)
+    return backend.reshape(blame, shape)
+
+
+def _check_matmul(a: Numbers, b: Numbers) -> None:
+    if len(a.shape) != 2 or len(b.shape) != 2:
+        raise WrongShapeError(
+            f"@ works on 2D blocks (rows x columns), for now. got shapes {a.shape} and {b.shape}.",
+            try_this="x.reshape(1, -1) turns a line of numbers into a single row",
+        )
+    if a.shape[1] != b.shape[0]:
+        raise WrongShapeError(
+            f"a @ b needs as many columns in a as rows in b. "
+            f"a is {a.shape} ({a.shape[1]} columns), b is {b.shape} ({b.shape[0]} rows).",
+            try_this="check if one of them should be flipped with .T",
+        )
+
+
+def _normalize_axes(axis: int | Sequence[int] | None, ndim: int) -> tuple[int, ...] | None:
+    """Turn ``axis`` into a sorted tuple of positive dimension numbers (``-1`` = the last one)."""
+    if axis is None:
+        return None
+    axes = (axis,) if isinstance(axis, int) else tuple(axis)
+    for a in axes:
+        if not -ndim <= a < ndim:
+            raise WrongShapeError(
+                f"there is no dimension {a}: this block only has {ndim}.",
+                try_this=f"use a number between {-ndim} and {ndim - 1}",
+            )
+    return tuple(sorted(a % ndim for a in axes))
+
+
+def _shape_from_args(args: tuple[int | Sequence[int], ...]) -> Shape:
+    """Accept both ``f(3, 4)`` and ``f((3, 4))``."""
+    if len(args) == 1 and not isinstance(args[0], int):
+        return tuple(int(n) for n in args[0])
+    return tuple(int(n) for n in args)  # type: ignore[arg-type]

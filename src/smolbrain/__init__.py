@@ -7,6 +7,17 @@ Everything a user should touch is re-exported here. Anything not listed in
 """
 
 from smolbrain._version import __version__
+from smolbrain.core import (
+    Numbers,
+    no_blame,
+    no_grad,
+    numbers,
+    ones,
+    randn,
+    random,
+    tensor,
+    zeros,
+)
 from smolbrain.errors import (
     BadDataError,
     GaveUpError,
@@ -15,6 +26,7 @@ from smolbrain.errors import (
     NoDataError,
     NoGpuError,
     NotFoundError,
+    NothingToBlameError,
     NotLearningWarning,
     SmolbrainError,
     SmolbrainWarning,
@@ -35,6 +47,8 @@ __all__ = [
     "NoGpuError",
     "NotFoundError",
     "NotLearningWarning",
+    "NothingToBlameError",
+    "Numbers",
     "SmolbrainError",
     "SmolbrainWarning",
     "TooBigError",
@@ -44,4 +58,12 @@ __all__ = [
     "WrongJudgeError",
     "WrongShapeError",
     "__version__",
+    "no_blame",
+    "no_grad",
+    "numbers",
+    "ones",
+    "randn",
+    "random",
+    "tensor",
+    "zeros",
 ]

@@ -25,6 +25,7 @@ __all__ = [
     "NoGpuError",
     "NotFoundError",
     "NotLearningWarning",
+    "NothingToBlameError",
     "SmolbrainError",
     "SmolbrainWarning",
     "TooBigError",
@@ -89,6 +90,10 @@ class NoGpuError(SmolbrainError, RuntimeError):
 
 class NotFoundError(SmolbrainError, LookupError):
     """A file, a model or a dataset could not be found."""
+
+
+class NothingToBlameError(SmolbrainError, RuntimeError):
+    """``find_who_to_blame()`` was called, but no number involved asked to be blamed."""
 
 
 # ---------------------------------------------------------------- warnings

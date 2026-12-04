@@ -4,7 +4,7 @@
 
 Une couche de traduction par-dessus l'API anglaise : les deux appellent
 exactement le même code et peuvent être mélangées. Voir
-``docs/dictionary/fr.md``.
+``docs/fr/reference/dictionnaire.md``.
 """
 
 from smolbrain._version import __version__
@@ -22,6 +22,7 @@ from smolbrain.fr.errors import (
     ErreurPasDeDonnees,
     ErreurPasDeGpu,
     ErreurPasDeReponse,
+    ErreurRienABlamer,
     ErreurTropGros,
 )
 
@@ -39,6 +40,7 @@ __all__ = [
     "ErreurPasDeDonnees",
     "ErreurPasDeGpu",
     "ErreurPasDeReponse",
+    "ErreurRienABlamer",
     "ErreurTropGros",
     "__version__",
 ]

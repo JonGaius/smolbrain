@@ -1,1 +1,80 @@
-"""The ``Backend`` protocol: the small set of operations every backend must provide."""
+"""The ``Backend`` protocol: the small set of operations every backend must provide.
+
+A backend stores numbers in its own kind of array (a NumPy array today, maybe a C
+buffer tomorrow). The rest of smolbrain never looks inside those arrays: it only
+asks the backend to create them, combine them and reshape them.
+
+Arrays must support Python's arithmetic operators (``+ - * / ** @`` and unary ``-``),
+with NumPy-style broadcasting. Everything else goes through the methods below.
+
+Keep this protocol small: every method added here must be written again for
+every future backend.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Protocol
+
+#: An n-dimensional array, in whatever form the backend uses.
+Array = Any
+
+#: A shape: one size per dimension. ``()`` is a single number.
+Shape = tuple[int, ...]
+
+
+class Backend(Protocol):
+    """What smolbrain needs from a math engine."""
+
+    name: str
+
+    # --- creating arrays
+    def array(self, data: object, dtype: str) -> Array:
+        """Turn nested lists, a number, or another array into an array."""
+        ...
+
+    def zeros(self, shape: Shape, dtype: str) -> Array:
+        """An array full of 0."""
+        ...
+
+    def ones(self, shape: Shape, dtype: str) -> Array:
+        """An array full of 1."""
+        ...
+
+    def random(self, shape: Shape, dtype: str) -> Array:
+        """Random numbers from a standard normal distribution (mean 0, spread 1)."""
+        ...
+
+    def seed(self, value: int) -> None:
+        """Make ``random`` give the same numbers every time."""
+        ...
+
+    # --- looking at arrays
+    def shape(self, x: Array) -> Shape:
+        """The size of each dimension."""
+        ...
+
+    def dtype(self, x: Array) -> str:
+        """The number type, as a string (``"float32"``, ...)."""
+        ...
+
+    def to_python(self, x: Array) -> Any:
+        """Nested Python lists, or a plain number for a 0-dimensional array."""
+        ...
+
+    def pretty(self, x: Array) -> str:
+        """A short, readable text version of the numbers."""
+        ...
+
+    # --- math that operators can't express
+    def exp(self, x: Array) -> Array: ...
+
+    def log(self, x: Array) -> Array: ...
+
+    def sum(self, x: Array, axis: tuple[int, ...] | None, keepdims: bool) -> Array: ...
+
+    # --- moving numbers around
+    def reshape(self, x: Array, shape: Shape) -> Array: ...
+
+    def transpose(self, x: Array, axes: tuple[int, ...]) -> Array: ...
+
+    def broadcast_to(self, x: Array, shape: Shape) -> Array: ...
