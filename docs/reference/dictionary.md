@@ -54,6 +54,9 @@ import smolbrain as sb
 ## 2. Construire un cerveau
 
 > ✅ **Disponible depuis le chapitre 4** : `sb.Brain` (`Model`), `looks_at` avec `sb.columns` et `sb.image`, `thinks_with`, `answers` avec `sb.one_of`, `sb.yes_or_no`, `sb.some_of` et `sb.a_number` (les choix peuvent avoir des noms : `sb.one_of("cat", "dog")`), `forget_on_purpose`, `show_me_inside`, et `brain.guess(x)` en avance (section 8). `sb.text()` et `sb.next_word()` arrivent au chapitre 11.
+>
+> **Raccourcis** : `brain.looks_at(8)` = `sb.columns(8)`, `brain.looks_at((28, 28))` = `sb.image(28, 28)`, `brain.thinks_with(16, 16)` = deux `sb.neurons(16)`, `brain.answers("cat", "dog")` = `sb.one_of("cat", "dog")`.
+> **Deviné** : sans `looks_at` ni `answers`, le cerveau les devine à la première `be_wrong_less`, à partir des données, et affiche ce qu'il a deviné. Des entiers 0, 1, 2… sont ambigus (choix ou quantités ?) : il refuse de deviner (`NoAnswerError`).
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|

@@ -57,6 +57,7 @@ import smolbrain.fr as sb
 ## 2. Construire un cerveau
 
 > ✅ **Disponible depuis le chapitre 4**, avec les noms anglais : `sb.Brain`, `looks_at` (`sb.columns`, `sb.image`), `thinks_with`, `answers` (`sb.one_of`, `sb.yes_or_no`, `sb.some_of`, `sb.a_number`), `forget_on_purpose`, `show_me_inside` et `guess`. Voir le [chapitre 4](/fr/livre/04-construire-un-cerveau).
+> Raccourcis : `looks_at(8)`, `thinks_with(16, 16)`, `answers("chat", "chien")`. Sans `looks_at` ni `answers`, le cerveau les devine à partir des données, et le dit.
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|

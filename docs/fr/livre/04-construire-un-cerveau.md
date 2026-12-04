@@ -2,20 +2,17 @@
 
 Au chapitre 3, un cerveau était une classe que tu écrivais toi-même : un `__init__` avec ses couches, un `think` qui les fait tourner, et une dernière couche qu'il fallait bien choisir. Combien de neurones ? Quelle activation ? Quel juge ? Une seule erreur, et le cerveau apprend mal, ou pas du tout.
 
-`sb.Brain` te pose trois questions à la place, et règle les détails pour toi :
-
-- qu'est-ce que le cerveau **regarde** ?
-- avec quoi est-ce qu'il **réfléchit** ?
-- qu'est-ce qu'il **répond** ?
+`sb.Brain` règle les détails pour toi. La plupart du temps, tu n'as qu'une chose à dire : avec quoi le cerveau **réfléchit**.
 
 **Tu vas apprendre :**
 
-- comment décrire un cerveau entier en quatre lignes ;
+- comment construire et entraîner un cerveau en trois lignes ;
+- ce que le cerveau devine tout seul, et comment le dire toi-même ;
 - les sortes de réponses qu'un cerveau peut donner, et ce que chacune change ;
 - comment regarder à l'intérieur d'un cerveau et compter ses nombres ;
 - pourquoi un cerveau oublie parfois exprès.
 
-## Quatre lignes
+## Trois lignes
 
 Voici le cerveau du XOR des chapitres 2 et 3 :
 
@@ -23,15 +20,50 @@ Voici le cerveau du XOR des chapitres 2 et 3 :
 import smolbrain as sb
 
 sb.same_luck(0)    # le même départ au hasard qu'ici
+x = [[0, 0], [0, 1], [1, 0], [1, 1]]
+
+brain = sb.Brain("xor")
+brain.thinks_with(8)
+brain.be_wrong_less(x, [0, 1, 1, 0], times=300)
+```
+
+```
+brain "xor" looks at 2 columns and answers yes or no (guessed from the data)
+round   1/300  wrong by 0.7002
+round  30/300  wrong by 0.5606
+...
+round 300/300  wrong by 0.0189
+```
+
+Lis-le à voix haute : le cerveau (*brain*) appelé « xor » réfléchit avec (*thinks with*) 8 neurones, et apprend à se tromper moins. C'est tout.
+
+Et on lui demande :
+
+```python
+brain.guess(x)        # [False, True, True, False]
+brain.guess([1, 0])   # True
+```
+
+`guess` (« deviner ») répond avec les mots du cerveau. Un cerveau oui/non dit `True` ou `False`, pas `0.9437`. Donne-lui un exemple, tu obtiens une réponse ; donne-lui une liste d'exemples, tu obtiens une liste de réponses.
+
+## Ce que le cerveau a deviné
+
+Regarde la première ligne affichée. Le cerveau devait répondre à deux questions que tu n'as pas posées, alors il les a **devinées à partir des données**, et il te dit ce qu'il a deviné (*guessed from the data*) :
+
+- **qu'est-ce qu'il regarde ?** (*looks at*) Chaque exemple, c'est 2 nombres : 2 colonnes.
+- **qu'est-ce qu'il répond ?** (*answers*) Les réponses ne sont que des 0 et des 1 : oui ou non.
+
+Tu peux aussi le dire toi-même. Ce cerveau est exactement le même que le premier (mêmes nombres, mêmes résultats) :
+
+```python
+sb.same_luck(0)
 brain = sb.Brain("xor")
 brain.looks_at(sb.columns(2))
 brain.thinks_with(sb.neurons(8))
 brain.answers(sb.yes_or_no())
 ```
 
-Lis-le à voix haute : le cerveau (*brain*) appelé « xor » regarde (*looks at*) 2 colonnes, réfléchit avec (*thinks with*) 8 neurones, et répond (*answers*) oui ou non. C'est tout ce qu'il lui faut.
-
-Regardons à l'intérieur (*show me inside*, « montre-moi l'intérieur ») :
+C'est la version longue. La courte, `thinks_with(8)`, est un raccourci pour `thinks_with(sb.neurons(8))`. Le dire toi-même sert quand le cerveau ne peut pas deviner, ou quand tu veux vérifier le cerveau avant qu'il voie des données. Regardons à l'intérieur (*show me inside*, « montre-moi l'intérieur ») :
 
 ```python
 brain.show_me_inside()
@@ -52,40 +84,17 @@ Tu as demandé une couche, et il y en a deux. `answers(sb.yes_or_no())` a ajout�
 
 La colonne « numbers » compte ce que chaque couche apprend : la première a 2 × 8 poids et 8 biais, donc 24. En tout, 33 nombres de 4 octets chacun.
 
-Maintenant, on l'entraîne. C'est le même `be_wrong_less` qu'au chapitre 3, mais en méthode du cerveau :
-
-```python
-x = [[0, 0], [0, 1], [1, 0], [1, 1]]
-brain.be_wrong_less(x, [0, 1, 1, 0], times=300)
-```
-
-```
-round   1/300  wrong by 0.7002
-round  30/300  wrong by 0.5606
-...
-round 300/300  wrong by 0.0189
-```
-
-Et on lui demande :
-
-```python
-brain.guess(x)        # [False, True, True, False]
-brain.guess([1, 0])   # True
-```
-
-`guess` (« deviner ») répond avec les mots du cerveau. Un cerveau oui/non dit `True` ou `False`, pas `0.9437`. Donne-lui un exemple, tu obtiens une réponse ; donne-lui une liste d'exemples, tu obtiens une liste de réponses.
-
-(Les réponses peuvent être une simple liste comme `[0, 1, 1, 0]` : le cerveau en fait une réponse par ligne tout seul.)
+Puis on l'entraîne avec `brain.be_wrong_less(x, [0, 1, 1, 0], times=300)`, comme avant : c'est le même `be_wrong_less` qu'au chapitre 3, en méthode du cerveau. (Les réponses peuvent être une simple liste comme `[0, 1, 1, 0]` : le cerveau en fait une réponse par ligne tout seul.)
 
 ## Qu'est-ce qu'il regarde ?
 
 `looks_at` dit à quoi ressemble **un** exemple :
 
-| Description | Un exemple, c'est | Forme |
-|---|---|---|
-| `sb.columns(8)` | une ligne de 8 nombres, comme une ligne d'un tableau | `(8,)` |
-| `sb.image(28, 28)` | une image en gris, 28 lignes de 28 pixels | `(28, 28)` |
-| `sb.image(32, 32, colors=3)` | une image en couleurs (rouge, vert, bleu) | `(32, 32, 3)` |
+| Description | Raccourci | Un exemple, c'est | Forme |
+|---|---|---|---|
+| `sb.columns(8)` | `8` | une ligne de 8 nombres, comme une ligne d'un tableau | `(8,)` |
+| `sb.image(28, 28)` | `(28, 28)` | une image en gris, 28 lignes de 28 pixels | `(28, 28)` |
+| `sb.image(32, 32, colors=3)` | `(32, 32, 3)` | une image en couleurs (rouge, vert, bleu) | `(32, 32, 3)` |
 
 Le texte viendra au chapitre 11, avec les cerveaux qui parlent.
 
@@ -100,15 +109,18 @@ WrongShapeError: brain "xor" looks at 2 columns, but got one example of shape (3
   try: check the example, or change brain.looks_at()
 ```
 
-`looks_at` est facultatif : sans lui, le cerveau découvre la forme avec les premières données qu'il voit. Mais c'est mieux de le dire. Le cerveau peut alors vérifier les données, et te montrer ses couches avant l'entraînement.
+Sans `looks_at`, le cerveau le devine la première fois qu'il apprend, d'après la forme des exemples.
 
 ## Avec quoi est-ce qu'il réfléchit ?
 
-`thinks_with` prend des couches, dans l'ordre : celles du chapitre 2.
+`thinks_with` prend des couches, dans l'ordre : celles du chapitre 2. Un nombre est un raccourci pour autant de neurones :
 
 ```python
+brain.thinks_with(16, 16)          # pareil que :
 brain.thinks_with(sb.neurons(16), sb.neurons(16))
 ```
+
+La forme longue sert quand tu veux autre chose que les réglages par défaut, comme `sb.neurons(16, then=sb.squash01)`.
 
 L'appeler encore ajoute des couches après les premières. Un cerveau peut même ne réfléchir avec rien du tout : il n'a alors que sa couche de réponse.
 
@@ -117,7 +129,7 @@ Pour les images, souviens-toi que les neurones veulent une ligne de nombres par 
 ```python
 chiffres = sb.Brain("digits")
 chiffres.looks_at(sb.image(28, 28))
-chiffres.thinks_with(sb.flatten(), sb.neurons(128))
+chiffres.thinks_with(sb.flatten(), 128)
 chiffres.answers(sb.one_of(10))
 ```
 
@@ -135,6 +147,28 @@ C'est la question qui décide le plus. Chaque sorte de réponse choisit trois ch
 
 `some_of` sert aux questions avec plusieurs bonnes réponses à la fois : une photo peut montrer un chat *et* un chien. Chaque choix devient sa propre question oui/non.
 
+Les noms ont un raccourci : `brain.answers("chat", "chien")` est `brain.answers(sb.one_of("chat", "chien"))`.
+
+### Quand le cerveau devine
+
+Sans `answers()`, le cerveau devine à partir des réponses avec lesquelles il apprend, et le dit :
+
+| Les réponses sont | Le cerveau répond |
+|---|---|
+| des noms : `"chat"`, `"chien"`... | `one_of` ces noms, par ordre alphabétique |
+| des listes de noms : `["chat", "chien"]`, `[]`... | `some_of` ces noms |
+| que des 0 et des 1, ou `True` et `False` | `yes_or_no` |
+| d'autres nombres : `1.5`, `32`, `-4`... | `a_number` |
+
+Un cas est une vraie énigme : `[0, 1, 2, 3]`. Ce sont des choix (le chiffre 0, le chiffre 1...) ou des quantités (0 chat, 1 chat...) ? Le cerveau ne joue pas à pile ou face :
+
+```
+NoAnswerError: the answers are the whole numbers 0 to 3: choices, or amounts? the brain won't guess.
+  try: brain.answers(sb.one_of(4)) for choices, or brain.answers(sb.a_number()) for amounts
+```
+
+(« Des choix, ou des quantités ? Le cerveau ne devinera pas. »)
+
 ### Exemple : trois zones, avec des noms
 
 Tu te souviens des trois zones du chapitre 3 ? Avec `sb.Brain`, les zones peuvent avoir des noms, et les réponses aussi :
@@ -151,9 +185,8 @@ for _ in range(300):
 
 sb.same_luck(0)
 brain = sb.Brain("zones")
-brain.looks_at(sb.columns(2))
-brain.thinks_with(sb.neurons(16))
-brain.answers(sb.one_of("haut", "gauche", "droite"))
+brain.thinks_with(16)
+brain.answers("haut", "gauche", "droite")
 
 brain.be_wrong_less(points, zones, times=100, bite_size=32)
 ```
@@ -164,7 +197,7 @@ round   1/100  wrong by 1.3371
 round 100/100  wrong by 0.0283
 ```
 
-Exactement les mêmes nombres qu'au chapitre 3 : c'est le même cerveau. Mais cette fois, pas de `then=None` à retenir, pas de juge à choisir, et les réponses sont des mots :
+Exactement les mêmes nombres qu'au chapitre 3 : c'est le même cerveau. Mais cette fois, pas de `then=None` à retenir, pas de juge à choisir, et les réponses sont des mots. (Sans `answers(...)`, le cerveau aurait deviné les noms aussi, par ordre alphabétique : droite, gauche, haut.)
 
 ```python
 brain.guess([0.5, -0.5])                 # 'droite'
@@ -188,8 +221,8 @@ hauteurs = [20 * t - 5 * t * t for [t] in temps]
 
 sb.same_luck(0)
 balle = sb.Brain("ball")
-balle.looks_at(sb.columns(1))
-balle.thinks_with(sb.neurons(16), sb.neurons(16))
+balle.looks_at(1)
+balle.thinks_with(16, 16)
 balle.answers(sb.a_number())
 
 balle.show_me_inside()
@@ -264,8 +297,8 @@ Une astuce bizarre règle une bonne partie du problème : pendant l'apprentissag
 
 ```python
 brain = sb.Brain("forgetful")
-brain.looks_at(sb.columns(2))
-brain.thinks_with(sb.neurons(16))
+brain.looks_at(2)
+brain.thinks_with(16)
 brain.forget_on_purpose(0.2)          # « oublie exprès » 20 % des neurones du dessus, au hasard
 brain.answers(sb.yes_or_no())
 ```
@@ -291,7 +324,7 @@ smolbrain vérifie ce que tu lui donnes, et dit quoi essayer :
 
 ```python
 brain = sb.Brain("xor")
-brain.thinks_with(sb.neurons(8))
+brain.thinks_with(8)
 brain.guess([0, 1])
 ```
 
@@ -330,7 +363,7 @@ Le code est dans [`src/smolbrain/brain/`](https://github.com/JonGaius/smolbrain/
 
   Et `brain.be_wrong_less(...)` appelle le `sb.be_wrong_less(brain, ...)` du chapitre 3, avec le juge de `answers()`. Rien de nouveau à apprendre : le cerveau assemble seulement ce que tu connais déjà.
 
-- [`outputs.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/brain/outputs.py) : une petite classe par sorte de réponse. Chacune connaît sa dernière couche, son juge, comment préparer les bonnes réponses (des noms en numéros de choix, une liste en colonne) et comment relire les sorties (`read`).
+- [`outputs.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/brain/outputs.py) : une petite classe par sorte de réponse. Chacune connaît sa dernière couche, son juge, comment préparer les bonnes réponses (des noms en numéros de choix, une liste en colonne) et comment relire les sorties (`read`). Tout en bas, `answers_from_data` contient les règles pour deviner : quelques lignes lisibles.
 - [`inputs.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/brain/inputs.py) : `columns` et `image`. Ce sont juste une forme et sa description en mots.
 - [`layers/structural.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/layers/structural.py) : `forget_on_purpose`. Il multiplie par des 0 et des 1 au hasard, et grossit un peu les nombres gardés pour que le total reste à peu près le même. `be_wrong_less` allume `learning_mode()`, pour qu'il n'oublie que pendant l'apprentissage.
 
@@ -339,13 +372,11 @@ Le code est dans [`src/smolbrain/brain/`](https://github.com/JonGaius/smolbrain/
 **1.** Refais le convertisseur Celsius vers Fahrenheit du chapitre 3 (`F = 1.8 × C + 32`) avec `sb.Brain`. Combien de couches lui faut-il dans `thinks_with` ?
 
 ::: details Réponse
-Aucune : la couche de réponse suffit, puisqu'un neurone sans activation calcule `poids × C + biais`.
+Aucune : la couche de réponse suffit, puisqu'un neurone sans activation calcule `poids × C + biais`. Et pas de `answers()` non plus : 32, 50, 68... sont des nombres, donc le cerveau devine `a_number`.
 
 ```python
 sb.same_luck(0)
 convertisseur = sb.Brain("converter")
-convertisseur.looks_at(sb.columns(1))
-convertisseur.answers(sb.a_number())
 
 convertisseur.be_wrong_less([[0], [10], [20], [30], [40]], [32, 50, 68, 86, 104],
                             times=2000, step=0.5, quiet=True)
@@ -359,7 +390,7 @@ convertisseur.guess([100])   # 212.0
 
 ::: details Réponse
 ```python
-brain.answers(sb.one_of("pareil", "différent"))
+brain.answers("pareil", "différent")
 brain.be_wrong_less(x, ["pareil", "différent", "différent", "pareil"], times=300)
 brain.guess(x)   # ['pareil', 'différent', 'différent', 'pareil']
 ```
@@ -375,7 +406,8 @@ La dernière couche a maintenant 2 neurones sans activation (un score par choix)
 
 ## Récap
 
-- `sb.Brain("nom")`, puis `looks_at`, `thinks_with`, `answers` : un cerveau entier en quatre lignes.
+- `sb.Brain("nom")`, `thinks_with(16)`, `be_wrong_less(x, y)` : un cerveau entier en trois lignes. Il devine ce qu'il regarde et ce qu'il répond à partir des données, et le dit.
+- `looks_at`, `thinks_with` et `answers` le disent toi-même, avec des raccourcis : `looks_at(2)`, `thinks_with(16, 16)`, `answers("chat", "chien")`.
 - `answers()` choisit la dernière couche, le juge, et les mots de `guess` : `yes_or_no`, `one_of`, `some_of`, `a_number`. Les choix peuvent avoir des noms.
 - `show_me_inside()` montre les couches, combien de nombres chacune apprend, et la taille.
 - `brain.be_wrong_less(entrees, reponses)` entraîne, `brain.guess(x)` répond.
