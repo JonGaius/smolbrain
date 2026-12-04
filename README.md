@@ -1,6 +1,10 @@
-# smolbrain 🧠
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="smolbrain logo: a low-resolution pixel brain" width="140">
+</p>
 
-**A tiny deep learning library that reads like a book.** Small brain, low RAM.
+<h1 align="center">smolbrain</h1>
+
+<p align="center"><strong>A tiny deep learning library that reads like a book.</strong><br>Small brain, low RAM.</p>
 
 ```python
 import smolbrain as sb

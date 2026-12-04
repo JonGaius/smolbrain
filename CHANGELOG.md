@@ -11,3 +11,4 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Project skeleton: `src` layout, layered architecture checked by import-linter.
 - Errors and warnings that teach (`smolbrain.errors`), with French twins (`smolbrain.fr`).
 - Dictionaries (EN/FR), architecture notes, first ADRs, roadmap.
+- Logo: the pixel brain (`docs/assets/`).
