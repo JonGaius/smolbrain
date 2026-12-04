@@ -415,4 +415,4 @@ La dernière couche a maintenant 2 neurones sans activation (un score par choix)
 - `bro.be_wrong_less(entrees, reponses)` entraîne, `bro.guess(x)` répond.
 - `forget_on_purpose(0.2)` cache des neurones au hasard pendant l'apprentissage, pour que le cerveau apprenne des règles plutôt que des exemples.
 
-**Ensuite :** au chapitre 5, le cerveau apprend avec de vraies données : des tableaux, des dossiers d'images, et des datasets à télécharger, avec `bro.here_is_stuff(...)`.
+**Ensuite :** au [chapitre 5](./05-donnees), le cerveau apprend avec de vraies données : des tableaux, des fichiers, et des datasets à télécharger, avec `bro.here_is_stuff(...)`.

@@ -125,6 +125,9 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 
 ## 4. Les données
 
+> ✅ **Disponible depuis le chapitre 5** : `sb.Dataset`, `sb.from_lists`, `sb.from_csv` (`read_csv`, avec `answer=` et `ignore=`), `sb.split`, `sb.shuffle`, `sb.peek` (`head`), `data.right_answers()`, `bro.here_is_stuff(data)`, et `sb.datasets.flowers()`, `houses()`, `digits()`, `clothes()` (avec `test_set=True` pour les deux derniers). `sb.make_it_fair()` est devenu une **couche** (section 3), pour que le cerveau garde l'échelle.
+> Plus tard : `from_folder` et `mess_with_it` au chapitre 8 (les images), `from_text` et `shakespeare` au chapitre 11 (le texte).
+
 ### Charger
 
 | Fonction | Alias | Ce que ça fait vraiment |
@@ -132,7 +135,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `sb.from_folder("cats_and_dogs/")` | `ImageFolder` | Charge des images. Le nom de chaque sous-dossier = la réponse |
 | `sb.from_csv("houses.csv", answer="price")` | `read_csv()` | Charge un tableau, avec la colonne à prédire |
 | `sb.from_text("book.txt")` | `TextDataset` | Charge du texte brut |
-| `sb.from_lists(inputs, answers)` | `TensorDataset` | Charge des données déjà en mémoire |
+| `sb.from_lists(inputs, answers)` | `TensorDataset` | Charge des données déjà en mémoire. Des noms deviennent des choix, par ordre alphabétique |
 
 ### Datasets intégrés
 
@@ -151,9 +154,11 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `bro.here_is_stuff(data)` | `fit_data()` | Donne les données d'entraînement |
 | `sb.split(data, keep_for_later=0.2)` | `train_test_split()` | Met 20 % des données de côté pour tester plus tard |
 | `sb.shuffle(data)` | `shuffle()` | Mélange, pour que le cerveau ne retienne pas l'ordre |
-| `sb.make_it_fair(data)` | `normalize()` | Met toutes les valeurs à la même échelle |
+| `bro.thinks_with(sb.make_it_fair(), ...)` | `Normalization` | Couche, en premier : met toutes les colonnes à la même échelle, apprise sur les données d'entraînement, et s'en souvient |
+| `sb.make_it_fair(fill_missing=True)` | `SimpleImputer` | Pareil, et remplace les valeurs manquantes par la moyenne de la colonne |
+| `data.right_answers()` | `y` | Les bonnes réponses, avec les mêmes mots que `bro.guess()` |
 | `sb.mess_with_it(flip=True, rotate=15, zoom=0.1)` | `augment()` | Crée des variantes des images (retournées, tournées…) pour avoir plus d'exemples |
-| `sb.peek(data, 5)` | `head()` | Montre 5 exemples, pour vérifier ce qu'on donne au cerveau |
+| `sb.peek(data, 5)` | `head()` | Montre 5 exemples, pour vérifier ce qu'on donne au cerveau. Les images sont dessinées avec des caractères |
 
 ---
 
@@ -302,7 +307,7 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 | `TooBigError` | Pas assez de mémoire | `this needs 12GB. you have 4GB. try bro.fit_in("4GB") or bro.bite_size(8).` |
 | `GaveUpError` | La loss devient NaN | `the numbers exploded. try bro.calm_down() or carefully=True.` |
 | `NoDataError` | Entraînement sans données | `be wrong less... at what? use here_is_stuff() first.` |
-| `BadDataError` | Données vides, NaN ou corrompues | `row 1337 has no value in "price". fix it or use sb.make_it_fair(data, fill_missing=True).` |
+| `BadDataError` | Données vides, NaN ou corrompues | `example 5 (counting from 0) has a missing value in "total_bedrooms". try: start with sb.make_it_fair(fill_missing=True)` |
 | `NoAnswerError` | `answers()` jamais défini | `I know how to look and think, but not what to answer. use bro.answers().` |
 | `WrongJudgeError` | La loss ne colle pas avec la sortie | `you want one_of(10) but judged_by("mse"). use "cross_entropy" or let me choose.` |
 | `NoGpuError` | `run_on("gpu")` sans GPU | `no GPU found. use run_on("auto") and I'll use what you have.` |
@@ -359,11 +364,10 @@ bro.keep("digits.smol")
 
 ```python
 houses = sb.from_csv("houses.csv", answer="price")
-houses = sb.make_it_fair(houses)
 
 bro = sb.Brain("house pricer")
 bro.looks_at(sb.columns(8))
-bro.thinks_with(sb.neurons(64), sb.neurons(32))
+bro.thinks_with(sb.make_it_fair(fill_missing=True), sb.neurons(64), sb.neurons(32))
 bro.answers(sb.a_number())
 
 bro.here_is_stuff(houses)

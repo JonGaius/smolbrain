@@ -124,6 +124,9 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 
 ## 4. Les données
 
+> ✅ **Disponible depuis le chapitre 5**, avec les noms anglais : `sb.from_lists`, `sb.from_csv`, `sb.split`, `sb.shuffle`, `sb.peek`, `bro.here_is_stuff`, `data.right_answers()`, et `sb.datasets.flowers()`, `houses()`, `digits()`, `clothes()`. `make_it_fair` est devenu une **couche**. Voir le [chapitre 5](/fr/livre/05-donnees).
+> Plus tard : les dossiers d'images et `chambouler` au chapitre 8, le texte au chapitre 11.
+
 ### Charger
 
 | Fonction | Anglais | Ce que ça fait vraiment |
@@ -151,7 +154,7 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 | `cerveau.voila_des_trucs(donnees)` | `here_is_stuff()` | Donne les données d'entraînement |
 | `sb.diviser(donnees, garder_pour_plus_tard=0.2)` | `split()` | Met 20 % des données de côté pour tester plus tard |
 | `sb.melanger(donnees)` | `shuffle()` | Mélange, pour que le cerveau ne retienne pas l'ordre |
-| `sb.rendre_equitable(donnees)` | `make_it_fair()` | Met toutes les valeurs à la même échelle |
+| `cerveau.reflechit_avec(sb.rendre_equitable(), ...)` | `make_it_fair()` | Couche, en premier : met toutes les colonnes à la même échelle, et s'en souvient |
 | `sb.chambouler(retourner=True, tourner=15, zoom=0.1)` | `mess_with_it()` | Crée des variantes des images (retournées, tournées…) pour avoir plus d'exemples |
 | `sb.jeter_un_oeil(donnees, 5)` | `peek()` | Montre 5 exemples, pour vérifier ce qu'on donne au cerveau |
 
@@ -299,7 +302,7 @@ Avec `smolbrain.fr`, les messages s'affichent en français. Les erreurs françai
 | `ErreurTropGros` | `TooBigError` | Pas assez de mémoire | `il faut 12 Go, tu en as 4. essaie cerveau.tenir_dans("4Go") ou cerveau.taille_des_bouchees(8).` |
 | `ErreurAbandon` | `GaveUpError` | La loss devient NaN | `les nombres ont explosé. essaie cerveau.se_calmer() ou prudemment=True.` |
 | `ErreurPasDeDonnees` | `NoDataError` | Entraînement sans données | `me tromper moins… sur quoi ? utilise voila_des_trucs() d'abord.` |
-| `ErreurDonneesPourries` | `BadDataError` | Données vides, NaN ou corrompues | `la ligne 1337 n'a pas de valeur dans "prix". corrige-la ou utilise sb.rendre_equitable(donnees, remplir_les_trous=True).` |
+| `ErreurDonneesPourries` | `BadDataError` | Données vides, NaN ou corrompues | `la ligne 1337 n'a pas de valeur dans "prix". commence par sb.rendre_equitable(remplir_les_trous=True).` |
 | `ErreurPasDeReponse` | `NoAnswerError` | `repond()` jamais défini | `je sais regarder et réfléchir, mais pas quoi répondre. utilise cerveau.repond().` |
 | `ErreurMauvaisJuge` | `WrongJudgeError` | La loss ne colle pas avec la sortie | `tu veux un_parmi(10) mais juge_par("mse"). utilise "cross_entropy" ou laisse-moi choisir.` |
 | `ErreurPasDeGpu` | `NoGpuError` | `tourner_sur("gpu")` sans GPU | `pas de GPU trouvé. utilise tourner_sur("auto") et je prendrai ce que tu as.` |
@@ -356,11 +359,10 @@ cerveau.garder("chiffres.smol")
 
 ```python
 maisons = sb.depuis_csv("maisons.csv", reponse="prix")
-maisons = sb.rendre_equitable(maisons)
 
 cerveau = sb.Cerveau("estimateur de maisons")
 cerveau.regarde(sb.colonnes(8))
-cerveau.reflechit_avec(sb.neurones(64), sb.neurones(32))
+cerveau.reflechit_avec(sb.rendre_equitable(remplir_les_trous=True), sb.neurones(64), sb.neurones(32))
 cerveau.repond(sb.un_nombre())
 
 cerveau.voila_des_trucs(maisons)

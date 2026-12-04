@@ -411,4 +411,4 @@ The last layer now has 2 neurons without activation (one score per choice) inste
 - `bro.be_wrong_less(inputs, answers)` trains, `bro.guess(x)` answers.
 - `forget_on_purpose(0.2)` hides neurons at random during learning, so the brain learns rules instead of examples.
 
-**Next:** in chapter 5, the brain learns from real data: tables, image folders, and datasets you can download, with `bro.here_is_stuff(...)`.
+**Next:** in [chapter 5](./05-data), the brain learns from real data: tables, files, and datasets you can download, with `bro.here_is_stuff(...)`.

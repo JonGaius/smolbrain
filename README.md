@@ -10,19 +10,18 @@
 ```python
 import smolbrain as sb
 
-bro = sb.Brain("digit guesser")
-bro.looks_at(sb.image(28, 28))
-bro.thinks_with(sb.neurons(128), sb.neurons(64))
-bro.answers(sb.one_of(10))
+learning, later = sb.split(sb.datasets.digits(), keep_for_later=0.2)
 
-bro.here_is_stuff(sb.datasets.digits())
+bro = sb.Brain("digit guesser")
+bro.thinks_with(sb.flatten(), 128, 64)
+bro.here_is_stuff(learning)
 bro.be_wrong_less(times=5)
 
-bro.prove_it(test)
+bro.prove_it(later)
 # right 98% of the time. wrong the rest. like everyone.
 ```
 
-> ⚠️ **Status: pre-alpha.** The code above is the target API, not the current one.
+> ⚠️ **Status: pre-alpha.** Everything above works today, except `prove_it` (chapter 6).
 > See the [roadmap](docs/project/roadmap.md) for what works today.
 
 ## Why
