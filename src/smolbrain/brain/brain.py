@@ -26,8 +26,9 @@ from typing import Any
 
 from smolbrain import layers
 from smolbrain.backend import get_backend
+from smolbrain.brain import checking
 from smolbrain.brain.inputs import LooksAt, as_looks_at, looks_at_from_data
-from smolbrain.brain.outputs import Answers, a_number, answers_from_data, one_of
+from smolbrain.brain.outputs import Answers, a_number, answers_from_data, in_brain_words, one_of
 from smolbrain.core import Numbers, no_blame, zeros
 from smolbrain.data import Dataset
 from smolbrain.errors import (
@@ -39,6 +40,7 @@ from smolbrain.errors import (
     WrongThingError,
 )
 from smolbrain.layers import Layer, MakeItFair, Neurons, forget_on_purpose
+from smolbrain.observe import Confusion, Diary, Proof
 from smolbrain.training import History
 from smolbrain.training import be_wrong_less as train_layer
 from smolbrain.training import how_wrong as judge_layer
@@ -70,6 +72,10 @@ class Brain(Layer):
         self._patience: int | None = None
         self._seen_shape: tuple[int, ...] | None = None
         self._stuff: Dataset | None = None
+        #: Every decision it made, and why: read it with ``why()``.
+        self.diary = Diary()
+        #: The examples it learned from last, to compare with in ``prove_it()``.
+        self._learned_from: tuple[Numbers, object, Dataset | None] | None = None
 
     # ------------------------------------------------------------ describing it
 
@@ -80,6 +86,7 @@ class Brain(Layer):
         Leave it out, and the brain finds out from the first data it learns from.
         """
         self.input = as_looks_at(what)
+        self.diary.write("looks", f"it looks at {self.input}: you said so.")
 
     def thinks_with(self, *layers: Layer | int) -> None:
         """Add layers, in order. Calling it again adds more after them.
@@ -106,6 +113,7 @@ class Brain(Layer):
         """
         self.output = _as_answers(what)
         self.answer_layer = Neurons(self.output.neurons, then=self.output.then)
+        self.diary.write("answers", f"it answers {self.output}: you said so.")
 
     # ------------------------------------------------------------ how it learns
 
@@ -151,6 +159,7 @@ class Brain(Layer):
         step: float | None = None,
         carefully: bool = False,
         bite_size: int | None = None,
+        check_with: Dataset | None = None,
         quiet: bool = False,
     ) -> History:
         """Learn, ``times`` rounds. See chapter 3.
@@ -161,16 +170,26 @@ class Brain(Layer):
 
         Without ``bite_size``, the brain learns from all the examples at once, or
         from bites of 32 when there are more than 1,000 examples.
+
+        ``check_with``: a dataset the brain does *not* learn from. After each
+        round, it is measured on it too, to see if it's memorizing (chapter 6).
         """
         x, y, dataset = self._data_for(inputs, answers, "be_wrong_less")
         output = self._guess_what_is_missing(x, y, dataset, quiet)
         self._check_nothing_is_missing(x, dataset)
+        self._note_bites(x.shape[0], bite_size)
         if bite_size is None and x.shape[0] > AUTO_BITES_ABOVE:
             bite_size = AUTO_BITE_SIZE
+        check = None
+        if check_with is not None:
+            check = (
+                check_with.inputs,
+                output.prepare(in_brain_words(check_with.answers, check_with)),
+            )
         history = train_layer(
             self,
             x,
-            output.prepare(_answers_for(output, y, dataset)),
+            output.prepare(in_brain_words(y, dataset)),
             times=times,
             judged_by=self._fair_judge(output),
             learns_like=self._learns_like,
@@ -180,10 +199,14 @@ class Brain(Layer):
             calm_down=self._calm_down,
             slow_down_over_time=self._slow_down,
             stop_when_bored=self._patience,
+            check_with=check,
             quiet=quiet,
         )
         self.history.losses.extend(history.losses)
+        self.history.check_losses.extend(history.check_losses)
         self.history.stopped_early = history.stopped_early
+        self._learned_from = (x, y, dataset)
+        self._note_training(history)
         return history
 
     def how_wrong(self, inputs: object = None, answers: object = None) -> float:
@@ -193,7 +216,7 @@ class Brain(Layer):
         return judge_layer(
             self,
             x,
-            output.prepare(_answers_for(output, y, dataset)),
+            output.prepare(in_brain_words(y, dataset)),
             judged_by=self._fair_judge(output),
         )
 
@@ -208,6 +231,12 @@ class Brain(Layer):
             for layer in chain[: curious[-1] + 1]:
                 layer.get_to_know(x)
                 x = layer(x)
+        if any(isinstance(layer, MakeItFair) for layer in chain):
+            self.diary.write(
+                "fair",
+                f"make_it_fair learned the average and spread of each input from the "
+                f"{inputs.shape[0]:,} examples it learned from, once, before learning.",
+            )
 
     # ------------------------------------------------------------ using it
 
@@ -236,6 +265,53 @@ class Brain(Layer):
         guesses = output.read(outputs)
         return guesses[0] if single else guesses
 
+    #: Serious alias of :meth:`guess`.
+    predict = guess
+
+    # ------------------------------------------------------------ checking it
+
+    def prove_it(self, data: Dataset, *, quiet: bool = False) -> Proof:
+        """Test the brain on examples it never learned from: how often it's right.
+
+        Prints the score, next to the score of a lazy brain that always gives the
+        most common answer. Warns if the brain did much better on what it learned
+        from: it memorized.
+        """
+        return checking.prove_it(self, data, quiet=quiet)
+
+    def how_sure(self, x: object) -> Any:
+        """How sure it is of each possible answer, for one example or many."""
+        return checking.how_sure(self, x)
+
+    def where_it_fails(self, data: Dataset, *, quiet: bool = False) -> Confusion:
+        """A table of what it confuses with what (the confusion matrix)."""
+        return checking.where_it_fails(self, data, quiet=quiet)
+
+    def worst_guesses(self, data: Dataset, count: int = 5, *, quiet: bool = False) -> Dataset:
+        """The examples it got most wrong: draws them, and returns them as a dataset."""
+        return checking.worst_guesses(self, data, count, quiet=quiet)
+
+    def what_it_looks_at(self, example: object, *, quiet: bool = False) -> Numbers:
+        """Which parts of one example mattered most for its answer (a saliency map)."""
+        return checking.what_it_looks_at(self, example, quiet=quiet)
+
+    def show_progress(self, *, picture: bool = False) -> Any:
+        """Draw how wrong it was, round after round. ``picture=True`` uses matplotlib."""
+        return checking.show_progress(self, picture=picture)
+
+    def why(self) -> str:
+        """Every decision it made by itself, and why."""
+        return checking.why(self)
+
+    #: Serious aliases.
+    evaluate = prove_it
+    predict_proba = how_sure
+    confusion_matrix = where_it_fails
+    top_errors = worst_guesses
+    saliency_map = what_it_looks_at
+    plot_history = show_progress
+    explain = why
+
     def show_me_inside(self) -> None:
         """Print the layers, how many numbers each one learns, and the brain's size."""
         print(_inside(self))
@@ -253,16 +329,23 @@ class Brain(Layer):
     ) -> Answers:
         """Before learning: what it looks at and what it answers, if nobody said."""
         guessed: list[str] = []
+        source = f"from the {dataset.name} data" if dataset else "guessed from the data"
+        why = (
+            f"the {dataset.name} data says so"
+            if dataset
+            else "guessed from the data it learned from"
+        )
         if self.input is None:
             self.input = looks_at_from_data(tuple(inputs.shape[1:]))
             if self.input is not None:
                 guessed.append(f"looks at {self.input}")
+                self.diary.write("looks", f"it looks at {self.input}: {why}.")
         if self.output is None:
             self.output = _answers_of(dataset) if dataset else answers_from_data(answers)
             self.answer_layer = Neurons(self.output.neurons, then=self.output.then)
             guessed.append(f"answers {self.output}")
+            self.diary.write("answers", f"it answers {self.output}: {why}.")
         if guessed and not quiet:
-            source = f"from the {dataset.name} data" if dataset else "guessed from the data"
             print(f'brain "{self.name}" {" and ".join(guessed)} ({source})')
         return self.output
 
@@ -303,6 +386,31 @@ class Brain(Layer):
             f"example {example} (counting from 0) has a missing value{where}.",
             try_this="start with sb.make_it_fair(fill_missing=True): "
             "bro.thinks_with(sb.make_it_fair(fill_missing=True), ...)",
+        )
+
+    def _note_bites(self, count: int, bite_size: int | None) -> None:
+        if bite_size is not None:
+            line = f"it learns in bites of {bite_size}: you said so."
+        elif count > AUTO_BITES_ABOVE:
+            line = (
+                f"it learns in bites of {AUTO_BITE_SIZE}: {count:,} examples are more than "
+                f"{AUTO_BITES_ABOVE:,}, too many to learn from all at once."
+            )
+        else:
+            line = f"it learns from all {count:,} examples at once: few enough."
+        self.diary.write("bites", line)
+
+    def _note_training(self, history: History) -> None:
+        if not history.losses:
+            return
+        early = ", then stopped: it was bored" if history.stopped_early else ""
+        check = (
+            f" ({history.check_losses[-1]:.4f} on the check data)" if history.check_losses else ""
+        )
+        self.diary.write(
+            "training",
+            f"it trained {history.rounds} round{'s' * (history.rounds != 1)}: wrong by "
+            f"{history.first:.4f} at first, {history.last:.4f} at the end{check}{early}.",
         )
 
     def _needs_answers(self) -> Answers:
@@ -370,14 +478,6 @@ def _answers_of(dataset: Dataset) -> Answers:
         columns = dataset.answers.shape[1] if len(dataset.answers.shape) == 2 else 1
         return a_number(columns)
     return answers_from_data(dataset.answers)
-
-
-def _answers_for(output: Answers, answers: object, dataset: Dataset | None) -> object:
-    """A dataset's choices are numbers in its own order: give them as names when possible."""
-    if dataset is not None and isinstance(dataset.choices, list) and isinstance(answers, Numbers):
-        names = dataset.choices
-        return [names[int(i)] for i in answers.tolist()]
-    return answers
 
 
 def _wants_to_know(layer: Layer) -> bool:

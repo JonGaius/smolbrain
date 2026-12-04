@@ -16,12 +16,22 @@ from collections.abc import Sequence
 from typing import Any
 
 from smolbrain.core import Numbers
+from smolbrain.data import Dataset
 from smolbrain.errors import BadDataError, NoAnswerError, WrongShapeError, WrongThingError
-from smolbrain.layers import squash01
+from smolbrain.layers import into_percentages, squash01
 from smolbrain.layers.dense import Activation
+from smolbrain.observe import HowSure
 from smolbrain.training.losses import Judge, squared_error, surprise, yes_no_surprise
 
-__all__ = ["Answers", "a_number", "answers_from_data", "one_of", "some_of", "yes_or_no"]
+__all__ = [
+    "Answers",
+    "a_number",
+    "answers_from_data",
+    "in_brain_words",
+    "one_of",
+    "some_of",
+    "yes_or_no",
+]
 
 
 class Answers:
@@ -45,6 +55,25 @@ class Answers:
     def read(self, outputs: Numbers) -> list[Any]:
         """Turn the last layer's numbers into one answer per example."""
         raise NotImplementedError
+
+    def sureness(self, outputs: Numbers) -> list[HowSure]:
+        """How sure the brain is of each possible answer, for each example."""
+        raise WrongThingError(
+            f"how_sure() works for choices and yes/no, but this brain answers {self.words}.",
+            try_this="bro.guess(x) gives the number; bro.prove_it(data) says how far off it is",
+        )
+
+    def read_answers(self, prepared: Numbers) -> list[Any]:
+        """Turn right answers, as made by :meth:`prepare`, into the words of ``read``."""
+        return self.read(prepared)
+
+    @property
+    def choices(self) -> list[Any] | None:
+        """Every possible answer, in order, if there is one answer among a few."""
+        return None
+
+    #: True if the brain answers numbers, False if it chooses.
+    is_number = False
 
     def __str__(self) -> str:
         return self.words
@@ -85,6 +114,19 @@ class OneOf(Answers):
         picks = [row.index(max(row)) for row in outputs.tolist()]
         return picks if self.names is None else [self.names[i] for i in picks]
 
+    def read_answers(self, prepared: Numbers) -> list[Any]:
+        labels = self.choices
+        return [labels[int(i)] for i in prepared.tolist()]
+
+    def sureness(self, outputs: Numbers) -> list[HowSure]:
+        shares: list[list[float]] = into_percentages(outputs).tolist()
+        labels = self.choices
+        return [HowSure(zip(labels, row, strict=True)) for row in shares]
+
+    @property
+    def choices(self) -> list[Any]:
+        return list(range(self.count)) if self.names is None else list(self.names)
+
 
 def one_of(*choices: int | str) -> OneOf:
     """The brain picks one choice among several.
@@ -117,6 +159,13 @@ class YesOrNo(Answers):
 
     def read(self, outputs: Numbers) -> list[Any]:
         return [chance >= 0.5 for chance in outputs.reshape(-1).tolist()]
+
+    def sureness(self, outputs: Numbers) -> list[HowSure]:
+        return [HowSure({True: p, False: 1 - p}) for p in outputs.reshape(-1).tolist()]
+
+    @property
+    def choices(self) -> list[Any]:
+        return [True, False]
 
 
 def yes_or_no() -> YesOrNo:
@@ -164,6 +213,11 @@ class SomeOf(Answers):
         names = self.names
         return [[names[i] for i in row] for row in picked]
 
+    def sureness(self, outputs: Numbers) -> list[HowSure]:
+        labels = list(range(self.count)) if self.names is None else self.names
+        rows: list[list[float]] = outputs.tolist()
+        return [HowSure(zip(labels, row, strict=True)) for row in rows]
+
 
 def some_of(*choices: int | str) -> SomeOf:
     """The brain picks any number of choices at once (none, one, or several).
@@ -181,6 +235,7 @@ class ANumber(Answers):
     """One or more numbers. Judged by ``squared_error``."""
 
     then = None  # any number, negative or huge
+    is_number = True
     judge = staticmethod(squared_error)
     fair_judges = (squared_error,)
 
@@ -207,6 +262,14 @@ class ANumber(Answers):
 def a_number(count: int = 1) -> ANumber:
     """The brain answers a number (a price, a temperature). ``count`` numbers if more than 1."""
     return ANumber(count)
+
+
+def in_brain_words(answers: object, dataset: Dataset | None) -> object:
+    """A dataset's choices are numbers in its own order: give them as names when possible."""
+    if dataset is not None and isinstance(dataset.choices, list) and isinstance(answers, Numbers):
+        names = dataset.choices
+        return [names[int(i)] for i in answers.tolist()]
+    return answers
 
 
 # ---------------------------------------------------------------- helpers

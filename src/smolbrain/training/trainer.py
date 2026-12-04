@@ -52,6 +52,7 @@ def be_wrong_less(
     calm_down: float | None = None,
     slow_down_over_time: bool = False,
     stop_when_bored: int | None = None,
+    check_with: tuple[object, object] | None = None,
     quiet: bool = False,
 ) -> History:
     """Teach ``brain`` to give ``answers`` for ``inputs``. Returns the :class:`History`.
@@ -67,11 +68,18 @@ def be_wrong_less(
     - ``calm_down``: a limit on the size of the blame (gradient clipping), like 1.0.
     - ``slow_down_over_time``: shrink the step size gently until the last round.
     - ``stop_when_bored``: stop if the loss hasn't improved for that many rounds.
+    - ``check_with``: ``(inputs, answers)`` the brain does *not* learn from. After
+      each round, it is measured on them too: that's how you see it memorizing.
+      ``stop_when_bored`` then watches this loss instead.
     - ``quiet``: don't print progress.
     """
     judge = find_judge(judged_by)
     inputs, answers = _as_numbers(inputs), _as_numbers(answers)
     count = _check_data(inputs, answers)
+    check = None
+    if check_with is not None:
+        check = _as_numbers(check_with[0]), _as_numbers(check_with[1])
+        _check_data(*check)
 
     with no_blame():
         # Some layers learn from all the data before training (make_it_fair).
@@ -120,20 +128,28 @@ def be_wrong_less(
 
         round_loss = total / count
         history.losses.append(round_loss)
+        watched = round_loss
+        line = f"wrong by {_short(round_loss)}"
+        if check is not None:
+            watched = _loss_on(brain, judge, *check)
+            history.check_losses.append(watched)
+            line += f" ({_short(watched)} on the check data)"
         done = round_number + 1
         if not quiet and (done % report_every == 0 or done == 1 or done == times):
-            print(f"round {done:>{width}}/{times}  wrong by {_short(round_loss)}")
+            print(f"round {done:>{width}}/{times}  {line}")
 
         if stop_when_bored is not None:
-            if round_loss < best * (1 - BORED_BELOW):
-                best, bored = round_loss, 0
+            if watched < best * (1 - BORED_BELOW):
+                best, bored = watched, 0
             else:
                 bored += 1
             if bored >= stop_when_bored:
                 history.stopped_early = True
                 if not quiet:
+                    where = " on the check data" if check is not None else ""
                     print(
-                        f"bored: no progress for {stop_when_bored} rounds. stopped at round {done}."
+                        f"bored: no progress{where} for {stop_when_bored} rounds. "
+                        f"stopped at round {done}."
                     )
                 break
 
@@ -188,6 +204,22 @@ compute_loss = how_wrong
 
 
 # ---------------------------------------------------------------- helpers
+
+
+def _loss_on(brain: Layer, judge: Judge, inputs: Numbers, answers: Numbers) -> float:
+    """The loss on some data, without learning, a slice at a time to save memory."""
+    count, total = inputs.shape[0], 0.0
+    backend = get_backend()
+    with no_blame(), backend.quiet_overflow():
+        for start in range(0, count, CHECK_SLICE):
+            rows = backend.arange(min(CHECK_SLICE, count - start), "int64") + start
+            part = judge(brain(_rows(inputs, rows)), _rows(answers, rows)).item()
+            total += part * len(rows)
+    return total / count
+
+
+#: How many examples ``check_with`` measures at once.
+CHECK_SLICE = 4096
 
 
 def _short(value: float) -> str:

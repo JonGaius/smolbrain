@@ -73,6 +73,18 @@ class Dataset:
             answers_are_numbers=self.answers_are_numbers,
         )
 
+    def example(self, position: int) -> Numbers:
+        """One example's inputs, ready for ``bro.guess()``. ``data.example(0)`` is the first."""
+        if not -len(self) <= position < len(self):
+            raise NoDataError(
+                f"there is no example {position}: {self.name} has {len(self):,} examples, "
+                f"from 0 to {len(self) - 1:,}.",
+                try_this="count from 0: data.example(0) is the first, data.example(-1) the last",
+            )
+        backend = get_backend()
+        row = backend.take(self.inputs.data, backend.array([position], "int64"))
+        return Numbers(row, dtype=self.inputs.dtype).reshape(*self.inputs.shape[1:])
+
     @property
     def example_words(self) -> str:
         """What one example looks like, in words: "4 columns", "28 x 28 images"."""

@@ -13,6 +13,8 @@ class History:
 
     #: The average loss of each round, in order.
     losses: list[float] = field(default_factory=list)
+    #: The loss on the check data after each round, if ``check_with`` was given.
+    check_losses: list[float] = field(default_factory=list)
     #: True if ``stop_when_bored`` ended training before the last round.
     stopped_early: bool = False
 
@@ -37,7 +39,8 @@ class History:
         if not self.losses:
             return "History(no rounds)"
         early = ", stopped early" if self.stopped_early else ""
+        check = f" ({self.check_losses[-1]:.4f} on the check data)" if self.check_losses else ""
         return (
             f"History({self.rounds} rounds: wrong by {self.first:.4f} at first, "
-            f"{self.last:.4f} at the end{early})"
+            f"{self.last:.4f} at the end{check}{early})"
         )

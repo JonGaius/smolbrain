@@ -173,3 +173,31 @@ def test_aliases() -> None:
     assert sb.cross_entropy is sb.surprise
     assert sb.binary_cross_entropy is sb.yes_no_surprise
     assert sb.clip_gradients is sb.calm_down
+
+
+def test_check_with_measures_data_it_does_not_learn_from(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sb.same_luck(0)
+    brain = XorBrain()
+    history = sb.be_wrong_less(brain, X, XOR, times=20, check_with=(X[:2], XOR[:2]))
+    assert len(history.check_losses) == 20
+    assert "on the check data)" in capsys.readouterr().out
+    assert repr(history).endswith(f"({history.check_losses[-1]:.4f} on the check data))")
+    assert history.check_losses[-1] == pytest.approx(sb.how_wrong(brain, X[:2], XOR[:2]))
+
+
+def test_stop_when_bored_watches_the_check_data(capsys: pytest.CaptureFixture[str]) -> None:
+    sb.same_luck(0)
+    upside_down = [[1 - a[0]] for a in XOR]  # the more it learns, the worse it gets here
+    history = sb.be_wrong_less(
+        XorBrain(), X, XOR, times=500, stop_when_bored=5, check_with=(X, upside_down)
+    )
+    assert history.stopped_early
+    assert history.rounds < 100
+    assert "bored: no progress on the check data" in capsys.readouterr().out
+
+
+def test_check_data_must_have_one_answer_per_example() -> None:
+    with pytest.raises(sb.WrongShapeError):
+        sb.be_wrong_less(XorBrain(), X, XOR, times=1, check_with=(X, XOR[:2]), quiet=True)

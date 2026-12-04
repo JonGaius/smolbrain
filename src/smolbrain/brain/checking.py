@@ -1,0 +1,287 @@
+"""How a brain checks its own work: ``prove_it``, ``where_it_fails``, ``worst_guesses``...
+
+These are methods of :class:`~smolbrain.brain.Brain`. They live here so that
+``brain.py`` stays about building and training a brain. The general tools (the
+proof, the confusion table, the charts) are in :mod:`smolbrain.observe`.
+
+Dictionary, section 8.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from smolbrain.backend import get_backend
+from smolbrain.brain.outputs import in_brain_words
+from smolbrain.core import Numbers, no_blame
+from smolbrain.data import Dataset
+from smolbrain.data.peek import draw_image, side_by_side
+from smolbrain.errors import MemorizedItWarning, WrongThingError, teach
+from smolbrain.observe import (
+    Confusion,
+    HowSure,
+    Proof,
+    blame_map,
+    draw_blame,
+    progress_chart,
+    progress_picture,
+    prove_choices,
+    prove_numbers,
+    what_mattered,
+)
+
+if TYPE_CHECKING:
+    from smolbrain.brain.brain import Brain
+
+__all__ = [
+    "how_sure",
+    "prove_it",
+    "show_progress",
+    "what_it_looks_at",
+    "where_it_fails",
+    "why",
+    "worst_guesses",
+]
+
+#: A brain is said to have memorized when it does this much better (10 points of
+#: score) on what it learned from than on new examples.
+MEMORIZED_GAP = 0.10
+#: For numbers: when it's this many times more off on new examples.
+MEMORIZED_RATIO = 1.5
+#: How many of the learning examples ``prove_it`` compares with, at most.
+COMPARE_WITH = 10_000
+
+
+def prove_it(bro: Brain, data: Dataset, *, quiet: bool = False) -> Proof:
+    """Test the brain on ``data``: how often it's right, or how far off it is."""
+    proof = _proof(bro, data)
+    bro.diary.write("proof", f"on {proof.examples:,} examples, {_short_proof(proof)}.")
+    if not quiet:
+        print(proof)
+    _warn_if_memorized(bro, data, proof)
+    return proof
+
+
+def how_sure(bro: Brain, x: Any) -> Any:
+    """How sure the brain is of each possible answer: for one example, or a list of them."""
+    output = bro._needs_answers()
+    examples, single = _examples(bro, x)
+    with no_blame():
+        sure = output.sureness(bro(examples))
+    return sure[0] if single else sure
+
+
+def where_it_fails(bro: Brain, data: Dataset, *, quiet: bool = False) -> Confusion:
+    """What the brain confuses with what, on ``data``. Prints the table, and returns it."""
+    output = bro._needs_answers()
+    if output.choices is None:
+        raise WrongThingError(
+            f"where_it_fails() compares choices, but this brain answers {output}.",
+            try_this="bro.worst_guesses(data) shows the examples it's most off on",
+        )
+    confusion = Confusion(output.choices, bro.guess(data), _right_answers(bro, data))
+    if not quiet:
+        print(confusion)
+    return confusion
+
+
+def worst_guesses(bro: Brain, data: Dataset, count: int = 5, *, quiet: bool = False) -> Dataset:
+    """The examples the brain got most wrong. Prints them, and returns them as a dataset.
+
+    For choices: the wrong guesses it was the most sure of. For numbers: the
+    guesses furthest from the right answer.
+    """
+    output = bro._needs_answers()
+    guesses, right = bro.guess(data), _right_answers(bro, data)
+    if output.is_number:
+        badness = [_distance(g, r) for g, r in zip(guesses, right, strict=True)]
+        sureness: list[HowSure] = []
+    else:
+        sureness = how_sure(bro, data.inputs)
+        badness = [
+            (sure[_key(g)] if g != r else -1.0)
+            for g, r, sure in zip(guesses, right, sureness, strict=True)
+        ]
+    order = sorted(range(len(badness)), key=lambda i: -badness[i])[:count]
+    order = [i for i in order if badness[i] >= 0]
+    worst = data.pick(order)
+    if not quiet:
+        print(
+            _show_worst(
+                worst,
+                [guesses[i] for i in order],
+                [right[i] for i in order],
+                [sureness[i] for i in order] if sureness else None,
+            )
+        )
+    return worst
+
+
+def what_it_looks_at(bro: Brain, example: Any, *, quiet: bool = False) -> Numbers:
+    """Which parts of one example mattered for the brain's answer. Prints them, returns them."""
+    output = bro._needs_answers()
+    x = example.inputs if isinstance(example, Dataset) else example
+    x = x if isinstance(x, Numbers) else Numbers(x)
+    if isinstance(example, Dataset) and len(example) == 1:
+        x = x.reshape(*x.shape[1:])  # data.pick([0]): one example
+    if not bro._is_one_example(x):
+        raise WrongThingError(
+            f"what_it_looks_at() needs one example, got the shape {x.shape}.",
+            try_this="bro.what_it_looks_at(data.example(0)) for the first one",
+        )
+    with no_blame():
+        outputs = bro(x)
+    picked = _picked_score(outputs, output.choices is not None and output.neurons > 1)
+    mattered = what_mattered(x, blame_map(bro, x, lambda out: (out * picked).sum()))
+    columns = bro._stuff.columns if bro._stuff is not None else None
+    if not quiet:
+        print(f"the brain answers {_say(bro.guess(x))}. what mattered most for that answer:\n")
+        print(draw_blame(x, mattered, columns))
+    return mattered
+
+
+def show_progress(bro: Brain, *, picture: bool = False) -> Any:
+    """Draw how wrong the brain was, round after round."""
+    if picture:
+        return progress_picture(bro.history)
+    print(progress_chart(bro.history))
+    return None
+
+
+def why(bro: Brain) -> str:
+    """Every decision the brain made, and why. Prints it, and returns the text."""
+    if bro.output is not None and bro.answer_layer is not None:
+        then = getattr(bro.output.then, "__name__", None)
+        bro.diary.write(
+            "last layer",
+            f"its last layer has {bro.output.neurons} neuron{'s' * (bro.output.neurons != 1)}"
+            + (f" with {then}" if then else " without activation")
+            + f": that's what {bro.output} needs.",
+        )
+        judge = bro._judge or bro.output.judge
+        reason = "you chose it" if bro._judge else f"the right judge for {bro.output}"
+        bro.diary.write("judge", f"it's judged by {judge.__name__}: {reason}.")
+    how = bro._learns_like if isinstance(bro._learns_like, str) else "your own steps"
+    reason = "you chose it" if bro._learns_like != "smart_steps" else "the default"
+    bro.diary.write("steps", f"it learns like {how}: {reason}.")
+    text = bro.diary.read(bro.name, ORDER)
+    print(text)
+    return text
+
+
+#: The order of the lines of ``why()``.
+ORDER = ["looks", "answers", "last layer", "judge", "steps", "fair", "bites", "training", "proof"]
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _proof(bro: Brain, data: Dataset) -> Proof:
+    return _proof_on(bro, data.inputs, data.answers, data)
+
+
+def _proof_on(bro: Brain, inputs: Numbers, answers: object, data: Dataset | None) -> Proof:
+    output = bro._needs_answers()
+    guesses = bro.guess(inputs)
+    right = output.read_answers(output.prepare(in_brain_words(answers, data)))
+    loss = bro.how_wrong(data) if data is not None else bro.how_wrong(inputs, answers)
+    if output.is_number:
+        return prove_numbers(guesses, right, loss)
+    return prove_choices(guesses, right, loss)
+
+
+def _warn_if_memorized(bro: Brain, data: Dataset, proof: Proof) -> None:
+    """Compare with the examples the brain learned from: much better there means memorized."""
+    if bro._learned_from is None:
+        return
+    inputs, answers, learned = bro._learned_from
+    if learned is data:
+        return
+    if learned is not None and len(learned) > COMPARE_WITH:
+        learned = learned.pick(list(range(COMPARE_WITH)))
+        inputs, answers = learned.inputs, learned.answers
+    before = _proof_on(bro, inputs, answers, learned)
+    said = ""
+    if proof.score is not None and before.score is not None:
+        if before.score - proof.score >= MEMORIZED_GAP:
+            said = f"{before.score:.1%} right on what it learned from, {proof.score:.1%}"
+    elif (
+        proof.off_by is not None
+        and before.off_by is not None
+        and proof.off_by > before.off_by * MEMORIZED_RATIO
+    ):
+        said = f"off by {before.off_by:.3g} on what it learned from, {proof.off_by:.3g}"
+    if said:
+        teach(
+            MemorizedItWarning,
+            f"{said} on new examples: it memorized instead of learning.",
+            try_this="more examples first. then forget_on_purpose(0.2), or a smaller brain",
+            stacklevel=4,
+        )
+
+
+def _right_answers(bro: Brain, data: Dataset) -> list[Any]:
+    """The right answers of ``data``, in the words of ``bro.guess()``."""
+    output = bro._needs_answers()
+    return output.read_answers(output.prepare(in_brain_words(data.answers, data)))
+
+
+def _examples(bro: Brain, x: Any) -> tuple[Numbers, bool]:
+    numbers = x.inputs if isinstance(x, Dataset) else x if isinstance(x, Numbers) else Numbers(x)
+    single = bro._is_one_example(numbers)
+    return (numbers.reshape(1, *numbers.shape) if single else numbers), single
+
+
+def _picked_score(outputs: Numbers, choices: bool) -> Numbers:
+    """1 for the output that made the answer, 0 for the others."""
+    if not choices or outputs.size == 1:
+        return Numbers(get_backend().ones(outputs.shape, outputs.dtype), dtype=outputs.dtype)
+    values: list[float] = outputs.tolist()
+    best = values.index(max(values))
+    return Numbers([1.0 if i == best else 0.0 for i in range(len(values))], dtype=outputs.dtype)
+
+
+def _key(guess: Any) -> Any:
+    return tuple(guess) if isinstance(guess, list) else guess
+
+
+def _distance(guess: Any, right: Any) -> float:
+    if isinstance(guess, list):
+        return float(sum(abs(g - r) for g, r in zip(guess, right, strict=True)))
+    return float(abs(guess - right))
+
+
+def _say(answer: Any) -> str:
+    if isinstance(answer, bool):
+        return "yes" if answer else "no"
+    if isinstance(answer, float):
+        return f"{answer:.4g}"
+    return str(answer)
+
+
+def _short_proof(proof: Proof) -> str:
+    if proof.score is not None:
+        return f"it was right {proof.score:.1%} of the time"
+    return f"it was off by {proof.off_by:.4g} on average"
+
+
+def _show_worst(
+    worst: Dataset, guesses: list[Any], right: list[Any], sureness: list[HowSure] | None
+) -> str:
+    if not guesses:
+        return "no wrong guesses: nothing to show."
+    labels = []
+    for i, (guess, answer) in enumerate(zip(guesses, right, strict=True)):
+        line = f"said {_say(guess)}, was {_say(answer)}"
+        sure = f"{sureness[i][_key(guess)]:.0%} sure" if sureness else ""
+        labels.append([line, sure] if sure else [line])
+    if len(worst.inputs.shape) == 3:
+        drawings = [draw_image(image) for image in worst.inputs.tolist()]
+        return side_by_side(drawings, labels)
+    rows: list[list[float]] = worst.inputs.tolist()
+    columns = worst.columns or [f"column {i}" for i in range(len(rows[0]))]
+    lines = []
+    for row, label in zip(rows, labels, strict=True):
+        cells = ", ".join(f"{name}={value:g}" for name, value in zip(columns, row, strict=True))
+        lines.append(f"- {' '.join(label)}: {cells}")
+    return "\n".join(lines)

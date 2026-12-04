@@ -95,3 +95,11 @@ def test_right_answers_are_in_the_words_of_guess() -> None:
     assert sb.from_lists([[1], [2]], ["dog", "cat"]).right_answers() == ["dog", "cat"]
     assert sb.Dataset(sb.zeros(2, 1), sb.numbers([3, 7]), choices=10).right_answers() == [3, 7]
     assert sb.from_lists([[1], [2]], [1.5, 2.5]).right_answers() == [1.5, 2.5]
+
+
+def test_one_example() -> None:
+    data = sb.from_lists([[1, 2], [3, 4]], ["a", "b"])
+    assert data.example(1).tolist() == [3.0, 4.0]
+    assert data.example(-1).tolist() == [3.0, 4.0]
+    with pytest.raises(sb.NoDataError, match="from 0 to 1"):
+        data.example(2)

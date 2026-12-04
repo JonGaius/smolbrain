@@ -10,7 +10,7 @@ from typing import Any
 
 from smolbrain.data.dataset import Dataset
 
-__all__ = ["head", "peek"]
+__all__ = ["draw_image", "head", "peek", "side_by_side"]
 
 #: From dark to bright: each pixel becomes one of these characters.
 SHADES = " .:-=+*#%@"
@@ -68,22 +68,41 @@ def _cell(value: float) -> str:
     return f"{value:g}"
 
 
-def _drawings(images: list[list[list[float]]], answers: list[str], per_line: int = 4) -> str:
-    """Images side by side. Two rows of pixels make one line of text, so they aren't too tall."""
+def _drawings(images: list[list[list[float]]], answers: list[str]) -> str:
+    return side_by_side([draw_image(image) for image in images], [[f"-> {a}"] for a in answers])
+
+
+def side_by_side(drawings: list[list[str]], labels: list[list[str]], per_line: int = 4) -> str:
+    """Drawings next to each other, a few per line, each with its lines of label below."""
     blocks = []
-    for start in range(0, len(images), per_line):
-        group = images[start : start + per_line]
-        drawn = [_draw(image) for image in group]
-        width = len(drawn[0][0])
-        lines = ["   ".join(image[row] for image in drawn) for row in range(len(drawn[0]))]
-        labels = "   ".join(
-            f"-> {answer}".center(width) for answer in answers[start : start + per_line]
-        )
-        blocks.append("\n".join([*lines, labels]))
+    for start in range(0, len(drawings), per_line):
+        group = drawings[start : start + per_line]
+        group_labels = labels[start : start + per_line]
+        width = max(len(line) for drawing in group for line in drawing)
+        height = max(len(drawing) for drawing in group)
+        label_height = max(len(label) for label in group_labels)
+        lines = [
+            "   ".join(
+                (drawing[row] if row < len(drawing) else "").ljust(width) for drawing in group
+            ).rstrip()
+            for row in range(height)
+        ]
+        lines += [
+            "   ".join(
+                (label[row] if row < len(label) else "").center(width) for label in group_labels
+            ).rstrip()
+            for row in range(label_height)
+        ]
+        blocks.append("\n".join(lines))
     return "\n\n".join(blocks)
 
 
-def _draw(image: list[list[float]]) -> list[str]:
+def draw_image(image: list[list[float]]) -> list[str]:
+    """A gray image as lines of characters, darkest to brightest: `` .:-=+*#%@``.
+
+    Two rows of pixels make one line, because characters are about twice as tall
+    as they are wide.
+    """
     low = min(min(row) for row in image)
     high = max(max(row) for row in image)
     span = (high - low) or 1.0
