@@ -281,6 +281,8 @@ Le cœur de smolbrain.
 
 ## 11. Sauvegarder, charger, exporter
 
+> ✅ **Disponible depuis le chapitre 7**, avec les noms anglais : `bro.keep`, `sb.open`, `bro.weigh`, et pour tes propres couches `sb.keep_numbers` et `sb.open_numbers`. Un `.smol` est un fichier safetensors, qui ne peut jamais lancer de code. Voir le [chapitre 7](/fr/livre/07-garder-un-cerveau).
+
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
 | `cerveau.garder("chiffres.smol")` | `keep()` | Sauvegarde **ton** modèle |
@@ -310,12 +312,14 @@ Avec `smolbrain.fr`, les messages s'affichent en français. Les erreurs françai
 | `ErreurPasDeGpu` | `NoGpuError` | `tourner_sur("gpu")` sans GPU | `pas de GPU trouvé. utilise tourner_sur("auto") et je prendrai ce que tu as.` |
 | `ErreurIntrouvable` | `NotFoundError` | Fichier ou modèle introuvable | `pas de fichier "chifres.smol". tu voulais dire "chiffres.smol" ?` |
 | `ErreurRienABlamer` | `NothingToBlameError` | `trouver_les_coupables()` sans aucun `a_blamer=True` | `rien à blâmer ici : aucun des nombres de départ n'a été créé avec a_blamer=True.` |
+| `ErreurMauvaisFichier` | `BadFileError` | Un fichier qui n'est pas un `.smol`, abîmé, ou trop récent | `"casse.smol" est abîmé : ses nombres ne correspondent pas à l'empreinte écrite quand il a été gardé.` |
 | `ErreurMauvaiseChose` | `WrongThingError` | La mauvaise sorte de chose (une fonction au lieu d'une couche…) | `reflechit_avec() veut des couches, pas une fonction. essaie : les activations vont dans les neurones.` |
 
 ### Alertes
 
 | Nom | Anglais | Quand | Exemple de message |
 |---|---|---|---|
+| `AlertePasGarde` | `NotKeptWarning` | Quelque chose ne peut pas aller dans un `.smol` (ton propre juge…) | `son juge, mon_juge, est ta propre fonction : un fichier ne peut pas contenir de fonction, donc il n'est pas gardé.` |
 | `AlerteParCoeur` | `MemorizedItWarning` | Overfitting | `100 % à l'entraînement, 54 % au test. il a appris par cœur au lieu de comprendre. essaie oublier_expres(0.3) ou plus de données.` |
 | `AlertePasDeProgres` | `NotLearningWarning` | La loss ne bouge pas | `même nombre d'erreurs depuis 10 rounds. essaie un plus gros cerveau ou un plus grand pas.` |
 | `AlerteTropLent` | `TooSlowWarning` | Tourne sur CPU alors qu'un GPU est dispo | `t'as un GPU et je tourne sur le CPU. essaie tourner_sur("auto").` |

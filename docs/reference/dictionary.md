@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 8 (checking), and in section 3 `sb.neurons`, `sb.flatten`, `sb.make_it_fair`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.flatten`, `sb.make_it_fair`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -287,6 +287,8 @@ Le cœur de smolbrain.
 
 ## 11. Sauvegarder, charger, exporter
 
+> ✅ **Disponible depuis le chapitre 7** : `bro.keep(file)` (`save`), `sb.open(file)` (`load`), `bro.weigh()` (`size`). En plus, pour tes propres couches : `sb.keep_numbers(layer, file)` (`save_weights`), `sb.open_numbers(layer, file)` (`load_weights`), `layer.what_it_knows()` (`state_dict`) et `layer.remember(numbers)` (`load_state_dict`). Un `.smol` est un fichier **safetensors** : jamais de pickle, l'ouvrir ne lance jamais de code. `sb.open` et `sb.load` ne sont pas dans `__all__`, pour que `from smolbrain import *` ne cache pas le `open` de Python. `sb.summon` viendra avec les modèles pré-entraînés (sections 9 et 10), `pack_for` plus tard. Voir le [chapitre 7](/book/07-keeping-a-brain).
+
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
 | `bro.keep("digits.smol")` | `save()` | Sauvegarde **ton** modèle |
@@ -316,11 +318,13 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 | `NotFoundError` | Fichier ou modèle introuvable | `no file "digts.smol". did you mean "digits.smol"?` |
 | `NothingToBlameError` | `find_who_to_blame()` sans aucun `blame_me=True` | `nothing here can be blamed: none of the numbers that made this one were created with blame_me=True.` |
 | `WrongThingError` | La mauvaise sorte de chose (une fonction au lieu d'une couche…) | `thinks_with() needs layers, got <function squash01>. try: activations go inside neurons: sb.neurons(16, then=sb.squash01)` |
+| `BadFileError` | Un fichier qui n'est pas un `.smol`, abîmé, ou trop récent | `"broken.smol" is damaged: its numbers don't match the fingerprint written when it was kept.` |
 
 ### Warnings
 
 | Nom | Quand | Exemple de message |
 |---|---|---|
+| `NotKeptWarning` | Quelque chose ne peut pas aller dans un `.smol` (ton propre juge…) | `its judge, my_judge, is your own function: a file can't hold a function, so it isn't kept.` |
 | `MemorizedItWarning` | Overfitting | `100% on training, 54% on test. it memorized instead of learning. try forget_on_purpose(0.3) or more data.` |
 | `NotLearningWarning` | La loss ne bouge pas | `wrong the same amount for 10 rounds. try a bigger brain or a bigger step.` |
 | `TooSlowWarning` | Tourne sur CPU alors qu'un GPU est dispo | `you have a GPU and I'm on CPU. try run_on("auto").` |

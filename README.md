@@ -21,9 +21,11 @@ bro.be_wrong_less(times=5)
 bro.prove_it(later)
 # right 11,399 times out of 12,000: 95.0%
 # (always answering 1 would be right 11.1% of the time)
+
+bro.keep("digits")   # sb.open("digits.smol") brings it back tomorrow
 ```
 
-> ⚠️ **Status: pre-alpha.** Everything above works today (chapters 1 to 6 of the book).
+> ⚠️ **Status: pre-alpha.** Everything above works today (chapters 1 to 7 of the book).
 > See the [roadmap](docs/project/roadmap.md) for what works today.
 
 ## Why

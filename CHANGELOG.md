@@ -8,6 +8,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 7, "Keeping a brain around": `bro.keep(file)` (also `save`) and `sb.open(file)`
+  (also `sb.load`) write and read `.smol` files: safetensors files, with the brain's recipe
+  (layers, answers, settings, history, diary) and a SHA-256 fingerprint in the metadata.
+  Opening one never runs code. Writes go to a draft file first, then replace the old one.
+- `bro.weigh()` (also `size`): how many numbers, in memory and on disk.
+- `sb.keep_numbers(layer, file)` / `sb.open_numbers(layer, file)` (also `save_weights` /
+  `load_weights`) for layers you wrote yourself; `Layer.what_it_knows()` (also
+  `state_dict`) and `Layer.remember()` (also `load_state_dict`).
+- `BadFileError` (not a `.smol` file, damaged, or made by a newer smolbrain) and
+  `NotKeptWarning` (your own judge or steps can't go in a file).
+- `Backend.read_bytes()` and `to_bytes()`.
+- `why()` now describes the whole training history, not only the last `be_wrong_less`;
+  `Neurons.inputs` is read from the weights' shape.
+
 - Chapter 6, "Did it really learn?": `bro.prove_it(data)` (also `evaluate`, compares with
   a lazy brain that always gives the most common answer), `bro.how_sure(x)` (also
   `predict_proba`), `bro.where_it_fails(data)` (also `confusion_matrix`),
