@@ -4,10 +4,19 @@ from __future__ import annotations
 
 from smolbrain.backend import get_backend
 from smolbrain.core import Numbers
-from smolbrain.errors import BadDataError
+from smolbrain.errors import BadDataError, WrongShapeError, WrongThingError
 from smolbrain.layers.base import Layer, is_learning
 
-__all__ = ["Dropout", "Flatten", "ForgetOnPurpose", "flatten", "forget_on_purpose"]
+__all__ = [
+    "Dropout",
+    "Flatten",
+    "ForgetOnPurpose",
+    "Residual",
+    "Shortcut",
+    "flatten",
+    "forget_on_purpose",
+    "shortcut",
+]
 
 
 class Flatten(Layer):
@@ -69,3 +78,44 @@ def forget_on_purpose(share: float) -> ForgetOnPurpose:
 
 #: Serious alias of :class:`ForgetOnPurpose`.
 Dropout = ForgetOnPurpose
+
+
+class Shortcut(Layer):
+    """Its layers, plus a way around them. Make one with ``sb.shortcut()``."""
+
+    def __init__(self, *layers: Layer) -> None:
+        if not layers or not all(isinstance(layer, Layer) for layer in layers):
+            raise WrongThingError(
+                "shortcut() needs the layers to go around: sb.shortcut(layer, layer...).",
+                try_this="sb.shortcut(sb.keep_it_steady(), sb.pay_attention())",
+            )
+        self.inside = list(layers)
+
+    def think(self, x: Numbers) -> Numbers:
+        out = x
+        for layer in self.inside:
+            out = layer(out)
+        if out.shape != x.shape:
+            raise WrongShapeError(
+                f"shortcut() adds what comes in to what its layers give, so they must have the "
+                f"same shape. in: {x.shape}, out: {out.shape}.",
+                try_this="layers that keep the shape inside a shortcut (the last neurons as "
+                "many as come in)",
+            )
+        return x + out
+
+    def __repr__(self) -> str:
+        return f"shortcut({', '.join(repr(layer) for layer in self.inside)})"
+
+
+def shortcut(*layers: Layer) -> Shortcut:
+    """Its layers, with a way around them: what comes in is added to what they give.
+
+    So the layers only have to learn a *change*, and the blame has a short road
+    back to the first layers. Deep brains learn much better with them.
+    """
+    return Shortcut(*layers)
+
+
+#: Serious alias of :class:`Shortcut` (a residual connection).
+Residual = Shortcut

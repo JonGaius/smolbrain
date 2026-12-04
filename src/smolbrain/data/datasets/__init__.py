@@ -6,8 +6,10 @@
 | ``houses()`` | districts of California, in 1990 | 20,640 | the typical house price |
 | ``digits()`` | handwritten digits, 28 x 28 pixels | 60,000 | one of 10 digits |
 | ``clothes()`` | pictures of clothes, 28 x 28 pixels | 60,000 | one of 10 kinds |
+| ``who_did_it()`` | short sentences about animals | 10,000 | which animal did it |
 
-``flowers`` ships with smolbrain. The others are downloaded the first time.
+``flowers`` ships with smolbrain, and ``who_did_it`` is made up by smolbrain
+itself. The others are downloaded the first time.
 
 Credits:
 
@@ -21,6 +23,7 @@ Credits:
 from __future__ import annotations
 
 import gzip
+import random
 import struct
 from pathlib import Path
 
@@ -29,8 +32,9 @@ from smolbrain.core import Numbers
 from smolbrain.data.dataset import Dataset
 from smolbrain.data.datasets.registry import BUNDLED, RemoteFile, fetch
 from smolbrain.data.loaders import from_csv
+from smolbrain.data.text import from_sentences
 
-__all__ = ["clothes", "digits", "flowers", "houses"]
+__all__ = ["clothes", "digits", "flowers", "houses", "who_did_it"]
 
 _MNIST = "https://storage.googleapis.com/cvdf-datasets/mnist/"
 _FASHION = "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/"
@@ -148,6 +152,58 @@ def clothes(*, test_set: bool = False) -> Dataset:
     """
     images, answers = _idx_pair(CLOTHES, "clothes", test_set)
     return Dataset(images, answers, name="clothes", choices=CLOTHES_NAMES)
+
+
+#: The animals and what they do in ``who_did_it``: (it did it, it was done).
+ANIMALS = ["bee", "cat", "cow", "dog", "fox", "hen", "owl", "pig"]
+DOINGS = [
+    ("saw", "seen"), ("chased", "chased"), ("helped", "helped"), ("followed", "followed"),
+    ("heard", "heard"), ("pushed", "pushed"), ("called", "called"), ("found", "found"),
+]  # fmt: skip
+LOOKS = ["big", "small", "old", "young", "happy", "tired", "angry", "shy"]
+
+
+def who_did_it(count: int = 10_000, *, chatter: bool = True) -> Dataset:
+    """Short sentences about two animals: which one **did** it?
+
+    "the cat saw the dog" -> cat. "the dog was seen by the cat" -> cat too.
+    Both animals are in every sentence, so the words alone don't tell: only
+    their **order** does. With ``chatter=True``, some sentences say more about
+    the first animal before getting to the point ("the cat , who was very very
+    tired , saw the dog"), to see if the brain remembers who it was about.
+
+    Made up by smolbrain, the same every time. 18 words at most.
+    """
+    if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+        from smolbrain.errors import BadDataError
+
+        raise BadDataError(
+            f"who_did_it() makes a number of sentences, from 1. got {count!r}.",
+            try_this="sb.datasets.who_did_it(10_000)",
+        )
+    luck = random.Random(10)  # its own luck: the same sentences whatever sb.same_luck says
+    sentences, answers = [], []
+    for _ in range(count):
+        doer, other = luck.sample(ANIMALS, 2)
+        did, done = luck.choice(DOINGS)
+        passive = luck.random() < 0.5
+        first, second = (other, doer) if passive else (doer, other)
+        start = _animal(luck, first)
+        if chatter and luck.random() < 0.5:
+            very = " very" * luck.randint(0, 4)
+            start += f" , who was{very} {luck.choice(LOOKS)} ,"
+        end = (
+            f"was {done} by {_animal(luck, second)}"
+            if passive
+            else f"{did} {_animal(luck, second)}"
+        )
+        sentences.append(f"{start} {end}")
+        answers.append(doer)
+    return from_sentences(sentences, answers, length=18, name="who did it")
+
+
+def _animal(luck: random.Random, animal: str) -> str:
+    return f"the {luck.choice(LOOKS)} {animal}" if luck.random() < 0.5 else f"the {animal}"
 
 
 def _idx_pair(files: dict[str, RemoteFile], name: str, test_set: bool) -> tuple[Numbers, Numbers]:

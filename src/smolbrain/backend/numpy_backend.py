@@ -99,6 +99,14 @@ class NumpyBackend:
     def take(self, x: Array, indices: Array) -> Array:
         return np.take(x, indices, axis=0)
 
+    def put_back(self, blame: Array, shape: Shape, index: Any) -> Array:
+        out = np.zeros(shape, dtype=blame.dtype)
+        np.add.at(out, index, blame)
+        return out
+
+    def stack(self, arrays: list[Array], axis: int) -> Array:
+        return np.stack(arrays, axis=axis)
+
     def windows(self, x: Array, size: int, step: int, pad: int) -> Array:
         if pad:
             x = np.pad(x, ((0, 0), (pad, pad), (pad, pad), (0, 0)))

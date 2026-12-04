@@ -36,7 +36,9 @@ def _peek(data: Dataset, count: int) -> str:
     inputs: list[Any] = data.inputs.tolist()[:count]
     answers = [data.answer_text(value) for value in data.answers.tolist()[:count]]
     shape = data.inputs.shape[1:]
-    if len(shape) == 1:
+    if data.vocabulary is not None:
+        body = _sentences(inputs, answers, data.vocabulary)
+    elif len(shape) == 1:
         body = _table(inputs, answers, data.columns, data.answer_name)
     elif len(shape) == 2:
         body = _drawings(inputs, answers)
@@ -60,6 +62,16 @@ def _table(
     lines = [line(header, answer_header)]
     lines += [line(row, answer) for row, answer in zip(cells, answers, strict=True)]
     return "\n".join(lines)
+
+
+def _sentences(rows: list[list[float]], answers: list[str], vocabulary: list[str]) -> str:
+    from smolbrain.data.text import to_words
+
+    texts = [to_words(row, vocabulary) for row in rows]
+    width = max(len(text) for text in texts)
+    return "\n".join(
+        f"  {text:<{width}}  ->  {answer}" for text, answer in zip(texts, answers, strict=True)
+    )
 
 
 def _cell(value: float) -> str:

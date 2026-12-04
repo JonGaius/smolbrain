@@ -8,6 +8,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 10, "Paying attention": layers for sentences, shape `(examples, words,
+  numbers per word)`. `sb.word_to_numbers(size)` (also `Embedding`), `sb.mash()` (also
+  `GlobalAveragePooling1D`), `sb.remembers_order(size, kind="gru" | "simple",
+  every_step=False)` (also `GRU`, `RNN`), `sb.pay_attention(heads)` (also
+  `MultiHeadAttention`), `sb.position_tag()` (also `PositionalEmbedding`),
+  `sb.keep_it_steady()` (also `LayerNorm`), `sb.shortcut(*layers)` (also `Residual`) and
+  `sb.thinking_block(heads, wider=4)` (also `TransformerBlock`), a pre-norm block.
+- `sb.from_sentences(sentences, answers, length=)` (also `TextVectorization`): a
+  vocabulary, one number per word, `""` to pad and `"?"` for unknown words;
+  `Dataset.vocabulary`; `sb.sentences(length, vocabulary)`; `peek` shows sentences;
+  `bro.guess("the cat saw the dog")` reads plain text; `.smol` files keep the vocabulary.
+- `sb.datasets.who_did_it(count, chatter=)`: sentences about two animals, made up by
+  smolbrain, where only word order tells who did it.
+- `bro.who_looks_at_whom(sentence, layer=, head=)` (also `attention_map`): the
+  attention shares, as a table in percent.
+- `@` on blocks of 3 dimensions or more, with broadcasting; `x[index]` with its blame
+  (repeated picks add up); `sb.stack(blocks, axis)`; `Backend.put_back()` and `stack()`.
+- `TooMuchChoppingWarning` when a sentence is longer than the brain reads.
 - Chapter 9, "Doing more with less": `bro.budget(data, bite_size=)` (also
   `estimate_memory`) counts the memory learning will take before it starts (numbers,
   blame, the steps' memory, one step, one bite, the data) and says if it fits;

@@ -27,7 +27,7 @@ from smolbrain.core import autograd
 from smolbrain.core.dtypes import DEFAULT_DTYPE
 from smolbrain.errors import NothingToBlameError, WrongShapeError
 
-__all__ = ["Numbers"]
+__all__ = ["Numbers", "stack"]
 
 #: What can be combined with ``Numbers``: other ``Numbers``, or plain Python numbers.
 Operand = Union["Numbers", float, int]
@@ -206,14 +206,15 @@ class Numbers:
     def __matmul__(self, other: Numbers) -> Numbers:
         other = _as_numbers(other, like=self)
         _check_matmul(self, other)
-        out = Numbers._from_op(self.data @ other.data, (self, other), "@")
+        out = Numbers._from_op(_combine(self, other, "@", lambda a, b: a @ b), (self, other), "@")
 
         def backward(out: Numbers) -> None:
             # a @ b: each number of a met a whole column of b, and each number of b met
             # a whole row of a. Passing blame back is the same multiplication, flipped.
-            backend = get_backend()
-            self._receive_blame(out.blame @ backend.transpose(other.data, (1, 0)))
-            other._receive_blame(backend.transpose(self.data, (1, 0)) @ out.blame)
+            # With more than 2 dimensions, each pair of blocks is multiplied on its own,
+            # and a block reused for many (broadcast) gets all their blame, added up.
+            self._receive_blame(_unbroadcast(out.blame @ _flipped(other.data), self.shape))
+            other._receive_blame(_unbroadcast(_flipped(self.data) @ out.blame, other.shape))
 
         out._backward = backward
         return out
@@ -407,6 +408,32 @@ class Numbers:
         out._backward = backward
         return out
 
+    def __getitem__(self, index: Any) -> Numbers:
+        """Some of the numbers: ``x[0]``, ``x[:, 2]``, ``x[1:3]``, or ``x[positions]``.
+
+        With a block of whole numbers as ``index``, each one picks a row: that's how
+        ``sb.word_to_numbers()`` finds the numbers of each word.
+        """
+        if isinstance(index, Numbers):
+            index = get_backend().as_kind(index.data, "int64")
+        backend = get_backend()
+        try:
+            data = self.data[index]
+        except (IndexError, TypeError) as problem:
+            raise WrongShapeError(
+                f"can't pick [{_index_words(index)}] in numbers of shape {self.shape}: {problem}.",
+                try_this="x[0] for the first row, x[:, 0] for the first column",
+            ) from None
+        out = Numbers._from_op(data, (self,), "pick")
+
+        def backward(out: Numbers) -> None:
+            # Only the picked numbers were used: they get the blame, the others none.
+            # A number picked twice gets both blames.
+            self._receive_blame(backend.put_back(out.blame, self.shape, index))
+
+        out._backward = backward
+        return out
+
     @property
     def T(self) -> Numbers:  # noqa: N802 -- the usual name for a transpose
         """Rows become columns. Same as ``transpose()``."""
@@ -509,17 +536,24 @@ def _unbroadcast(blame: Array, shape: Shape) -> Array:
 
 
 def _check_matmul(a: Numbers, b: Numbers) -> None:
-    if len(a.shape) != 2 or len(b.shape) != 2:
+    if len(a.shape) < 2 or len(b.shape) < 2:
         raise WrongShapeError(
-            f"@ works on 2D blocks (rows x columns), for now. got shapes {a.shape} and {b.shape}.",
+            f"@ works on blocks of rows x columns (2 dimensions or more). "
+            f"got shapes {a.shape} and {b.shape}.",
             try_this="x.reshape(1, -1) turns a line of numbers into a single row",
         )
-    if a.shape[1] != b.shape[0]:
+    if a.shape[-1] != b.shape[-2]:
         raise WrongShapeError(
             f"a @ b needs as many columns in a as rows in b. "
-            f"a is {a.shape} ({a.shape[1]} columns), b is {b.shape} ({b.shape[0]} rows).",
+            f"a is {a.shape} ({a.shape[-1]} columns), b is {b.shape} ({b.shape[-2]} rows).",
             try_this="check if one of them should be flipped with .T",
         )
+
+
+def _flipped(x: Array) -> Array:
+    """Rows become columns, in each block of the last 2 dimensions."""
+    order = tuple(range(len(get_backend().shape(x))))
+    return get_backend().transpose(x, (*order[:-2], order[-1], order[-2]))
 
 
 def _normalize_axes(axis: int | Sequence[int] | None, ndim: int) -> tuple[int, ...] | None:
@@ -541,3 +575,58 @@ def _shape_from_args(args: tuple[int | Sequence[int], ...]) -> Shape:
     if len(args) == 1 and not isinstance(args[0], int):
         return tuple(int(n) for n in args[0])
     return tuple(int(n) for n in args)  # type: ignore[arg-type]
+
+
+def stack(blocks: Sequence[Numbers | Any], axis: int = 0) -> Numbers:
+    """Blocks of the same shape, piled up along a new dimension.
+
+    ``sb.stack([a, b, c], axis=1)`` with three blocks of shape (32, 16) gives a block
+    of shape (32, 3, 16). Each block gets back the blame of its own layer.
+    """
+    items = [block if isinstance(block, Numbers) else Numbers(block) for block in blocks]
+    if not items:
+        raise WrongShapeError(
+            "stack() needs at least one block of numbers.",
+            try_this="sb.stack([a, b], axis=0)",
+        )
+    shapes = {item.shape for item in items}
+    if len(shapes) > 1:
+        raise WrongShapeError(
+            f"stack() needs blocks of the same shape. got {sorted(shapes)}.",
+            try_this="reshape them first, so they line up",
+        )
+    backend = get_backend()
+    ndim = len(items[0].shape) + 1
+    where = axis if axis >= 0 else ndim + axis
+    if not 0 <= where < ndim:
+        raise WrongShapeError(
+            f"stack() can put the new dimension from 0 to {ndim - 1}, not {axis}.",
+            try_this="axis=0 puts the blocks first, axis=-1 last",
+        )
+    out = Numbers._from_op(
+        backend.stack([item.data for item in items], where), tuple(items), "stack"
+    )
+
+    def backward(out: Numbers) -> None:
+        # Each block gets back its own layer of the blame.
+        for position, item in enumerate(items):
+            index = (slice(None),) * where + (position,)
+            item._receive_blame(out.blame[index])
+
+    out._backward = backward
+    return out
+
+
+def _index_words(index: Any) -> str:
+    parts = index if isinstance(index, tuple) else (index,)
+    words = []
+    for part in parts:
+        if isinstance(part, slice):
+            start = "" if part.start is None else part.start
+            stop = "" if part.stop is None else part.stop
+            words.append(f"{start}:{stop}" if part.step is None else f"{start}:{stop}:{part.step}")
+        elif isinstance(part, int):
+            words.append(str(part))
+        else:
+            words.append("...")
+    return ", ".join(words)

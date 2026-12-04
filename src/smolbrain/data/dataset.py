@@ -27,6 +27,8 @@ class Dataset:
     - ``choices``: if the answers are choices, their names (or how many there are).
       The answers are then choice numbers: 0 for the first choice, 1 for the second...
     - ``answers_are_numbers``: True if the answers are amounts, not choices.
+    - ``vocabulary``: for sentences, every word, in order: word number 3 is
+      ``vocabulary[3]`` (chapter 10).
     """
 
     def __init__(
@@ -39,6 +41,7 @@ class Dataset:
         answer_name: str | None = None,
         choices: Sequence[str] | int | None = None,
         answers_are_numbers: bool = False,
+        vocabulary: Sequence[str] | None = None,
     ) -> None:
         if len(inputs.shape) == 0 or len(answers.shape) == 0 or inputs.shape[0] != answers.shape[0]:
             raise WrongShapeError(
@@ -55,6 +58,7 @@ class Dataset:
             choices if choices is None or isinstance(choices, int) else list(choices)
         )
         self.answers_are_numbers = answers_are_numbers
+        self.vocabulary = list(vocabulary) if vocabulary is not None else None
 
     def __len__(self) -> int:
         return self.inputs.shape[0]
@@ -71,6 +75,7 @@ class Dataset:
             answer_name=self.answer_name,
             choices=self.choices,
             answers_are_numbers=self.answers_are_numbers,
+            vocabulary=self.vocabulary,
         )
 
     def example(self, position: int) -> Numbers:
@@ -89,6 +94,8 @@ class Dataset:
     def example_words(self) -> str:
         """What one example looks like, in words: "4 columns", "28 x 28 images"."""
         shape = self.inputs.shape[1:]
+        if self.vocabulary is not None and len(shape) == 1:
+            return f"sentences of {shape[0]} words"
         if len(shape) == 1:
             return f"{shape[0]} column{'s' * (shape[0] != 1)}"
         if len(shape) in (2, 3):

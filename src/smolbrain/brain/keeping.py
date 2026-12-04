@@ -38,12 +38,20 @@ from smolbrain.core import Numbers
 from smolbrain.efficiency import Squeezed
 from smolbrain.errors import BadFileError, NotKeptWarning, WrongThingError, teach
 from smolbrain.layers import (
+    KeepItSteady,
     Layer,
     MakeItFair,
+    Mash,
     MessWithIt,
     Neurons,
     PatternFinder,
+    PayAttention,
+    PositionTag,
+    RemembersOrder,
+    Shortcut,
     Shrink,
+    ThinkingBlock,
+    WordToNumbers,
     activations,
 )
 from smolbrain.layers.base import _put
@@ -308,7 +316,11 @@ def _brain_recipe(bro: Brain) -> dict[str, Any]:
         "name": bro.name,
         "looks_at": None
         if bro.input is None
-        else {"shape": list(bro.input.shape), "words": bro.input.words},
+        else {
+            "shape": list(bro.input.shape),
+            "words": bro.input.words,
+            "vocabulary": None if bro.input.vocabulary is None else list(bro.input.vocabulary),
+        },
         "layers": [_layer_recipe(layer) for layer in bro.layers],
         "answers": None if bro.output is None else _answers_recipe(bro.output),
         "judge": judge,
@@ -327,7 +339,10 @@ def _rebuild(recipe: dict[str, Any]) -> Brain:
     bro = Brain(recipe["name"])
     looks = recipe.get("looks_at")
     if looks is not None:
-        bro.input = LooksAt(tuple(looks["shape"]), looks["words"])
+        vocabulary = looks.get("vocabulary")
+        bro.input = LooksAt(
+            tuple(looks["shape"]), looks["words"], None if vocabulary is None else tuple(vocabulary)
+        )
     bro.layers = [_layer_from(part) for part in recipe.get("layers", [])]
     if recipe.get("answers") is not None:
         bro.output = _answers_from(recipe["answers"])
@@ -370,6 +385,27 @@ def _layer_recipe(layer: Layer) -> dict[str, Any]:
             "zoom": layer.zoom,
             "flip": layer.flip,
         }
+    if isinstance(layer, WordToNumbers):
+        return {"kind": "word_to_numbers", "size": layer.size}
+    if isinstance(layer, Mash):
+        return {"kind": "mash"}
+    if isinstance(layer, RemembersOrder):
+        return {
+            "kind": "remembers_order",
+            "size": layer.size,
+            "memory": layer.kind,
+            "every_step": layer.every_step,
+        }
+    if isinstance(layer, PayAttention):
+        return {"kind": "pay_attention", "heads": layer.heads}
+    if isinstance(layer, PositionTag):
+        return {"kind": "position_tag"}
+    if isinstance(layer, KeepItSteady):
+        return {"kind": "keep_it_steady"}
+    if isinstance(layer, Shortcut):
+        return {"kind": "shortcut", "inside": [_layer_recipe(part) for part in layer.inside]}
+    if isinstance(layer, ThinkingBlock):
+        return {"kind": "thinking_block", "heads": layer.heads, "wider": layer.wider}
     if isinstance(layer, Flatten):
         return {"kind": "flatten"}
     if isinstance(layer, ForgetOnPurpose):
@@ -407,6 +443,24 @@ def _layer_from(recipe: dict[str, Any]) -> Layer:
         return MessWithIt(
             shift=recipe["shift"], rotate=recipe["rotate"], zoom=recipe["zoom"], flip=recipe["flip"]
         )
+    if kind == "word_to_numbers":
+        return WordToNumbers(recipe["size"])
+    if kind == "mash":
+        return Mash()
+    if kind == "remembers_order":
+        return RemembersOrder(
+            recipe["size"], kind=recipe["memory"], every_step=recipe["every_step"]
+        )
+    if kind == "pay_attention":
+        return PayAttention(recipe["heads"])
+    if kind == "position_tag":
+        return PositionTag()
+    if kind == "keep_it_steady":
+        return KeepItSteady()
+    if kind == "shortcut":
+        return Shortcut(*(_layer_from(part) for part in recipe["inside"]))
+    if kind == "thinking_block":
+        return ThinkingBlock(recipe["heads"], wider=recipe["wider"])
     if kind == "flatten":
         return Flatten()
     if kind == "forget_on_purpose":

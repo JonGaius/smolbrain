@@ -135,7 +135,7 @@ class UnfairDataWarning(SmolbrainWarning):
 
 
 class TooMuchChoppingWarning(SmolbrainWarning):
-    """The prompt is longer than what the language model can remember."""
+    """Text longer than what the brain can read: the end is cut off."""
 
 
 def teach(

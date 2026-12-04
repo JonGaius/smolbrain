@@ -6,7 +6,7 @@ Dictionary, section 1.
 
 from smolbrain.core.autograd import no_blame, no_grad
 from smolbrain.core.creation import numbers, ones, randn, random, same_luck, seed, tensor, zeros
-from smolbrain.core.tensor import Numbers
+from smolbrain.core.tensor import Numbers, stack
 
 __all__ = [
     "Numbers",
@@ -18,6 +18,7 @@ __all__ = [
     "random",
     "same_luck",
     "seed",
+    "stack",
     "tensor",
     "zeros",
 ]

@@ -16,8 +16,9 @@ from smolbrain.brain.outputs import in_brain_words
 from smolbrain.core import Numbers, no_blame
 from smolbrain.data import Dataset
 from smolbrain.data.peek import draw_image, side_by_side
+from smolbrain.data.text import NOTHING, to_words
 from smolbrain.errors import MemorizedItWarning, WrongThingError, teach
-from smolbrain.layers import MessWithIt, PatternFinder
+from smolbrain.layers import MessWithIt, PatternFinder, PayAttention, Shortcut, ThinkingBlock
 from smolbrain.observe import (
     Confusion,
     HowSure,
@@ -41,6 +42,7 @@ __all__ = [
     "what_it_looks_at",
     "what_it_sees",
     "where_it_fails",
+    "who_looks_at_whom",
     "why",
     "worst_guesses",
 ]
@@ -170,6 +172,113 @@ def what_it_sees(
     return maps
 
 
+def who_looks_at_whom(
+    bro: Brain,
+    sentence: Any,
+    *,
+    layer: int | None = None,
+    head: int | None = None,
+    quiet: bool = False,
+) -> Numbers:
+    """For one sentence, how much each word looked at each word, in an attention layer.
+
+    ``layer`` counts from 1, like ``show_me_inside()``: leave it out for the first
+    layer that pays attention. ``head`` picks one head (from 1); leave it out for
+    the average of the heads. Prints a table in percents, and returns the shares:
+    shape (words, words), row i for word i.
+    """
+    x = _one_example(bro, sentence, "who_looks_at_whom")
+    vocabulary = bro.input.vocabulary if bro.input is not None else None
+    if vocabulary is None:
+        raise WrongThingError(
+            f'brain "{bro.name}" doesn\'t read sentences: there are no words to look at.',
+            try_this="a brain that learned from sb.from_sentences(...), with sb.pay_attention()",
+        )
+    position, attention = _attention_layer(bro, layer)
+    with no_blame():
+        bro(x.reshape(1, *x.shape))
+    looks = attention.last_looks
+    assert looks is not None
+    heads = attention.heads
+    if head is not None and not 1 <= head <= heads:
+        raise WrongThingError(
+            f"layer {position} has {heads} head{'s' * (heads != 1)}: 1 to {heads}, not {head}.",
+            try_this="leave head out for the average of the heads",
+        )
+    shares = Numbers(looks[0])
+    shares = shares[head - 1] if head is not None else shares.mean(axis=0)
+    if not quiet:
+        words = [vocabulary[int(n)] for n in x.tolist()]
+        which = (
+            f", head {head}"
+            if head is not None
+            else (f", {heads} heads together" if heads > 1 else "")
+        )
+        print(
+            f"layer {position}, {bro.layers[position - 1]!r}{which}: "
+            f'"{to_words(x, vocabulary)}"\n'
+            "each row is a word, and how much it looked at each word (in %).\n"
+        )
+        print(_looks_table(words, shares.tolist()))
+    return shares
+
+
+def _attention_layer(bro: Brain, layer: int | None) -> tuple[int, PayAttention]:
+    """The position (from 1) of the layer to look at, and its attention."""
+    if layer is not None and not 1 <= layer <= len(bro.layers):
+        raise WrongThingError(
+            f'brain "{bro.name}" has layers 1 to {len(bro.layers)}, not {layer}.',
+            try_this="bro.show_me_inside() lists them",
+        )
+    for position, part in enumerate(bro.layers, start=1):
+        if layer is not None and position != layer:
+            continue
+        found = _attention_in(part)
+        if found is not None:
+            return position, found
+    where = f"layer {layer}, {bro.layers[layer - 1]!r}," if layer else f'brain "{bro.name}"'
+    raise WrongThingError(
+        f"{where} doesn't pay attention.",
+        try_this="a layer with sb.pay_attention() or sb.thinking_block() inside",
+    )
+
+
+def _attention_in(part: Any) -> PayAttention | None:
+    if isinstance(part, PayAttention):
+        return part
+    if isinstance(part, ThinkingBlock):
+        return part.attention
+    if isinstance(part, Shortcut):
+        for inside in part.inside:
+            found = _attention_in(inside)
+            if found is not None:
+                return found
+    return None
+
+
+def _looks_table(words: list[str], shares: list[list[float]]) -> str:
+    """Rows and columns of words, with the shares in percents. Under 5%: a dot.
+
+    The empty words that pad the sentence are not shown one by one: the last
+    column, "(empty)", is all of their shares together.
+    """
+    kept = [i for i, word in enumerate(words) if word != NOTHING]
+    empty = [i for i, word in enumerate(words) if word == NOTHING]
+    names = [words[i] for i in kept] + (["(empty)"] if empty else [])
+    first = max(len(words[i]) for i in kept) + 2
+    widths = [max(len(name), 3) + 1 for name in names]
+    header = " " * first + "".join(f"{name:>{w}}" for name, w in zip(names, widths, strict=True))
+    lines = [header]
+    for i in kept:
+        row = [shares[i][j] for j in kept] + ([sum(shares[i][j] for j in empty)] if empty else [])
+        cells = []
+        for share, width in zip(row, widths, strict=True):
+            percent = round(share * 100)
+            cells.append(f"{percent if percent >= 5 else '.':>{width}}")
+        lines.append(f"{words[i]:<{first}}" + "".join(cells))
+    return "\n".join(lines)
+
+
 def show_progress(bro: Brain, *, picture: bool = False) -> Any:
     """Draw how wrong the brain was, round after round."""
     if picture:
@@ -273,8 +382,7 @@ def _right_answers(bro: Brain, data: Dataset) -> list[Any]:
 
 
 def _one_example(bro: Brain, example: Any, method: str) -> Numbers:
-    x = example.inputs if isinstance(example, Dataset) else example
-    x = x if isinstance(x, Numbers) else Numbers(x)
+    x = bro._read(example)
     if isinstance(example, Dataset) and len(example) == 1:
         x = x.reshape(*x.shape[1:])  # data.pick([0]): one example
     if not bro._is_one_example(x):
@@ -304,7 +412,7 @@ def _seeing_layer(bro: Brain, layer: int | None) -> int:
 
 
 def _examples(bro: Brain, x: Any) -> tuple[Numbers, bool]:
-    numbers = x.inputs if isinstance(x, Dataset) else x if isinstance(x, Numbers) else Numbers(x)
+    numbers = bro._read(x)
     single = bro._is_one_example(numbers)
     return (numbers.reshape(1, *numbers.shape) if single else numbers), single
 

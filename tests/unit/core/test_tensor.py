@@ -72,8 +72,32 @@ def test_matmul_explains_mismatched_shapes() -> None:
 
 
 def test_matmul_explains_non_2d() -> None:
-    with pytest.raises(sb.WrongShapeError, match="2D"):
+    with pytest.raises(sb.WrongShapeError, match="2 dimensions or more"):
         sb.ones(3) @ sb.ones(3)
+
+
+def test_matmul_explains_blocks_that_dont_line_up() -> None:
+    with pytest.raises(sb.WrongShapeError, match="can't @ shapes"):
+        sb.ones(2, 3, 4) @ sb.ones(3, 4, 5)
+
+
+def test_picking_explains_what_went_wrong() -> None:
+    with pytest.raises(sb.WrongShapeError, match=r"can't pick \[5, 1:\]"):
+        sb.ones(3, 4)[5, 1:]
+    with pytest.raises(sb.WrongShapeError, match=r"\[\.\.\.\]"):
+        sb.ones(3, 4)["nope"]
+
+
+def test_stack_explains_what_went_wrong() -> None:
+    with pytest.raises(sb.WrongShapeError, match="at least one"):
+        sb.stack([])
+    with pytest.raises(sb.WrongShapeError, match="same shape"):
+        sb.stack([sb.ones(2), sb.ones(3)])
+    with pytest.raises(sb.WrongShapeError, match="from 0 to 1"):
+        sb.stack([sb.ones(2)], axis=2)
+    assert sb.stack([[1.0, 2.0], sb.ones(2)]).shape == (2, 2)
+    assert sb.ones(4)[::2].tolist() == [1.0, 1.0]
+    assert sb.ones(4, 5)[1:3:2, 0].shape == (1,)
 
 
 def test_broadcasting_error_is_explained() -> None:

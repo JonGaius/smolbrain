@@ -75,6 +75,18 @@ def check(fn: Fn, *shapes: tuple[int, ...], positive: bool = False) -> None:
         ("max keepdims", lambda a: a - a.max(axis=0, keepdims=True), [(3, 4)]),
         ("mask", lambda a: a * (a > 0.1), [(3, 4)]),
         ("tiny network", lambda x, w, b: ((x @ w + b) ** 2).mean(), [(5, 3), (3, 2), (2,)]),
+        ("matmul 3d", lambda a, b: a @ b, [(2, 3, 4), (2, 4, 5)]),
+        ("matmul 3d by 2d", lambda a, b: a @ b, [(2, 3, 4), (4, 5)]),
+        ("matmul 4d broadcast", lambda a, b: a @ b, [(2, 1, 3, 4), (3, 4, 2)]),
+        ("pick a column", lambda a: a[:, 1] * a[:, 2], [(3, 4)]),
+        ("pick a slice", lambda a: a[1:, ::2] * 3, [(3, 4)]),
+        ("pick rows twice", lambda a: a[sb.numbers([[0, 2], [2, 2]])] ** 2, [(3, 4)]),
+        ("stack", lambda a, b: sb.stack([a, b * a], axis=1) ** 2, [(3, 4), (3, 4)]),
+        (
+            "stack last",
+            lambda a, b: sb.stack([a, b], axis=-1) @ sb.numbers([[1.0], [2.0]], dtype="float64"),
+            [(3, 4), (3, 4)],
+        ),
     ],
 )
 def test_backward_rules_match_numerical_estimate(

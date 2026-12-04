@@ -117,6 +117,17 @@ class Backend(Protocol):
         """The rows of ``x`` at the given positions, along the first dimension."""
         ...
 
+    def put_back(self, blame: Array, shape: Shape, index: Any) -> Array:
+        """Zeros of ``shape``, with ``blame`` added at ``index`` (as in ``x[index]``).
+
+        Where the same place is picked several times, its blame adds up.
+        """
+        ...
+
+    def stack(self, arrays: list[Array], axis: int) -> Array:
+        """Blocks of the same shape, piled up along a new dimension ``axis``."""
+        ...
+
     def windows(self, x: Array, size: int, step: int, pad: int) -> Array:
         """Every ``size`` x ``size`` square of a batch of images, side by side.
 

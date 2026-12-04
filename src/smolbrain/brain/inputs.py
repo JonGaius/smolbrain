@@ -1,4 +1,4 @@
-"""What a brain looks at: ``columns`` and ``image``.
+"""What a brain looks at: ``columns``, ``image`` and ``sentences``.
 
 ``bro.looks_at(...)`` tells the brain what one example looks like. The brain
 then checks every example it gets, and can build its layers before seeing data.
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from smolbrain.errors import WrongShapeError, WrongThingError
 
-__all__ = ["LooksAt", "as_looks_at", "columns", "image", "looks_at_from_data"]
+__all__ = ["LooksAt", "as_looks_at", "columns", "image", "looks_at_from_data", "sentences"]
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,8 @@ class LooksAt:
     shape: tuple[int, ...]
     #: Said in words: "8 columns", "28 x 28 images".
     words: str
+    #: For sentences: every word it knows, in order (word number 3 is ``vocabulary[3]``).
+    vocabulary: tuple[str, ...] | None = None
 
     def __str__(self) -> str:
         return self.words
@@ -44,6 +46,16 @@ def image(height: int, width: int, *, colors: int = 1) -> LooksAt:
     shape = (height, width) if colors == 1 else (height, width, colors)
     in_color = f" in {colors} colors" if colors > 1 else ""
     return LooksAt(shape, f"{height} x {width} images{in_color}")
+
+
+def sentences(length: int, vocabulary: list[str] | tuple[str, ...]) -> LooksAt:
+    """Each example is a sentence of ``length`` words, each word one of ``vocabulary``.
+
+    Usually guessed from the data: ``sb.from_sentences()`` makes the vocabulary.
+    Then ``bro.guess("the cat saw the dog")`` works with plain text.
+    """
+    _check_sizes("sentences", length)
+    return LooksAt((length,), f"sentences of {length} words", tuple(vocabulary))
 
 
 def _check_sizes(name: str, *sizes: int) -> None:
@@ -72,8 +84,12 @@ def as_looks_at(what: object) -> LooksAt:
     )
 
 
-def looks_at_from_data(example: tuple[int, ...]) -> LooksAt | None:
+def looks_at_from_data(
+    example: tuple[int, ...], vocabulary: list[str] | None = None
+) -> LooksAt | None:
     """What the brain looks at, guessed from the shape of one example."""
+    if vocabulary is not None and len(example) == 1:
+        return sentences(example[0], vocabulary)
     if len(example) == 1:
         return columns(example[0])
     if len(example) in (2, 3):

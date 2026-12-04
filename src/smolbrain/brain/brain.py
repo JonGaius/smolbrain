@@ -33,6 +33,7 @@ from smolbrain.brain.keeping import Weight, bytes_per_number, size_in_words
 from smolbrain.brain.outputs import Answers, a_number, answers_from_data, in_brain_words, one_of
 from smolbrain.core import Numbers, no_blame, zeros
 from smolbrain.data import Dataset
+from smolbrain.data.text import to_numbers
 from smolbrain.efficiency import Budget
 from smolbrain.errors import (
     BadDataError,
@@ -42,7 +43,7 @@ from smolbrain.errors import (
     WrongShapeError,
     WrongThingError,
 )
-from smolbrain.layers import Layer, MakeItFair, Neurons, forget_on_purpose
+from smolbrain.layers import Layer, MakeItFair, Neurons, WordToNumbers, forget_on_purpose
 from smolbrain.observe import Confusion, Diary, Proof
 from smolbrain.training import History
 from smolbrain.training import be_wrong_less as train_layer
@@ -273,6 +274,7 @@ class Brain(Layer):
         if single:
             x = x.reshape(1, *x.shape)
         self._check_examples(x)
+        self._knows_its_words()
         for layer in [*self.layers, self.answer_layer]:
             x = layer(x)
         return x.reshape(*x.shape[1:]) if single else x
@@ -284,7 +286,7 @@ class Brain(Layer):
         ``one_of``, ``True``/``False`` for ``yes_or_no``, a number for ``a_number``.
         """
         output = self._needs_answers()
-        x = x.inputs if isinstance(x, Dataset) else _as_numbers(x)
+        x = self._read(x)
         single = self._is_one_example(x)
         with no_blame():
             outputs = self(x.reshape(1, *x.shape) if single else x)
@@ -326,6 +328,20 @@ class Brain(Layer):
     ) -> Numbers:
         """The maps of a pattern finder for one image: where it found each pattern."""
         return checking.what_it_sees(self, example, layer=layer, quiet=quiet)
+
+    def who_looks_at_whom(
+        self,
+        sentence: object,
+        *,
+        layer: int | None = None,
+        head: int | None = None,
+        quiet: bool = False,
+    ) -> Numbers:
+        """For one sentence: how much each word looked at each word, in an attention layer."""
+        return checking.who_looks_at_whom(self, sentence, layer=layer, head=head, quiet=quiet)
+
+    #: Serious alias of :meth:`who_looks_at_whom`.
+    attention_map = who_looks_at_whom
 
     def show_progress(self, *, picture: bool = False) -> Any:
         """Draw how wrong it was, round after round. ``picture=True`` uses matplotlib."""
@@ -408,7 +424,8 @@ class Brain(Layer):
             else "guessed from the data it learned from"
         )
         if self.input is None:
-            self.input = looks_at_from_data(tuple(inputs.shape[1:]))
+            vocabulary = dataset.vocabulary if dataset is not None else None
+            self.input = looks_at_from_data(tuple(inputs.shape[1:]), vocabulary)
             if self.input is not None:
                 guessed.append(f"looks at {self.input}")
                 self.diary.write("looks", f"it looks at {self.input}: {why}.")
@@ -518,6 +535,40 @@ class Brain(Layer):
                 "the brain picks the right judge itself",
             )
         return judge
+
+    def _knows_its_words(self) -> None:
+        """A brain that reads sentences gives its word tables one row per word it knows."""
+        vocabulary = self.input.vocabulary if self.input is not None else None
+        if vocabulary is None:
+            return
+        for layer in self.layers:
+            if isinstance(layer, WordToNumbers) and layer.weights is None:
+                layer._build(len(vocabulary))
+
+    def _read(self, x: object) -> Numbers:
+        """Examples as numbers: a dataset, numbers, lists, or sentences in plain text."""
+        if isinstance(x, Dataset):
+            return x.inputs
+        vocabulary = self.input.vocabulary if self.input is not None else None
+        is_text = isinstance(x, str) or (
+            isinstance(x, (list, tuple)) and bool(x) and all(isinstance(t, str) for t in x)
+        )
+        if is_text and vocabulary is not None:
+            assert self.input is not None
+            numbers = to_numbers(
+                x,  # type: ignore[arg-type]
+                vocabulary,
+                self.input.shape[0],
+                advice=f"shorter sentences: this brain reads {self.input.shape[0]} words at most",
+                stacklevel=4,
+            )
+            return numbers.reshape(-1) if isinstance(x, str) else numbers
+        if is_text:
+            raise WrongThingError(
+                f'brain "{self.name}" got text, but it doesn\'t read sentences.',
+                try_this="learn from sentences first: sb.from_sentences(...) makes a dataset",
+            )
+        return _as_numbers(x)
 
     def _is_one_example(self, x: Numbers) -> bool:
         if self.input is not None:
