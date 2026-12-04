@@ -43,6 +43,9 @@ class NumpyBackend:
     def shuffled_order(self, n: int) -> Array:
         return self._rng.permutation(n)
 
+    def from_bytes(self, raw: bytes, shape: Shape, dtype: str) -> Array:
+        return np.frombuffer(raw, dtype=np.uint8).reshape(shape).astype(dtype)
+
     # --- looking at arrays
     def shape(self, x: Array) -> Shape:
         return tuple(np.shape(x))
@@ -84,6 +87,12 @@ class NumpyBackend:
 
     def take(self, x: Array, indices: Array) -> Array:
         return np.take(x, indices, axis=0)
+
+    def where(self, condition: Array, yes: Array, no: Array) -> Array:
+        return np.where(condition, yes, no)
+
+    def is_missing(self, x: Array) -> Array:
+        return np.isnan(x)
 
     # --- errors
     def quiet_overflow(self) -> AbstractContextManager[Any]:

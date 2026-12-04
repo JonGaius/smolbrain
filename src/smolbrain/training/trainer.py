@@ -73,8 +73,10 @@ def be_wrong_less(
     inputs, answers = _as_numbers(inputs), _as_numbers(answers)
     count = _check_data(inputs, answers)
 
-    # Layers that build their weights on first use need to see data once.
     with no_blame():
+        # Some layers learn from all the data before training (make_it_fair).
+        brain.get_to_know(inputs)
+        # Layers that build their weights on first use need to see data once.
         brain(_rows(inputs, get_backend().arange(1, "int64")))
     numbers = brain.learnable()
     if not numbers:

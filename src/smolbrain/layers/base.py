@@ -100,6 +100,14 @@ class Layer:
         visit(self)
         return found
 
+    def get_to_know(self, inputs: Numbers) -> None:
+        """Look at all the training data once, before learning starts.
+
+        Most layers have nothing to do here. A few, like ``make_it_fair``, need
+        to see the whole data first (to learn the usual size of each column).
+        ``be_wrong_less`` calls it for you.
+        """
+
     def forget_blame(self) -> None:
         """Clear the blame of every number this layer can learn."""
         for number in self.learnable():
@@ -112,3 +120,5 @@ class Layer:
     parameters = learnable
     #: Serious alias of :meth:`forget_blame`.
     zero_grad = forget_blame
+    #: Serious alias of :meth:`get_to_know` (as in Keras).
+    adapt = get_to_know

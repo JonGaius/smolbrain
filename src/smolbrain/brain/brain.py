@@ -7,6 +7,11 @@
     bro.be_wrong_less(points, zones, times=100)
     bro.guess([0.5, -0.5])    # "right"
 
+Or with a dataset (chapter 5):
+
+    bro.here_is_stuff(sb.datasets.flowers())
+    bro.be_wrong_less(times=50)
+
 A ``Brain`` is a layer like any other: it runs its layers in order, then a last
 layer made for its kind of answer. On top of that, it picks the right judge,
 checks the data it gets, and remembers how its training went.
@@ -20,11 +25,20 @@ import re
 from typing import Any
 
 from smolbrain import layers
+from smolbrain.backend import get_backend
 from smolbrain.brain.inputs import LooksAt, as_looks_at, looks_at_from_data
-from smolbrain.brain.outputs import Answers, answers_from_data, one_of
+from smolbrain.brain.outputs import Answers, a_number, answers_from_data, one_of
 from smolbrain.core import Numbers, no_blame, zeros
-from smolbrain.errors import NoAnswerError, WrongJudgeError, WrongShapeError, WrongThingError
-from smolbrain.layers import Layer, Neurons, forget_on_purpose
+from smolbrain.data import Dataset
+from smolbrain.errors import (
+    BadDataError,
+    NoAnswerError,
+    NoDataError,
+    WrongJudgeError,
+    WrongShapeError,
+    WrongThingError,
+)
+from smolbrain.layers import Layer, MakeItFair, Neurons, forget_on_purpose
 from smolbrain.training import History
 from smolbrain.training import be_wrong_less as train_layer
 from smolbrain.training import how_wrong as judge_layer
@@ -55,6 +69,7 @@ class Brain(Layer):
         self._calm_down: float | None = None
         self._patience: int | None = None
         self._seen_shape: tuple[int, ...] | None = None
+        self._stuff: Dataset | None = None
 
     # ------------------------------------------------------------ describing it
 
@@ -117,10 +132,20 @@ class Brain(Layer):
         """Stop training when the loss hasn't improved for ``patience`` rounds."""
         self._patience = patience
 
+    def here_is_stuff(self, data: Dataset) -> None:
+        """The data to learn from. Then ``be_wrong_less()`` needs nothing else."""
+        if not isinstance(data, Dataset):
+            raise WrongThingError(
+                f"here_is_stuff() needs a dataset, got {type(data).__name__}.",
+                try_this="sb.from_lists(inputs, answers), sb.from_csv(...), "
+                "or sb.datasets.flowers()",
+            )
+        self._stuff = data
+
     def be_wrong_less(
         self,
-        inputs: object,
-        answers: object,
+        inputs: object = None,
+        answers: object = None,
         *,
         times: int = 10,
         step: float | None = None,
@@ -128,16 +153,24 @@ class Brain(Layer):
         bite_size: int | None = None,
         quiet: bool = False,
     ) -> History:
-        """Learn to give ``answers`` for ``inputs``, ``times`` rounds. See chapter 3.
+        """Learn, ``times`` rounds. See chapter 3.
 
-        The judge comes from ``answers()``, and the other settings from
-        ``learns_like()``, ``calm_down()``, ``stop_when_bored()``...
+        The data comes from ``here_is_stuff()``, or is given here: a dataset, or
+        inputs and answers. The judge comes from ``answers()``, and the other settings
+        from ``learns_like()``, ``calm_down()``, ``stop_when_bored()``...
+
+        Without ``bite_size``, the brain learns from all the examples at once, or
+        from bites of 32 when there are more than 1,000 examples.
         """
-        output = self._guess_what_is_missing(inputs, answers, quiet)
+        x, y, dataset = self._data_for(inputs, answers, "be_wrong_less")
+        output = self._guess_what_is_missing(x, y, dataset, quiet)
+        self._check_nothing_is_missing(x, dataset)
+        if bite_size is None and x.shape[0] > AUTO_BITES_ABOVE:
+            bite_size = AUTO_BITE_SIZE
         history = train_layer(
             self,
-            _as_numbers(inputs),
-            output.prepare(answers),
+            x,
+            output.prepare(_answers_for(output, y, dataset)),
             times=times,
             judged_by=self._fair_judge(output),
             learns_like=self._learns_like,
@@ -153,15 +186,28 @@ class Brain(Layer):
         self.history.stopped_early = history.stopped_early
         return history
 
-    def how_wrong(self, inputs: object, answers: object) -> float:
+    def how_wrong(self, inputs: object = None, answers: object = None) -> float:
         """How wrong the brain is on some examples, without learning anything."""
+        x, y, dataset = self._data_for(inputs, answers, "how_wrong")
         output = self._needs_answers()
         return judge_layer(
             self,
-            _as_numbers(inputs),
-            output.prepare(answers),
+            x,
+            output.prepare(_answers_for(output, y, dataset)),
             judged_by=self._fair_judge(output),
         )
+
+    def get_to_know(self, inputs: Numbers) -> None:
+        """Let the layers that need it see all the training data once (``make_it_fair``)."""
+        chain = [*self.layers, *([self.answer_layer] if self.answer_layer else [])]
+        curious = [i for i, layer in enumerate(chain) if _wants_to_know(layer)]
+        if not curious:
+            return
+        x = inputs
+        with no_blame():
+            for layer in chain[: curious[-1] + 1]:
+                layer.get_to_know(x)
+                x = layer(x)
 
     # ------------------------------------------------------------ using it
 
@@ -183,7 +229,7 @@ class Brain(Layer):
         ``one_of``, ``True``/``False`` for ``yes_or_no``, a number for ``a_number``.
         """
         output = self._needs_answers()
-        x = _as_numbers(x)
+        x = x.inputs if isinstance(x, Dataset) else _as_numbers(x)
         single = self._is_one_example(x)
         with no_blame():
             outputs = self(x.reshape(1, *x.shape) if single else x)
@@ -202,21 +248,62 @@ class Brain(Layer):
 
     # ------------------------------------------------------------ checks
 
-    def _guess_what_is_missing(self, inputs: object, answers: object, quiet: bool) -> Answers:
+    def _guess_what_is_missing(
+        self, inputs: Numbers, answers: object, dataset: Dataset | None, quiet: bool
+    ) -> Answers:
         """Before learning: what it looks at and what it answers, if nobody said."""
         guessed: list[str] = []
         if self.input is None:
-            example = tuple(_as_numbers(inputs).shape[1:])
-            self.input = looks_at_from_data(example)
+            self.input = looks_at_from_data(tuple(inputs.shape[1:]))
             if self.input is not None:
                 guessed.append(f"looks at {self.input}")
         if self.output is None:
-            self.output = answers_from_data(answers)
+            self.output = _answers_of(dataset) if dataset else answers_from_data(answers)
             self.answer_layer = Neurons(self.output.neurons, then=self.output.then)
             guessed.append(f"answers {self.output}")
         if guessed and not quiet:
-            print(f'brain "{self.name}" {" and ".join(guessed)} (guessed from the data)')
+            source = f"from the {dataset.name} data" if dataset else "guessed from the data"
+            print(f'brain "{self.name}" {" and ".join(guessed)} ({source})')
         return self.output
+
+    def _data_for(
+        self, inputs: object, answers: object, method: str
+    ) -> tuple[Numbers, object, Dataset | None]:
+        """The inputs and answers to use: given here, as a dataset, or from here_is_stuff()."""
+        if isinstance(inputs, Dataset):
+            return inputs.inputs, inputs.answers, inputs
+        if inputs is None and self._stuff is not None:
+            return self._stuff.inputs, self._stuff.answers, self._stuff
+        if inputs is None:
+            raise NoDataError(
+                f"{method}... with what? the brain has no data.",
+                try_this=f"bro.here_is_stuff(data) first, or bro.{method}(inputs, answers)",
+            )
+        if answers is None:
+            raise NoDataError(
+                f"{method}() got examples, but not their right answers.",
+                try_this=f"bro.{method}(inputs, answers), or give a dataset",
+            )
+        return _as_numbers(inputs), answers, None
+
+    def _check_nothing_is_missing(self, inputs: Numbers, dataset: Dataset | None) -> None:
+        first = self.layers[0] if self.layers else None
+        if isinstance(first, MakeItFair) and first.fill_missing:
+            return
+        backend = get_backend()
+        missing = backend.is_missing(inputs.data)
+        if not backend.sum(missing, None, False):
+            return
+        rows = backend.to_python(missing)
+        example = next(i for i, row in enumerate(rows) if _any_true(row))
+        where = ""
+        if dataset is not None and dataset.columns and len(inputs.shape) == 2:
+            where = f' in "{dataset.columns[rows[example].index(True)]}"'
+        raise BadDataError(
+            f"example {example} (counting from 0) has a missing value{where}.",
+            try_this="start with sb.make_it_fair(fill_missing=True): "
+            "bro.thinks_with(sb.make_it_fair(fill_missing=True), ...)",
+        )
 
     def _needs_answers(self) -> Answers:
         if self.output is None:
@@ -261,12 +348,46 @@ class Brain(Layer):
 #: Serious alias of :class:`Brain`.
 Model = Brain
 
+#: Above this many examples, the brain learns in bites of :data:`AUTO_BITE_SIZE`.
+AUTO_BITES_ABOVE = 1_000
+AUTO_BITE_SIZE = 32
+
 
 # ---------------------------------------------------------------- helpers
 
 
 def _as_numbers(data: object) -> Numbers:
     return data if isinstance(data, Numbers) else Numbers(data)
+
+
+def _answers_of(dataset: Dataset) -> Answers:
+    """What a brain should answer, from what the dataset says its answers are."""
+    if isinstance(dataset.choices, int):
+        return one_of(dataset.choices)
+    if dataset.choices is not None:
+        return one_of(*dataset.choices)
+    if dataset.answers_are_numbers:
+        columns = dataset.answers.shape[1] if len(dataset.answers.shape) == 2 else 1
+        return a_number(columns)
+    return answers_from_data(dataset.answers)
+
+
+def _answers_for(output: Answers, answers: object, dataset: Dataset | None) -> object:
+    """A dataset's choices are numbers in its own order: give them as names when possible."""
+    if dataset is not None and isinstance(dataset.choices, list) and isinstance(answers, Numbers):
+        names = dataset.choices
+        return [names[int(i)] for i in answers.tolist()]
+    return answers
+
+
+def _wants_to_know(layer: Layer) -> bool:
+    return type(layer).get_to_know is not Layer.get_to_know
+
+
+def _any_true(row: object) -> bool:
+    if isinstance(row, list):
+        return any(_any_true(item) for item in row)
+    return bool(row)
 
 
 def _as_layer(layer: object) -> Layer:

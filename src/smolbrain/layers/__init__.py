@@ -14,6 +14,7 @@ from smolbrain.layers.activations import (
 )
 from smolbrain.layers.base import Layer, is_learning, learning_mode
 from smolbrain.layers.dense import Dense, Linear, Neurons, neurons
+from smolbrain.layers.scaling import MakeItFair, Normalization, make_it_fair
 from smolbrain.layers.structural import (
     Dropout,
     Flatten,
@@ -29,7 +30,9 @@ __all__ = [
     "ForgetOnPurpose",
     "Layer",
     "Linear",
+    "MakeItFair",
     "Neurons",
+    "Normalization",
     "flatten",
     "forget_on_purpose",
     "gelu",
@@ -37,6 +40,7 @@ __all__ = [
     "into_percentages",
     "is_learning",
     "learning_mode",
+    "make_it_fair",
     "neurons",
     "relu",
     "sigmoid",

@@ -8,6 +8,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 5, "What the brain learns from": `sb.Dataset`, `sb.from_lists`, `sb.from_csv`
+  (also `read_csv`), `sb.split`, `sb.shuffle`, `sb.peek` (also `head`, draws images with
+  characters), `Dataset.right_answers()`, and `bro.here_is_stuff(data)`.
+- Built-in datasets: `sb.datasets.flowers()` (bundled), `houses()`, `digits()` and
+  `clothes()` (downloaded once to `~/.cache/smolbrain` or `$SMOLBRAIN_HOME`, checked by
+  SHA-256).
+- `sb.make_it_fair()` (also `Normalization`): a layer that learns the scale of each column
+  from the training data, with `fill_missing=True`. `Layer.get_to_know()` (also `adapt`).
+- `bro.be_wrong_less()` takes a dataset, or uses `here_is_stuff`; above 1,000 examples it
+  learns in bites of 32. Missing values are explained (`BadDataError`).
+- `Backend.from_bytes()`, `where()` and `is_missing()`.
 - Chapter 4, "Building a brain": `sb.Brain` (also `Model`) with `looks_at` (`sb.columns`,
   `sb.image`), `thinks_with`, `answers` (`sb.one_of`, `sb.yes_or_no`, `sb.some_of`,
   `sb.a_number`, with named choices), `forget_on_purpose`, `show_me_inside`, `guess`,

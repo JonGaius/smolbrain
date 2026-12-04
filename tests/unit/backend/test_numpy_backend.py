@@ -38,3 +38,12 @@ def test_chance_is_between_0_and_1_and_repeatable() -> None:
     assert first.min() >= 0
     assert first.max() < 1
     assert backend.dtype(first) == "float32"
+
+
+def test_from_bytes_where_and_is_missing() -> None:
+    backend = NumpyBackend()
+    pixels = backend.from_bytes(bytes([0, 128, 255, 1]), (2, 2), "float32")
+    assert backend.to_python(pixels) == [[0, 128], [255, 1]]
+    missing = backend.is_missing(backend.array([1.0, float("nan")], "float32"))
+    assert backend.to_python(missing) == [False, True]
+    assert backend.to_python(backend.where(missing, 0.0, 5.0)) == [5.0, 0.0]

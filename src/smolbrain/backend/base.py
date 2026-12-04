@@ -62,6 +62,10 @@ class Backend(Protocol):
         """The integers 0 to n - 1, in a random order (uses the same luck as ``random``)."""
         ...
 
+    def from_bytes(self, raw: bytes, shape: Shape, dtype: str) -> Array:
+        """Numbers stored one per byte (0 to 255), like pixels in a file, as ``dtype``."""
+        ...
+
     # --- looking at arrays
     def shape(self, x: Array) -> Shape:
         """The size of each dimension."""
@@ -99,6 +103,14 @@ class Backend(Protocol):
 
     def take(self, x: Array, indices: Array) -> Array:
         """The rows of ``x`` at the given positions, along the first dimension."""
+        ...
+
+    def where(self, condition: Array, yes: Array, no: Array) -> Array:
+        """``yes`` where the condition is true, ``no`` elsewhere (with broadcasting)."""
+        ...
+
+    def is_missing(self, x: Array) -> Array:
+        """True where a number is missing (NaN, "not a number")."""
         ...
 
     # --- errors

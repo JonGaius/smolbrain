@@ -182,3 +182,43 @@ def test_forget_on_purpose_zero_and_bad_shares() -> None:
         with pytest.raises(sb.BadDataError, match="from 0 to 1"):
             sb.forget_on_purpose(share)
     assert sb.Dropout is sb.ForgetOnPurpose
+
+
+# ---------------------------------------------------------------- make_it_fair
+
+
+def test_make_it_fair_centers_and_scales_each_column() -> None:
+    fair = sb.make_it_fair()
+    data = sb.numbers([[1.0, 100.0], [3.0, 300.0]])
+    fair.get_to_know(data)
+    assert fair(data).tolist() == [[-1, -1], [1, 1]]
+    assert fair(sb.numbers([[2.0, 500.0]])).tolist() == [[0, 3]]
+    assert repr(fair) == "make_it_fair()"
+    assert sb.Normalization is sb.MakeItFair
+
+
+def test_make_it_fair_learns_only_once() -> None:
+    fair = sb.make_it_fair()
+    fair.get_to_know(sb.numbers([[0.0], [2.0]]))
+    fair.get_to_know(sb.numbers([[100.0], [300.0]]))
+    assert fair(sb.numbers([[2.0]])).tolist() == [[1]]
+
+
+def test_make_it_fair_keeps_constant_columns_and_fills_missing() -> None:
+    nan = float("nan")
+    fair = sb.make_it_fair(fill_missing=True)
+    data = sb.numbers([[5.0, 1.0], [5.0, nan], [5.0, 3.0]])
+    fair.get_to_know(data)
+    assert fair(data).tolist() == [[0, -1], [0, 0], [0, 1]]
+    assert repr(fair) == "make_it_fair(fill_missing=True)"
+
+
+def test_make_it_fair_must_see_the_data_first() -> None:
+    with pytest.raises(sb.NoDataError, match="doesn't know the scale yet"):
+        sb.make_it_fair()(sb.zeros(2, 2))
+
+
+def test_most_layers_have_nothing_to_get_to_know() -> None:
+    layer = sb.neurons(2, inputs=2)
+    layer.get_to_know(sb.zeros(2, 2))  # nothing happens
+    assert sb.Layer.adapt is sb.Layer.get_to_know
