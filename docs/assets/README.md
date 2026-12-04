@@ -9,7 +9,7 @@
 
 ## The name
 
-Written **`smo/bra!n`**: `/` replaces the `l`, `!` replaces the `i`. The two code symbols are in the accent color.
+Written **`smo\bra!n`**: `\` replaces the `l`, `!` replaces the `i`. The two code symbols are in the accent color.
 In running text, the name is always written plainly: smolbrain.
 
 ## Rules
