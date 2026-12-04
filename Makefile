@@ -2,7 +2,7 @@
 VENV := .venv
 BIN  := $(VENV)/bin
 
-.PHONY: help install format lint typecheck imports test cov check clean
+.PHONY: help install format lint typecheck imports test cov check docs docs-build clean
 
 help: ## Show this help
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -34,6 +34,12 @@ cov: ## Run the tests with coverage
 	$(BIN)/pytest --cov --cov-report=term-missing
 
 check: lint typecheck imports test ## Everything CI runs
+
+docs: ## Preview the book locally (VitePress)
+	cd docs && npm install && npm run dev
+
+docs-build: ## Build the book, failing on dead links
+	cd docs && npm ci && npm run build
 
 clean: ## Remove caches and build artifacts
 	rm -rf build dist .pytest_cache .mypy_cache .ruff_cache .import_linter_cache .coverage htmlcov

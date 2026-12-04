@@ -1,0 +1,57 @@
+# Introduction
+
+This book builds a deep learning library from scratch, one chapter at a time, and explains every line on the way.
+
+By the end, you will know what happens inside a neural network, why it learns, and how a language model writes text. Not as magic: as code you have read and run yourself.
+
+## Who it is for
+
+Anyone who knows a bit of Python: variables, functions, loops, lists. That's all.
+
+- **No math background needed.** Each idea is explained with words and small numbers first. The math comes after, only when it helps.
+- **No machine learning background needed.** Chapter 1 starts from plain numbers.
+
+## How to read it
+
+Each chapter matches one part of the smolbrain code:
+
+1. **The idea**, explained with an everyday picture.
+2. **The code you write** with smolbrain.
+3. **Under the hood**: the smolbrain source that makes it work, with links to the real files.
+4. **Try it**: small exercises, with answers you can unfold.
+
+You can stop after step 2 and still use smolbrain. Step 3 is where you really learn.
+
+## Setup
+
+smolbrain is not on PyPI yet. Install it from GitHub:
+
+```bash
+git clone https://github.com/JonGaius/smolbrain.git
+cd smolbrain
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+Check that it works:
+
+```python
+import smolbrain as sb
+print(sb.__version__)
+```
+
+## The chapters
+
+| # | Chapter | Status |
+|---|---|---|
+| 1 | [Your brain is just numbers](./01-numbers) | ✅ Ready |
+| 2 | The building blocks: neurons and activations | Coming |
+| 3 | Being wrong less: losses, optimizers, training | Coming |
+| 4 | Building a brain | Coming |
+
+The full plan is on the [roadmap](/project/roadmap).
+
+::: tip Every name has a serious twin
+smolbrain uses honest, slightly funny names: `find_who_to_blame()` instead of `backward()`. If you already know PyTorch, the serious names work too. Both are listed in the [dictionary](/reference/dictionary).
+:::

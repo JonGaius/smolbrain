@@ -1,7 +1,8 @@
 # smolbrain — Dictionnaire (version française)
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
-> La colonne "Anglais" donne le nom équivalent dans l'API anglaise (voir `DICTIONARY.md`).
+> La colonne "Anglais" donne le nom équivalent dans l'API anglaise (voir le [dictionnaire anglais](/reference/dictionary)).
+> La couche française (`smolbrain.fr`) arrive au chapitre 13 : d'ici là, ces noms sont le plan.
 
 ```python
 import smolbrain.fr as sb
@@ -35,13 +36,18 @@ import smolbrain.fr as sb
 | `x.forme` | `shape` | La forme du tenseur |
 | `x.reformer(4, 3)` | `reshape()` | Change la forme sans changer les nombres |
 | `x.aplatir()` | `flatten()` | Met tout sur une seule ligne |
+| `x.T` / `x.transposer()` | `T` / `transpose()` | Les lignes deviennent des colonnes |
+| `x.taille` / `x.type` | `size` / `dtype` | Nombre total de valeurs / type des nombres (`float32` par défaut) |
+| `x.somme(axe=0)` / `x.moyenne()` | `sum()` / `mean()` | Additionne / fait la moyenne, sur tout ou sur certaines dimensions |
+| `x.exp()` / `x.log()` | `exp()` / `log()` | Exponentielle / logarithme de chaque nombre |
+| `x.valeur()` / `x.en_listes()` | `item()` / `tolist()` | Un seul nombre Python / des listes Python |
 | `a @ b` | `a @ b` | Multiplication de matrices |
 | `sb.nombres(..., a_blamer=True)` | `blame_me=True` | Ce tenseur pourra recevoir sa part du blâme (gradient) |
 | `perte.trouver_les_coupables()` | `find_who_to_blame()` | Calcule les gradients : quelle part de l'erreur revient à chaque nombre |
 | `x.blame` | `blame` | Le gradient de `x` |
 | `x.oublier_blame()` | `forget_blame()` | Remet le gradient à zéro |
 | `with sb.sans_blame():` | `no_blame()` | Calcule sans suivre les gradients (plus rapide, moins de mémoire) |
-| `sb.dessiner_le_blame(perte)` | `draw_blame_graph()` | Dessine le graphe de calcul, pour voir d'où vient le blâme |
+| `sb.dessiner_le_blame(perte)` | `draw_blame_graph()` | Dessine le graphe de calcul, pour voir d'où vient le blâme *(chapitre 6)* |
 
 ---
 
@@ -283,6 +289,7 @@ Avec `smolbrain.fr`, les messages s'affichent en français. Les erreurs françai
 | `ErreurMauvaisJuge` | `WrongJudgeError` | La loss ne colle pas avec la sortie | `tu veux un_parmi(10) mais juge_par("mse"). utilise "cross_entropy" ou laisse-moi choisir.` |
 | `ErreurPasDeGpu` | `NoGpuError` | `tourner_sur("gpu")` sans GPU | `pas de GPU trouvé. utilise tourner_sur("auto") et je prendrai ce que tu as.` |
 | `ErreurIntrouvable` | `NotFoundError` | Fichier ou modèle introuvable | `pas de fichier "chifres.smol". tu voulais dire "chiffres.smol" ?` |
+| `ErreurRienABlamer` | `NothingToBlameError` | `trouver_les_coupables()` sans aucun `a_blamer=True` | `rien à blâmer ici : aucun des nombres de départ n'a été créé avec a_blamer=True.` |
 
 ### Alertes
 

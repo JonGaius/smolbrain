@@ -1,13 +1,13 @@
 # Roadmap
 
-Each milestone is a chapter of the book. A chapter is done when its code, tests and
-dictionary entries all exist.
+Each milestone is a chapter of the book. A chapter is done when its code, tests,
+dictionary entries and book page (English and French) all exist.
 
 | # | Chapter | Package | Status |
 |---|---|---|---|
 | 0 | Project skeleton, errors that teach | `errors`, tooling | ✅ Done |
-| 1 | Your brain is just numbers: tensors and autograd | `core`, `backend` | ⏳ Next |
-| 2 | The building blocks: neurons and activations | `layers` | |
+| 1 | Your brain is just numbers: tensors and autograd | `core`, `backend` | ✅ Done |
+| 2 | The building blocks: neurons and activations | `layers` | ⏳ Next |
 | 3 | Being wrong less: losses, optimizers, training loop | `training` | |
 | 4 | Building a brain: `sb.Brain` | `brain` | |
 | 5 | What the brain learns from: datasets and loaders | `data` | |

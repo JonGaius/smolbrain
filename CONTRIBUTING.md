@@ -18,12 +18,13 @@ It runs, in order: format check, lint (ruff), types (mypy, strict), architecture
 
 ## Rules
 
-1. **Respect the layers.** A package never imports from a package above it. See [docs/architecture.md](docs/architecture.md).
+1. **Respect the layers.** A package never imports from a package above it. See [docs/project/architecture.md](docs/project/architecture.md).
 2. **Errors teach.** Raise a `smolbrain.errors` class, and fill `try_this` when there is something to try.
 3. **Names are honest.** A fun name must say what the function really does, and needs a serious alias.
-4. **Update the dictionaries.** A new public function goes in `docs/dictionary/en.md` *and* `fr.md`.
+4. **Update the dictionaries.** A new public function goes in `docs/reference/dictionary.md` *and* `docs/fr/reference/dictionnaire.md`.
 5. **Tests come with the code.** `tests/unit/` mirrors `src/smolbrain/`.
-6. **Big decisions get an ADR** in `docs/adr/`.
+6. **Big decisions get an ADR** in `docs/project/adr/`.
+7. **The book follows the code.** A finished chapter gets its page in `docs/book/` and `docs/fr/livre/`. Run `make docs` to preview it.
 
 ## Commit messages
 

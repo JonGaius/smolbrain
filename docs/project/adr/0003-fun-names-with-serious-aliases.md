@@ -16,5 +16,5 @@ But people coming from PyTorch/Keras look for `train`, `dropout`, `generate`.
 
 ## Consequences
 
-- Each concept has up to three names (fun, serious, French). The dictionaries in `docs/dictionary/` are the source of truth.
+- Each concept has up to three names (fun, serious, French). The dictionaries (`docs/reference/dictionary.md`, `docs/fr/reference/dictionnaire.md`) are the source of truth.
 - Tests must check that aliases are identical objects.

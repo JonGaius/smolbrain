@@ -1,5 +1,7 @@
 # smolbrain — Dictionary
 
+> ✅ Section 1 is available today. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
 
@@ -31,13 +33,18 @@ import smolbrain as sb
 | `x.shape` | `shape` | La forme du tenseur |
 | `x.reshape(4, 3)` | `reshape()` | Change la forme sans changer les nombres |
 | `x.flatten()` | `flatten()` | Met tout sur une seule ligne |
+| `x.T` / `x.transpose()` | `transpose()` | Les lignes deviennent des colonnes |
+| `x.size` / `x.dtype` | `numel()` / `dtype` | Nombre total de valeurs / type des nombres (`float32` par défaut) |
+| `x.sum(axis=0)` / `x.mean()` | `sum()` / `mean()` | Additionne / fait la moyenne, sur tout ou sur certaines dimensions |
+| `x.exp()` / `x.log()` | `exp()` / `log()` | Exponentielle / logarithme de chaque nombre |
+| `x.item()` / `x.tolist()` | `item()` / `tolist()` | Un seul nombre Python / des listes Python |
 | `a @ b` | `matmul()` | Multiplication de matrices |
-| `sb.numbers(..., blame_me=True)` | `requires_grad=True` | Ce tenseur pourra recevoir sa part du blâme (gradient) |
+| `sb.numbers(..., blame_me=True)` | `requires_grad` | Ce tenseur pourra recevoir sa part du blâme (gradient) |
 | `loss.find_who_to_blame()` | `backward()` | Calcule les gradients : quelle part de l'erreur revient à chaque nombre |
 | `x.blame` | `grad` | Le gradient de `x` |
 | `x.forget_blame()` | `zero_grad()` | Remet le gradient à zéro |
 | `with sb.no_blame():` | `no_grad()` | Calcule sans suivre les gradients (plus rapide, moins de mémoire) |
-| `sb.draw_blame_graph(loss)` | `plot_graph()` | Dessine le graphe de calcul, pour voir d'où vient le blâme |
+| `sb.draw_blame_graph(loss)` | `plot_graph()` | Dessine le graphe de calcul, pour voir d'où vient le blâme *(chapitre 6)* |
 
 ---
 
@@ -277,6 +284,7 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 | `WrongJudgeError` | La loss ne colle pas avec la sortie | `you want one_of(10) but judged_by("mse"). use "cross_entropy" or let me choose.` |
 | `NoGpuError` | `run_on("gpu")` sans GPU | `no GPU found. use run_on("auto") and I'll use what you have.` |
 | `NotFoundError` | Fichier ou modèle introuvable | `no file "digts.smol". did you mean "digits.smol"?` |
+| `NothingToBlameError` | `find_who_to_blame()` sans aucun `blame_me=True` | `nothing here can be blamed: none of the numbers that made this one were created with blame_me=True.` |
 
 ### Warnings
 

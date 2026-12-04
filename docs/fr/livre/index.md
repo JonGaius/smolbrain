@@ -1,0 +1,61 @@
+# Introduction
+
+Ce livre construit une librairie de deep learning à partir de zéro, un chapitre à la fois, en expliquant chaque ligne au passage.
+
+À la fin, tu sauras ce qui se passe dans un réseau de neurones, pourquoi il apprend, et comment un modèle de langage écrit du texte. Pas comme de la magie : comme du code que tu as lu et lancé toi-même.
+
+## Pour qui
+
+Toute personne qui connaît un peu Python : variables, fonctions, boucles, listes. C'est tout.
+
+- **Pas besoin de maths.** Chaque idée est d'abord expliquée avec des mots et de petits nombres. Les maths viennent après, seulement quand elles aident.
+- **Pas besoin de connaître le machine learning.** Le chapitre 1 part de simples nombres.
+
+## Comment le lire
+
+Chaque chapitre correspond à une partie du code de smolbrain :
+
+1. **L'idée**, expliquée avec une image de tous les jours.
+2. **Le code que tu écris** avec smolbrain.
+3. **Sous le capot** : le code de smolbrain qui fait marcher tout ça, avec des liens vers les vrais fichiers.
+4. **À toi** : de petits exercices, avec des réponses à déplier.
+
+Tu peux t'arrêter après l'étape 2 et quand même utiliser smolbrain. C'est à l'étape 3 qu'on apprend vraiment.
+
+::: info Le code est en anglais
+L'API de smolbrain est en anglais (`find_who_to_blame()`, « trouver qui blâmer »). Ce livre traduit chaque nom la première fois qu'il apparaît. Une version française de l'API (`import smolbrain.fr`) arrivera au chapitre 13.
+:::
+
+## Installation
+
+smolbrain n'est pas encore sur PyPI. Installe-le depuis GitHub :
+
+```bash
+git clone https://github.com/JonGaius/smolbrain.git
+cd smolbrain
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+Vérifie que ça marche :
+
+```python
+import smolbrain as sb
+print(sb.__version__)
+```
+
+## Les chapitres
+
+| # | Chapitre | État |
+|---|---|---|
+| 1 | [Ton cerveau n'est que des nombres](./01-nombres) | ✅ Prêt |
+| 2 | Les briques : neurones et activations | À venir |
+| 3 | Se tromper moins : loss, optimiseurs, entraînement | À venir |
+| 4 | Construire un cerveau | À venir |
+
+Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
+
+::: tip Chaque nom a un jumeau sérieux
+smolbrain utilise des noms honnêtes et un peu drôles : `find_who_to_blame()` au lieu de `backward()`. Si tu connais déjà PyTorch, les noms sérieux marchent aussi. Les deux sont dans le [dictionnaire](/fr/reference/dictionnaire).
+:::

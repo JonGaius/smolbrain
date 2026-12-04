@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-wordmark-dark.svg">
-    <img src="docs/assets/logo-wordmark.svg" alt="smolbrain" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/logo-wordmark-dark.svg">
+    <img src="docs/public/logo-wordmark.svg" alt="smolbrain" width="420">
   </picture>
 </h1>
 
@@ -23,7 +23,7 @@ brain.prove_it(test)
 ```
 
 > ⚠️ **Status: pre-alpha.** The code above is the target API, not the current one.
-> See the [roadmap](docs/roadmap.md) for what works today.
+> See the [roadmap](docs/project/roadmap.md) for what works today.
 
 ## Why
 
@@ -36,19 +36,22 @@ brain.prove_it(test)
 
 ## Documentation
 
+**[The book](https://jongaius.github.io/smolbrain/)**: learn deep learning by building smolbrain, one chapter at a time (English and French).
+
 | | |
 |---|---|
-| [Dictionary (EN)](docs/dictionary/en.md) | Every function, its serious alias, and what it really does |
-| [Dictionnaire (FR)](docs/dictionary/fr.md) | La même chose, avec l'API française |
-| [Architecture](docs/architecture.md) | How the code is organized, and the rules that keep it that way |
-| [Decisions](docs/adr/) | Why things are the way they are |
-| [Roadmap](docs/roadmap.md) | What is built, what is next |
+| [Dictionary (EN)](docs/reference/dictionary.md) | Every function, its serious alias, and what it really does |
+| [Dictionnaire (FR)](docs/fr/reference/dictionnaire.md) | La même chose, avec l'API française |
+| [Architecture](docs/project/architecture.md) | How the code is organized, and the rules that keep it that way |
+| [Decisions](docs/project/adr/) | Why things are the way they are |
+| [Roadmap](docs/project/roadmap.md) | What is built, what is next |
 
 ## Development
 
 ```bash
 make install   # virtualenv + editable install + pre-commit hooks
 make check     # format check, lint, types, architecture rules, tests
+make docs      # the book, live at http://localhost:5173/smolbrain/
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

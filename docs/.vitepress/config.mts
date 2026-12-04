@@ -1,0 +1,124 @@
+import { defineConfig } from 'vitepress'
+
+const repo = 'https://github.com/JonGaius/smolbrain'
+
+export default defineConfig({
+  title: 'smolbrain',
+  description: 'A tiny deep learning library that reads like a book.',
+  base: '/smolbrain/',
+  cleanUrls: true,
+  lastUpdated: true,
+
+  // GitHub shows README.md as a folder's index; VitePress needs index.md.
+  rewrites: {
+    'project/adr/README.md': 'project/adr/index.md',
+  },
+
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/smolbrain/favicon.svg' }],
+    ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
+    [
+      'link',
+      {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Pixelify+Sans:wght@600&display=swap',
+      },
+    ],
+  ],
+
+  themeConfig: {
+    logo: '/logo.svg',
+    siteTitle: 'smo\\Bra!n',
+    search: { provider: 'local' },
+    socialLinks: [{ icon: 'github', link: repo }],
+  },
+
+  locales: {
+    root: {
+      label: 'English',
+      lang: 'en',
+      themeConfig: {
+        nav: [
+          { text: 'The book', link: '/book/' },
+          { text: 'Dictionary', link: '/reference/dictionary' },
+          { text: 'Project', link: '/project/architecture' },
+        ],
+        sidebar: {
+          '/book/': [
+            {
+              text: 'The book',
+              items: [
+                { text: 'Introduction', link: '/book/' },
+                { text: '1. Your brain is just numbers', link: '/book/01-numbers' },
+              ],
+            },
+            {
+              text: 'Coming next',
+              items: [{ text: 'Roadmap', link: '/project/roadmap' }],
+            },
+          ],
+          '/reference/': [
+            { text: 'Reference', items: [{ text: 'Dictionary', link: '/reference/dictionary' }] },
+          ],
+          '/project/': [
+            {
+              text: 'Project',
+              items: [
+                { text: 'Architecture', link: '/project/architecture' },
+                { text: 'Roadmap', link: '/project/roadmap' },
+                { text: 'Decisions (ADRs)', link: '/project/adr/' },
+                { text: 'Brand', link: '/project/brand' },
+              ],
+            },
+          ],
+        },
+        editLink: { pattern: `${repo}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
+        footer: { message: 'MIT License', copyright: 'smolbrain' },
+      },
+    },
+    fr: {
+      label: 'Français',
+      lang: 'fr',
+      link: '/fr/',
+      description: "Une petite librairie de deep learning qui se lit comme un livre.",
+      themeConfig: {
+        nav: [
+          { text: 'Le livre', link: '/fr/livre/' },
+          { text: 'Dictionnaire', link: '/fr/reference/dictionnaire' },
+          { text: 'Projet (EN)', link: '/project/architecture' },
+        ],
+        sidebar: {
+          '/fr/': [
+            {
+              text: 'Le livre',
+              items: [
+                { text: 'Introduction', link: '/fr/livre/' },
+                { text: "1. Ton cerveau n'est que des nombres", link: '/fr/livre/01-nombres' },
+              ],
+            },
+            {
+              text: 'Référence',
+              items: [{ text: 'Dictionnaire', link: '/fr/reference/dictionnaire' }],
+            },
+            {
+              text: 'À venir',
+              items: [{ text: 'Feuille de route (EN)', link: '/project/roadmap' }],
+            },
+          ],
+        },
+        editLink: {
+          pattern: `${repo}/edit/main/docs/:path`,
+          text: 'Modifier cette page sur GitHub',
+        },
+        docFooter: { prev: 'Page précédente', next: 'Page suivante' },
+        outline: { label: 'Sur cette page' },
+        lastUpdated: { text: 'Mis à jour le' },
+        returnToTopLabel: 'Retour en haut',
+        sidebarMenuLabel: 'Menu',
+        darkModeSwitchLabel: 'Thème',
+        langMenuLabel: 'Langue',
+        footer: { message: 'Licence MIT', copyright: 'smolbrain' },
+      },
+    },
+  },
+})
