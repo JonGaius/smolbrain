@@ -54,6 +54,7 @@ print(sb.__version__)
 | 3 | [Se tromper moins : loss, optimiseurs, entraînement](./03-se-tromper-moins) | ✅ Prêt |
 | 4 | [Construire un cerveau](./04-construire-un-cerveau) | ✅ Prêt |
 | 5 | [Ce dont le cerveau apprend : les datasets](./05-donnees) | ✅ Prêt |
+| 6 | [A-t-il vraiment appris ? Vérifier le travail d'un cerveau](./06-a-t-il-vraiment-appris) | ✅ Prêt |
 
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 

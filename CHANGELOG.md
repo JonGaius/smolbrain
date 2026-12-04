@@ -8,6 +8,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 6, "Did it really learn?": `bro.prove_it(data)` (also `evaluate`, compares with
+  a lazy brain that always gives the most common answer), `bro.how_sure(x)` (also
+  `predict_proba`), `bro.where_it_fails(data)` (also `confusion_matrix`),
+  `bro.worst_guesses(data, n)` (also `top_errors`, returns a dataset),
+  `bro.what_it_looks_at(example)` (also `saliency_map`), `bro.show_progress()` (also
+  `plot_history`, a chart in characters, or matplotlib with `picture=True`), `bro.why()`
+  (also `explain`, every decision the brain made by itself), and `bro.predict`.
+- `be_wrong_less(..., check_with=data)`: a loss on data the brain doesn't learn from, after
+  each round, in `history.check_losses`; `stop_when_bored` watches it.
+- `MemorizedItWarning` from `prove_it`, when the brain is 10 points better on what it
+  learned from than on new examples.
+- `smolbrain.observe`: `Proof`, `HowSure`, `Confusion`, `Diary`, `progress_chart`,
+  `progress_picture`, `blame_map`, `what_mattered`, `draw_blame`.
+- `Dataset.example(i)`, one example ready for `guess`; `sb.peek`'s drawing helpers are
+  public (`draw_image`, `side_by_side`).
 - Chapter 5, "What the brain learns from": `sb.Dataset`, `sb.from_lists`, `sb.from_csv`
   (also `read_csv`), `sb.split`, `sb.shuffle`, `sb.peek` (also `head`, draws images with
   characters), `Dataset.right_answers()`, and `bro.here_is_stuff(data)`.

@@ -11,8 +11,8 @@ dictionary entries and book page (English and French) all exist.
 | 3 | Being wrong less: losses, optimizers, training loop | `training` | ✅ Done |
 | 4 | Building a brain: `sb.Brain` | `brain` | ✅ Done |
 | 5 | What the brain learns from: datasets and loaders | `data` | ✅ Done |
-| 6 | Checking its work: `prove_it`, `why`, plots | `observe` | ⏳ Next |
-| 7 | Keeping a brain around: `.smol` files | `storage` | |
+| 6 | Checking its work: `prove_it`, `why`, plots | `observe` | ✅ Done |
+| 7 | Keeping a brain around: `.smol` files | `storage` | ⏳ Next |
 | 8 | Seeing things: convolutions and pooling | `layers` | |
 | 9 | Doing more with less: budget, mixed precision, quantization | `efficiency` | |
 | 10 | Paying attention: embeddings, attention, transformer blocks | `layers` | |

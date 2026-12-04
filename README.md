@@ -10,6 +10,7 @@
 ```python
 import smolbrain as sb
 
+sb.same_luck(0)
 learning, later = sb.split(sb.datasets.digits(), keep_for_later=0.2)
 
 bro = sb.Brain("digit guesser")
@@ -18,10 +19,11 @@ bro.here_is_stuff(learning)
 bro.be_wrong_less(times=5)
 
 bro.prove_it(later)
-# right 98% of the time. wrong the rest. like everyone.
+# right 11,399 times out of 12,000: 95.0%
+# (always answering 1 would be right 11.1% of the time)
 ```
 
-> ⚠️ **Status: pre-alpha.** Everything above works today, except `prove_it` (chapter 6).
+> ⚠️ **Status: pre-alpha.** Everything above works today (chapters 1 to 6 of the book).
 > See the [roadmap](docs/project/roadmap.md) for what works today.
 
 ## Why

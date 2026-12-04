@@ -50,6 +50,7 @@ print(sb.__version__)
 | 3 | [Being wrong less: losses, optimizers, training](./03-being-wrong-less) | ✅ Ready |
 | 4 | [Building a brain](./04-building-a-brain) | ✅ Ready |
 | 5 | [What the brain learns from: datasets](./05-data) | ✅ Ready |
+| 6 | [Did it really learn? Checking a brain's work](./06-did-it-really-learn) | ✅ Ready |
 
 The full plan is on the [roadmap](/project/roadmap).
 

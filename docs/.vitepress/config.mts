@@ -54,6 +54,7 @@ export default defineConfig({
                 { text: '3. Being wrong less', link: '/book/03-being-wrong-less' },
                 { text: '4. Building a brain', link: '/book/04-building-a-brain' },
                 { text: '5. What the brain learns from', link: '/book/05-data' },
+                { text: '6. Did it really learn?', link: '/book/06-did-it-really-learn' },
               ],
             },
             {
@@ -102,6 +103,7 @@ export default defineConfig({
                 { text: '3. Se tromper moins', link: '/fr/livre/03-se-tromper-moins' },
                 { text: '4. Construire un cerveau', link: '/fr/livre/04-construire-un-cerveau' },
                 { text: '5. Ce dont le cerveau apprend', link: '/fr/livre/05-donnees' },
+                { text: '6. A-t-il vraiment appris ?', link: '/fr/livre/06-a-t-il-vraiment-appris' },
               ],
             },
             {

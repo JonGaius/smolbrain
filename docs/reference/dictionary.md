@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 2 (`sb.Brain`), section 5 (training, judges, steps), and in section 3 `sb.neurons`, `sb.flatten`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 8 (checking), and in section 3 `sb.neurons`, `sb.flatten`, `sb.make_it_fair`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -219,6 +219,8 @@ Le cœur de smolbrain.
 ---
 
 ## 8. Vérifier et observer
+
+> ✅ **Disponible depuis le chapitre 6** : toute la section, avec ses alias. En plus : `bro.be_wrong_less(..., check_with=later)` mesure le cerveau sur des données dont il n'apprend pas, après chaque tour (`validation_data` chez Keras), et `stop_when_bored` les surveille ; `bro.show_progress(picture=True)` utilise matplotlib (`pip install "smolbrain[plot]"`) ; `data.example(i)` donne un seul exemple ; `prove_it` lance `MemorizedItWarning` quand le cerveau fait 10 points de mieux sur ce dont il a appris. `bro.why()` dit ses choix d'aujourd'hui (regard, réponses, dernière couche, juge, pas, bouchées, `make_it_fair`, entraînement, preuve) ; la quantization viendra au chapitre 9. Voir le [chapitre 6](/book/06-did-it-really-learn).
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|

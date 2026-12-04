@@ -214,6 +214,8 @@ Le cœur de smolbrain.
 
 ## 8. Vérifier et observer
 
+> ✅ **Disponible depuis le chapitre 6**, avec les noms anglais : `bro.prove_it`, `bro.how_sure`, `bro.where_it_fails`, `bro.worst_guesses`, `bro.what_it_looks_at`, `bro.show_progress` (`picture=True` avec matplotlib), `bro.why`, et `check_with=` dans `be_wrong_less`. Voir le [chapitre 6](/fr/livre/06-a-t-il-vraiment-appris).
+
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
 | `cerveau.prouve_le(donnees_test)` | `prove_it()` | Teste sur des données jamais vues |
