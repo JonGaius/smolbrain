@@ -299,6 +299,12 @@ class Brain(Layer):
         """Which parts of one example mattered most for its answer (a saliency map)."""
         return checking.what_it_looks_at(self, example, quiet=quiet)
 
+    def what_it_sees(
+        self, example: object, *, layer: int | None = None, quiet: bool = False
+    ) -> Numbers:
+        """The maps of a pattern finder for one image: where it found each pattern."""
+        return checking.what_it_sees(self, example, layer=layer, quiet=quiet)
+
     def show_progress(self, *, picture: bool = False) -> Any:
         """Draw how wrong it was, round after round. ``picture=True`` uses matplotlib."""
         return checking.show_progress(self, picture=picture)
@@ -313,6 +319,7 @@ class Brain(Layer):
     confusion_matrix = where_it_fails
     top_errors = worst_guesses
     saliency_map = what_it_looks_at
+    feature_maps = what_it_sees
     plot_history = show_progress
     explain = why
 
@@ -567,7 +574,7 @@ def _inside(brain: Brain) -> str:
     total, dtype = 0, "float32"
     for i, layer in enumerate(layers, start=1):
         numbers = layer.learnable()
-        built = not isinstance(layer, Neurons) or layer.weights is not None
+        built = getattr(layer, "weights", True) is not None
         count = sum(n.size for n in numbers)
         total += count
         dtype = numbers[0].dtype if numbers else dtype

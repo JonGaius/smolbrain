@@ -113,6 +113,34 @@ class Backend(Protocol):
         """The rows of ``x`` at the given positions, along the first dimension."""
         ...
 
+    def windows(self, x: Array, size: int, step: int, pad: int) -> Array:
+        """Every ``size`` x ``size`` square of a batch of images, side by side.
+
+        ``x`` has the shape (examples, height, width, maps). The squares start every
+        ``step`` pixels, after ``pad`` rows and columns of zeros are added around
+        each image. The result has the shape
+        (examples, rows of squares, columns of squares, size, size, maps).
+        """
+        ...
+
+    def add_windows(self, squares: Array, shape: Shape, size: int, step: int, pad: int) -> Array:
+        """The opposite of :meth:`windows`: put every square back where it came from.
+
+        Where squares overlap, their numbers are added up. The result has ``shape``,
+        the shape of the images given to :meth:`windows`.
+        """
+        ...
+
+    def pick_pixels(self, x: Array, rows: Array, cols: Array) -> Array:
+        """New images made of pixels picked from a batch of images.
+
+        ``x`` has the shape (examples, height, width), or (examples, height, width,
+        colors). ``rows`` and ``cols`` have the shape (examples, height, width): for
+        each new pixel, where to take it from, rounded to the nearest pixel. A
+        place outside the image gives 0.
+        """
+        ...
+
     def where(self, condition: Array, yes: Array, no: Array) -> Array:
         """``yes`` where the condition is true, ``no`` elsewhere (with broadcasting)."""
         ...

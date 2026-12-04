@@ -57,3 +57,24 @@ def test_bytes_go_both_ways() -> None:
     raw = backend.to_bytes(x)
     assert len(raw) == 8
     assert backend.read_bytes(raw, (1, 2), "float32").tolist() == [[1.5, -2.0]]
+
+
+def test_windows_and_add_windows_undo_each_other() -> None:
+    backend = NumpyBackend()
+    images = backend.array([[[[1], [2], [3]], [[4], [5], [6]], [[7], [8], [9]]]], "float32")
+    squares = backend.windows(images, 2, 1, 0)
+    assert backend.shape(squares) == (1, 2, 2, 2, 2, 1)
+    back = backend.add_windows(backend.ones((1, 2, 2, 2, 2, 1), "float32"), (1, 3, 3, 1), 2, 1, 0)
+    assert backend.to_python(back)[0] == [[[1], [2], [1]], [[2], [4], [2]], [[1], [2], [1]]]
+    padded = backend.add_windows(backend.windows(images, 3, 2, 1), (1, 3, 3, 1), 3, 2, 1)
+    assert backend.shape(padded) == (1, 3, 3, 1)
+
+
+def test_pick_pixels_rounds_and_fills_with_zero() -> None:
+    backend = NumpyBackend()
+    images = backend.array([[[1, 2], [3, 4]]], "float32")
+    rows = backend.array([[[0.2, 0.6], [-1.0, 1.4]]], "float64")
+    cols = backend.array([[[0.9, 0.0], [0.0, 5.0]]], "float64")
+    assert backend.to_python(backend.pick_pixels(images, rows, cols)) == [[[2, 3], [0, 0]]]
+    colors = backend.ones((1, 2, 2, 3), "float32")
+    assert backend.shape(backend.pick_pixels(colors, rows, cols)) == (1, 2, 2, 3)

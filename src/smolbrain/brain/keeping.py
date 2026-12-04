@@ -34,7 +34,15 @@ from smolbrain.brain.outputs import (
     yes_or_no,
 )
 from smolbrain.errors import BadFileError, NotKeptWarning, WrongThingError, teach
-from smolbrain.layers import Layer, MakeItFair, Neurons, activations
+from smolbrain.layers import (
+    Layer,
+    MakeItFair,
+    MessWithIt,
+    Neurons,
+    PatternFinder,
+    Shrink,
+    activations,
+)
 from smolbrain.layers.structural import Flatten, ForgetOnPurpose
 from smolbrain.storage import read_smol, write_smol
 from smolbrain.training.losses import JUDGES
@@ -283,6 +291,25 @@ def _layer_recipe(layer: Layer) -> dict[str, Any]:
         return {"kind": "brain", **_brain_recipe(layer)}
     if isinstance(layer, Neurons):
         return {"kind": "neurons", "count": layer.count, "then": _activation_name(layer)}
+    if isinstance(layer, PatternFinder):
+        return {
+            "kind": "pattern_finder",
+            "count": layer.count,
+            "size": layer.size,
+            "step": layer.step,
+            "keep_size": layer.keep_size,
+            "then": _activation_name(layer),
+        }
+    if isinstance(layer, Shrink):
+        return {"kind": "shrink", "size": layer.size}
+    if isinstance(layer, MessWithIt):
+        return {
+            "kind": "mess_with_it",
+            "shift": layer.shift,
+            "rotate": layer.rotate,
+            "zoom": layer.zoom,
+            "flip": layer.flip,
+        }
     if isinstance(layer, Flatten):
         return {"kind": "flatten"}
     if isinstance(layer, ForgetOnPurpose):
@@ -305,6 +332,21 @@ def _layer_from(recipe: dict[str, Any]) -> Layer:
     if kind == "neurons":
         then = recipe["then"]
         return Neurons(recipe["count"], then=None if then is None else ACTIVATIONS[then])
+    if kind == "pattern_finder":
+        then = recipe["then"]
+        return PatternFinder(
+            recipe["count"],
+            size=recipe["size"],
+            step=recipe["step"],
+            keep_size=recipe["keep_size"],
+            then=None if then is None else ACTIVATIONS[then],
+        )
+    if kind == "shrink":
+        return Shrink(recipe["size"])
+    if kind == "mess_with_it":
+        return MessWithIt(
+            shift=recipe["shift"], rotate=recipe["rotate"], zoom=recipe["zoom"], flip=recipe["flip"]
+        )
     if kind == "flatten":
         return Flatten()
     if kind == "forget_on_purpose":
@@ -317,7 +359,7 @@ def _layer_from(recipe: dict[str, Any]) -> Layer:
     )
 
 
-def _activation_name(layer: Neurons) -> str | None:
+def _activation_name(layer: Neurons | PatternFinder) -> str | None:
     then = layer.then
     if then is None:
         return None

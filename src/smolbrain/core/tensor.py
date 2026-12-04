@@ -361,6 +361,45 @@ class Numbers:
         out._backward = backward
         return out
 
+    def windows(self, size: int, step: int = 1, pad: int = 0) -> Numbers:
+        """Every ``size`` x ``size`` square of a batch of images, ready to be looked at.
+
+        The block must have the shape (examples, height, width, maps). Squares start
+        every ``step`` pixels, and ``pad`` rows and columns of zeros are added around
+        each image first. The result has the shape
+        (examples, rows of squares, columns of squares, size, size, maps).
+
+        This is how ``sb.pattern_finder()`` and ``sb.shrink()`` look at an image:
+        one small square at a time.
+        """
+        if len(self.shape) != 4:
+            raise WrongShapeError(
+                "windows() needs a batch of images: shape (examples, height, width, maps). "
+                f"got shape {self.shape}.",
+                try_this="x.reshape(examples, height, width, 1) for gray images",
+            )
+        _, height, width, _ = self.shape
+        if size < 1 or step < 1 or pad < 0:
+            raise WrongShapeError(
+                f"windows() needs a size and a step of at least 1, and a pad of at least 0. "
+                f"got size={size}, step={step}, pad={pad}.",
+                try_this="windows(3), windows(2, step=2)...",
+            )
+        if size > min(height, width) + 2 * pad:
+            raise WrongShapeError(
+                f"squares of {size} x {size} don't fit in images of {height} x {width}.",
+                try_this="a smaller size, or bigger images",
+            )
+        backend = get_backend()
+        out = Numbers._from_op(backend.windows(self.data, size, step, pad), (self,), "windows")
+
+        def backward() -> None:
+            # A pixel can be in several squares at once: it gets the blame of each of them.
+            self._receive_blame(backend.add_windows(out.blame, self.shape, size, step, pad))
+
+        out._backward = backward
+        return out
+
     @property
     def T(self) -> Numbers:  # noqa: N802 -- the usual name for a transpose
         """Rows become columns. Same as ``transpose()``."""
@@ -409,6 +448,8 @@ class Numbers:
     backward = find_who_to_blame
     #: Serious alias of :meth:`forget_blame`.
     zero_grad = forget_blame
+    #: Serious alias of :meth:`windows` (as in PyTorch).
+    unfold = windows
 
     @property
     def grad(self) -> Array:

@@ -17,6 +17,7 @@ from smolbrain.core import Numbers, no_blame
 from smolbrain.data import Dataset
 from smolbrain.data.peek import draw_image, side_by_side
 from smolbrain.errors import MemorizedItWarning, WrongThingError, teach
+from smolbrain.layers import MessWithIt, PatternFinder
 from smolbrain.observe import (
     Confusion,
     HowSure,
@@ -38,6 +39,7 @@ __all__ = [
     "prove_it",
     "show_progress",
     "what_it_looks_at",
+    "what_it_sees",
     "where_it_fails",
     "why",
     "worst_guesses",
@@ -120,15 +122,7 @@ def worst_guesses(bro: Brain, data: Dataset, count: int = 5, *, quiet: bool = Fa
 def what_it_looks_at(bro: Brain, example: Any, *, quiet: bool = False) -> Numbers:
     """Which parts of one example mattered for the brain's answer. Prints them, returns them."""
     output = bro._needs_answers()
-    x = example.inputs if isinstance(example, Dataset) else example
-    x = x if isinstance(x, Numbers) else Numbers(x)
-    if isinstance(example, Dataset) and len(example) == 1:
-        x = x.reshape(*x.shape[1:])  # data.pick([0]): one example
-    if not bro._is_one_example(x):
-        raise WrongThingError(
-            f"what_it_looks_at() needs one example, got the shape {x.shape}.",
-            try_this="bro.what_it_looks_at(data.example(0)) for the first one",
-        )
+    x = _one_example(bro, example, "what_it_looks_at")
     with no_blame():
         outputs = bro(x)
     picked = _picked_score(outputs, output.choices is not None and output.neurons > 1)
@@ -138,6 +132,42 @@ def what_it_looks_at(bro: Brain, example: Any, *, quiet: bool = False) -> Number
         print(f"the brain answers {_say(bro.guess(x))}. what mattered most for that answer:\n")
         print(draw_blame(x, mattered, columns))
     return mattered
+
+
+def what_it_sees(
+    bro: Brain, example: Any, *, layer: int | None = None, quiet: bool = False
+) -> Numbers:
+    """The maps a layer makes from one image: where it found each of its patterns.
+
+    ``layer`` counts from 1, like ``show_me_inside()``. Leave it out for the first
+    pattern finder. Prints the maps, and returns them: shape (height, width, maps).
+    """
+    x = _one_example(bro, example, "what_it_sees")
+    position = _seeing_layer(bro, layer)
+    out = x.reshape(1, *x.shape)
+    with no_blame():
+        for part in bro.layers[:position]:
+            out = part(out)
+    if len(out.shape) == 3:
+        out = out.reshape(*out.shape, 1)
+    if len(out.shape) != 4:
+        raise WrongThingError(
+            f"layer {position}, {bro.layers[position - 1]!r}, doesn't give images: it gives "
+            f"{' x '.join(str(size) for size in out.shape[1:])} numbers.",
+            try_this="a layer before sb.flatten(), like a pattern_finder",
+        )
+    _, height, width, count = out.shape
+    maps = out.reshape(height, width, count)
+    if not quiet:
+        backend = get_backend()
+        each = backend.to_python(backend.transpose(maps.data, (2, 0, 1)))
+        print(
+            f"layer {position}, {bro.layers[position - 1]!r}: {count} map{'s' * (count != 1)} "
+            f"of {height} x {width}. bright = its pattern is there.\n"
+        )
+        drawings = [draw_image(picture) for picture in each]
+        print(side_by_side(drawings, [[f"map {i}"] for i in range(1, count + 1)]))
+    return maps
 
 
 def show_progress(bro: Brain, *, picture: bool = False) -> Any:
@@ -223,10 +253,14 @@ def _warn_if_memorized(bro: Brain, data: Dataset, proof: Proof) -> None:
     ):
         said = f"off by {before.off_by:.3g} on what it learned from, {proof.off_by:.3g}"
     if said:
+        images = len(inputs.shape) >= 3 and not any(isinstance(p, MessWithIt) for p in bro.layers)
+        more = "more examples first" + (
+            ": for images, sb.mess_with_it() makes more" if images else ""
+        )
         teach(
             MemorizedItWarning,
             f"{said} on new examples: it memorized instead of learning.",
-            try_this="more examples first. then forget_on_purpose(0.2), or a smaller brain",
+            try_this=f"{more}. then forget_on_purpose(0.2), or a smaller brain",
             stacklevel=4,
         )
 
@@ -235,6 +269,37 @@ def _right_answers(bro: Brain, data: Dataset) -> list[Any]:
     """The right answers of ``data``, in the words of ``bro.guess()``."""
     output = bro._needs_answers()
     return output.read_answers(output.prepare(in_brain_words(data.answers, data)))
+
+
+def _one_example(bro: Brain, example: Any, method: str) -> Numbers:
+    x = example.inputs if isinstance(example, Dataset) else example
+    x = x if isinstance(x, Numbers) else Numbers(x)
+    if isinstance(example, Dataset) and len(example) == 1:
+        x = x.reshape(*x.shape[1:])  # data.pick([0]): one example
+    if not bro._is_one_example(x):
+        raise WrongThingError(
+            f"{method}() needs one example, got the shape {x.shape}.",
+            try_this=f"bro.{method}(data.example(0)) for the first one",
+        )
+    return x
+
+
+def _seeing_layer(bro: Brain, layer: int | None) -> int:
+    """The position (from 1) of the layer to look at."""
+    if layer is None:
+        for position, part in enumerate(bro.layers, start=1):
+            if isinstance(part, PatternFinder):
+                return position
+        raise WrongThingError(
+            f'brain "{bro.name}" has no pattern_finder: it doesn\'t look for patterns.',
+            try_this="bro.what_it_looks_at(example) shows which pixels mattered, for any brain",
+        )
+    if not 1 <= layer <= len(bro.layers):
+        raise WrongThingError(
+            f'brain "{bro.name}" has layers 1 to {len(bro.layers)}, not {layer}.',
+            try_this="bro.show_me_inside() lists them",
+        )
+    return layer
 
 
 def _examples(bro: Brain, x: Any) -> tuple[Numbers, bool]:

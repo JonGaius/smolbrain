@@ -96,6 +96,35 @@ class NumpyBackend:
     def take(self, x: Array, indices: Array) -> Array:
         return np.take(x, indices, axis=0)
 
+    def windows(self, x: Array, size: int, step: int, pad: int) -> Array:
+        if pad:
+            x = np.pad(x, ((0, 0), (pad, pad), (pad, pad), (0, 0)))
+        view = np.lib.stride_tricks.sliding_window_view(x, (size, size), axis=(1, 2))  # type: ignore[call-overload]
+        # The view is (examples, rows, cols, maps, size, size): put the maps last.
+        return np.ascontiguousarray(view[:, ::step, ::step].transpose(0, 1, 2, 4, 5, 3))
+
+    def add_windows(self, squares: Array, shape: Shape, size: int, step: int, pad: int) -> Array:
+        examples, height, width, maps = shape
+        out = np.zeros((examples, height + 2 * pad, width + 2 * pad, maps), dtype=squares.dtype)
+        rows, cols = squares.shape[1], squares.shape[2]
+        for i in range(size):
+            for j in range(size):
+                out[:, i : i + step * rows : step, j : j + step * cols : step] += squares[
+                    :, :, :, i, j
+                ]
+        return out[:, pad : pad + height, pad : pad + width]
+
+    def pick_pixels(self, x: Array, rows: Array, cols: Array) -> Array:
+        height, width = x.shape[1], x.shape[2]
+        r = np.rint(rows).astype(np.int64)
+        c = np.rint(cols).astype(np.int64)
+        inside = (r >= 0) & (r < height) & (c >= 0) & (c < width)
+        which = np.arange(x.shape[0]).reshape(-1, 1, 1)
+        picked = x[which, np.clip(r, 0, height - 1), np.clip(c, 0, width - 1)]
+        if picked.ndim == 4:
+            inside = inside[..., None]
+        return np.where(inside, picked, 0).astype(x.dtype)
+
     def where(self, condition: Array, yes: Array, no: Array) -> Array:
         return np.where(condition, yes, no)
 
