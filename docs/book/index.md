@@ -46,7 +46,7 @@ print(sb.__version__)
 | # | Chapter | Status |
 |---|---|---|
 | 1 | [Your brain is just numbers](./01-numbers) | ✅ Ready |
-| 2 | The building blocks: neurons and activations | Coming |
+| 2 | [The building blocks: neurons and layers](./02-neurons) | ✅ Ready |
 | 3 | Being wrong less: losses, optimizers, training | Coming |
 | 4 | Building a brain | Coming |
 

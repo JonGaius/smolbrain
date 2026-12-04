@@ -40,6 +40,9 @@ import smolbrain.fr as sb
 | `x.taille` / `x.type` | `size` / `dtype` | Nombre total de valeurs / type des nombres (`float32` par défaut) |
 | `x.somme(axe=0)` / `x.moyenne()` | `sum()` / `mean()` | Additionne / fait la moyenne, sur tout ou sur certaines dimensions |
 | `x.exp()` / `x.log()` | `exp()` / `log()` | Exponentielle / logarithme de chaque nombre |
+| `x.tanh()` | `tanh()` | Écrase chaque nombre entre -1 et 1 |
+| `x.max(axe=0)` | `max()` | Le plus grand nombre. Seul le gagnant reçoit le blâme |
+| `x > 0`, `x <= y`... | comparaisons | Des 1 (vrai) et des 0 (faux). Ne renvoient jamais de blâme |
 | `x.valeur()` / `x.en_listes()` | `item()` / `tolist()` | Un seul nombre Python / des listes Python |
 | `a @ b` | `a @ b` | Multiplication de matrices |
 | `sb.nombres(..., a_blamer=True)` | `blame_me=True` | Ce tenseur pourra recevoir sa part du blâme (gradient) |
@@ -76,6 +79,12 @@ class Doubleur(sb.Couche):
         return x * 2
 ```
 
+| Fonction | Anglais | Ce que ça fait vraiment |
+|---|---|---|
+| `couche(x)` | `layer(x)` | Fait réfléchir la couche (appelle `reflechir`) |
+| `couche.ce_qui_apprend()` | `learnable()` | Tous les nombres que la couche peut apprendre, y compris ceux des couches qu'elle contient |
+| `couche.oublier_blame()` | `forget_blame()` | Efface le blâme de tous ces nombres |
+
 ---
 
 ## 3. Les types de couches
@@ -98,7 +107,7 @@ class Doubleur(sb.Couche):
 
 ### Activations
 
-Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neurones(128, puis=sb.ecraser01)`.
+Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neurones(128, puis=sb.ecraser01)`. Sans activation : `puis=None`. Pour créer les poids tout de suite : `sb.neurones(128, entrees=784)`.
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|

@@ -50,7 +50,7 @@ print(sb.__version__)
 | # | Chapitre | État |
 |---|---|---|
 | 1 | [Ton cerveau n'est que des nombres](./01-nombres) | ✅ Prêt |
-| 2 | Les briques : neurones et activations | À venir |
+| 2 | [Les briques : neurones et couches](./02-neurones) | ✅ Prêt |
 | 3 | Se tromper moins : loss, optimiseurs, entraînement | À venir |
 | 4 | Construire un cerveau | À venir |
 

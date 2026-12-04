@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Section 1 is available today. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, `sb.same_luck` (section 5), and in section 3 `sb.neurons`, `sb.flatten`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -37,6 +37,9 @@ import smolbrain as sb
 | `x.size` / `x.dtype` | `numel()` / `dtype` | Nombre total de valeurs / type des nombres (`float32` par défaut) |
 | `x.sum(axis=0)` / `x.mean()` | `sum()` / `mean()` | Additionne / fait la moyenne, sur tout ou sur certaines dimensions |
 | `x.exp()` / `x.log()` | `exp()` / `log()` | Exponentielle / logarithme de chaque nombre |
+| `x.tanh()` | `tanh()` | Écrase chaque nombre entre -1 et 1 |
+| `x.max(axis=0)` | `max()` | Le plus grand nombre. Seul le gagnant reçoit le blâme |
+| `x > 0`, `x <= y`... | comparaisons | Des 1 (vrai) et des 0 (faux). Ne renvoient jamais de blâme |
 | `x.item()` / `x.tolist()` | `item()` / `tolist()` | Un seul nombre Python / des listes Python |
 | `a @ b` | `matmul()` | Multiplication de matrices |
 | `sb.numbers(..., blame_me=True)` | `requires_grad` | Ce tenseur pourra recevoir sa part du blâme (gradient) |
@@ -73,6 +76,12 @@ class Doubler(sb.Layer):
         return x * 2
 ```
 
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `layer(x)` | `forward()` | Fait réfléchir la couche (appelle `think`) |
+| `layer.learnable()` | `parameters()` | Tous les nombres que la couche peut apprendre, y compris ceux des couches qu'elle contient |
+| `layer.forget_blame()` | `zero_grad()` | Efface le blâme de tous ces nombres |
+
 ---
 
 ## 3. Les types de couches
@@ -82,6 +91,7 @@ class Doubler(sb.Layer):
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
 | `sb.neurons(128)` | `Dense` / `Linear` | Couche classique : 128 neurones connectés à tout |
+| `sb.neurons(128, inputs=784)` | `Dense(784, 128)` | Pareil, en créant les poids tout de suite (sinon : au premier passage) |
 | `sb.pattern_finder(32, size=3)` | `Conv2d` | Cherche des motifs (bords, formes) dans une image |
 | `sb.shrink(2)` | `MaxPool2d` | Réduit l'image en gardant l'essentiel |
 | `sb.flatten()` | `Flatten` | Transforme une image en une ligne de nombres |
@@ -95,15 +105,16 @@ class Doubler(sb.Layer):
 
 ### Activations
 
-Par défaut, `sb.neurons()` utilise `ignore_negatives`. Pour changer : `sb.neurons(128, then=sb.squash01)`.
+Par défaut, `sb.neurons()` utilise `ignore_negatives`. Pour changer : `sb.neurons(128, then=sb.squash01)`. Sans activation : `then=None`.
+Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `sb.ignore_negatives` | `ReLU` | Remplace les nombres négatifs par 0. C'est tout. |
-| `sb.smooth_ignore_negatives` | `GELU` | Pareil, mais en douceur (utilisé dans les LLM) |
-| `sb.squash01` | `Sigmoid` | Écrase tout entre 0 et 1 |
-| `sb.squash_both_ways` | `Tanh` | Écrase tout entre -1 et 1 |
-| `sb.into_percentages` | `Softmax` | Transforme des scores en pourcentages qui font 100 % |
+| `sb.ignore_negatives` | `relu` | Remplace les nombres négatifs par 0. C'est tout. |
+| `sb.smooth_ignore_negatives` | `gelu` | Pareil, mais en douceur (utilisé dans les LLM) |
+| `sb.squash01` | `sigmoid` | Écrase tout entre 0 et 1 |
+| `sb.squash_both_ways` | `tanh` | Écrase tout entre -1 et 1 |
+| `sb.into_percentages` | `softmax` | Transforme des scores en pourcentages qui font 100 % |
 
 ---
 

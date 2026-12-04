@@ -7,8 +7,8 @@ dictionary entries and book page (English and French) all exist.
 |---|---|---|---|
 | 0 | Project skeleton, errors that teach | `errors`, tooling | ✅ Done |
 | 1 | Your brain is just numbers: tensors and autograd | `core`, `backend` | ✅ Done |
-| 2 | The building blocks: neurons and activations | `layers` | ⏳ Next |
-| 3 | Being wrong less: losses, optimizers, training loop | `training` | |
+| 2 | The building blocks: neurons and activations | `layers` | ✅ Done |
+| 3 | Being wrong less: losses, optimizers, training loop | `training` | ⏳ Next |
 | 4 | Building a brain: `sb.Brain` | `brain` | |
 | 5 | What the brain learns from: datasets and loaders | `data` | |
 | 6 | Checking its work: `prove_it`, `why`, plots | `observe` | |

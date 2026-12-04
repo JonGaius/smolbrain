@@ -338,4 +338,4 @@ Il y a plein de bonnes réponses (`w = 2, b = 1`, `w = 2.5, b = 0`...). Avec un 
 - `find_who_to_blame()` calcule la part de blâme de chaque nombre : son **gradient**.
 - Apprendre = déplacer chaque poids à l'opposé de son blâme, encore et encore.
 
-**Ensuite :** au chapitre 2, on empile ces opérations pour former des **neurones** et des **couches** : les briques d'un vrai cerveau.
+**Ensuite :** au [chapitre 2](./02-neurones), on empile ces opérations pour former des **neurones** et des **couches** : les briques d'un vrai cerveau.

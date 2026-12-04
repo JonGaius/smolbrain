@@ -335,4 +335,4 @@ There are many right answers (`w = 2, b = 1`, `w = 2.5, b = 0`...). With a singl
 - `find_who_to_blame()` computes each number's share of the blame: its **gradient**.
 - Learning = stepping each weight against its blame, again and again.
 
-**Next:** in chapter 2, we stack these operations into **neurons** and **layers**: the building blocks of a real brain.
+**Next:** in [chapter 2](./02-neurons), we stack these operations into **neurons** and **layers**: the building blocks of a real brain.

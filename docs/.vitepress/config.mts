@@ -50,6 +50,7 @@ export default defineConfig({
               items: [
                 { text: 'Introduction', link: '/book/' },
                 { text: '1. Your brain is just numbers', link: '/book/01-numbers' },
+                { text: '2. Neurons and layers', link: '/book/02-neurons' },
               ],
             },
             {
@@ -94,6 +95,7 @@ export default defineConfig({
               items: [
                 { text: 'Introduction', link: '/fr/livre/' },
                 { text: "1. Ton cerveau n'est que des nombres", link: '/fr/livre/01-nombres' },
+                { text: '2. Neurones et couches', link: '/fr/livre/02-neurones' },
               ],
             },
             {
