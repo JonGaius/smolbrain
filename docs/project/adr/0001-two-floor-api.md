@@ -4,7 +4,7 @@
 
 ## Context
 
-An API that reads like a book (`brain.be_wrong_less()`) is great for 80% of cases,
+An API that reads like a book (`bro.be_wrong_less()`) is great for 80% of cases,
 and a dead end for the rest: as soon as someone needs a custom layer or loss, a
 sentence-like API becomes rigid.
 

@@ -201,7 +201,7 @@ print(w)   # numbers([1.5], blame_me=True)
 
 The closer it gets, the smaller the blame, the smaller the steps.
 
-**This is how every neural network learns.** A real brain has millions of weights instead of one, and smarter ways of stepping. But the loop is exactly this one. In chapter 3, `brain.be_wrong_less()` will run it for you.
+**This is how every neural network learns.** A real brain has millions of weights instead of one, and smarter ways of stepping. But the loop is exactly this one. In chapter 3, `bro.be_wrong_less()` will run it for you.
 
 The `0.1` is the **learning rate**: the size of each step. Too small, and learning takes forever. Too big, and `w` jumps over the answer, further and further. Exercise 2 below shows it.
 

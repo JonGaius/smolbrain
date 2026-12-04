@@ -10,15 +10,15 @@
 ```python
 import smolbrain as sb
 
-brain = sb.Brain("digit guesser")
-brain.looks_at(sb.image(28, 28))
-brain.thinks_with(sb.neurons(128), sb.neurons(64))
-brain.answers(sb.one_of(10))
+bro = sb.Brain("digit guesser")
+bro.looks_at(sb.image(28, 28))
+bro.thinks_with(sb.neurons(128), sb.neurons(64))
+bro.answers(sb.one_of(10))
 
-brain.here_is_stuff(sb.datasets.digits())
-brain.be_wrong_less(times=5)
+bro.here_is_stuff(sb.datasets.digits())
+bro.be_wrong_less(times=5)
 
-brain.prove_it(test)
+bro.prove_it(test)
 # right 98% of the time. wrong the rest. like everyone.
 ```
 

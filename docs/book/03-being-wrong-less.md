@@ -218,7 +218,7 @@ right = sum(g.index(max(g)) == z for g, z in zip(guesses, zones))
 print(f"{right} right out of {len(zones)}")   # 300 right out of 300
 ```
 
-And a point right at the edge of the top zone, `[0.05, 0.3]`, gets `[0.95, 0.02, 0.03]`: "top, probably". Chapter 6 will give you `brain.prove_it()` to do this counting for you.
+And a point right at the edge of the top zone, `[0.05, 0.3]`, gets `[0.95, 0.02, 0.03]`: "top, probably". Chapter 6 will give you `bro.prove_it()` to do this counting for you.
 
 ## When learning goes wrong
 
@@ -356,4 +356,4 @@ The answers are big (up to 104), so the default steps of 0.01 are far too small:
 - **Bites** split the data, with one step per bite, shuffled every round.
 - When it goes wrong: `carefully=True`, `calm_down=1.0`, `stop_when_bored=10`, `slow_down_over_time=True`.
 
-**Next:** in [chapter 4](./04-building-a-brain), `sb.Brain` builds the brain for you, chooses the right judge, and reads like a book: `brain.looks_at(...)`, `brain.thinks_with(...)`, `brain.answers(...)`.
+**Next:** in [chapter 4](./04-building-a-brain), `sb.Brain` builds the brain for you, chooses the right judge, and reads like a book: `bro.looks_at(...)`, `bro.thinks_with(...)`, `bro.answers(...)`.

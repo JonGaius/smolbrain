@@ -53,25 +53,25 @@ import smolbrain as sb
 
 ## 2. Construire un cerveau
 
-> ✅ **Disponible depuis le chapitre 4** : `sb.Brain` (`Model`), `looks_at` avec `sb.columns` et `sb.image`, `thinks_with`, `answers` avec `sb.one_of`, `sb.yes_or_no`, `sb.some_of` et `sb.a_number` (les choix peuvent avoir des noms : `sb.one_of("cat", "dog")`), `forget_on_purpose`, `show_me_inside`, et `brain.guess(x)` en avance (section 8). `sb.text()` et `sb.next_word()` arrivent au chapitre 11.
+> ✅ **Disponible depuis le chapitre 4** : `sb.Brain` (`Model`), `looks_at` avec `sb.columns` et `sb.image`, `thinks_with`, `answers` avec `sb.one_of`, `sb.yes_or_no`, `sb.some_of` et `sb.a_number` (les choix peuvent avoir des noms : `sb.one_of("cat", "dog")`), `forget_on_purpose`, `show_me_inside`, et `bro.guess(x)` en avance (section 8). `sb.text()` et `sb.next_word()` arrivent au chapitre 11.
 >
-> **Raccourcis** : `brain.looks_at(8)` = `sb.columns(8)`, `brain.looks_at((28, 28))` = `sb.image(28, 28)`, `brain.thinks_with(16, 16)` = deux `sb.neurons(16)`, `brain.answers("cat", "dog")` = `sb.one_of("cat", "dog")`.
+> **Raccourcis** : `bro.looks_at(8)` = `sb.columns(8)`, `bro.looks_at((28, 28))` = `sb.image(28, 28)`, `bro.thinks_with(16, 16)` = deux `sb.neurons(16)`, `bro.answers("cat", "dog")` = `sb.one_of("cat", "dog")`.
 > **Deviné** : sans `looks_at` ni `answers`, le cerveau les devine à la première `be_wrong_less`, à partir des données, et affiche ce qu'il a deviné. Des entiers 0, 1, 2… sont ambigus (choix ou quantités ?) : il refuse de deviner (`NoAnswerError`).
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
 | `sb.Brain("name")` | `Model` | Crée un modèle vide |
-| `brain.looks_at(sb.image(28, 28))` | `input()` | Définit la forme des entrées |
-| `brain.looks_at(sb.columns(8))` | `input()` | Entrée = 8 colonnes de chiffres (tableau, CSV) |
-| `brain.looks_at(sb.text())` | `input()` | Entrée = du texte |
-| `brain.thinks_with(layer1, layer2, ...)` | `layers()` | Ajoute des couches (voir section 3) |
-| `brain.answers(sb.one_of(10))` | `output()` | Sortie = un choix parmi 10 (classification) |
-| `brain.answers(sb.yes_or_no())` | `output()` | Sortie = oui/non (classification binaire) |
-| `brain.answers(sb.a_number())` | `output()` | Sortie = un nombre (régression) |
-| `brain.answers(sb.some_of(5))` | `output()` | Sortie = plusieurs choix possibles en même temps (multi-label) |
-| `brain.answers(sb.next_word())` | `output()` | Sortie = le mot suivant (modèle de langage) |
-| `brain.forget_on_purpose(0.2)` | `dropout()` | Oublie 20 % des neurones au hasard pour ne pas apprendre par cœur |
-| `brain.show_me_inside()` | `summary()` | Affiche les couches, le nombre de poids et la taille du modèle |
+| `bro.looks_at(sb.image(28, 28))` | `input()` | Définit la forme des entrées |
+| `bro.looks_at(sb.columns(8))` | `input()` | Entrée = 8 colonnes de chiffres (tableau, CSV) |
+| `bro.looks_at(sb.text())` | `input()` | Entrée = du texte |
+| `bro.thinks_with(layer1, layer2, ...)` | `layers()` | Ajoute des couches (voir section 3) |
+| `bro.answers(sb.one_of(10))` | `output()` | Sortie = un choix parmi 10 (classification) |
+| `bro.answers(sb.yes_or_no())` | `output()` | Sortie = oui/non (classification binaire) |
+| `bro.answers(sb.a_number())` | `output()` | Sortie = un nombre (régression) |
+| `bro.answers(sb.some_of(5))` | `output()` | Sortie = plusieurs choix possibles en même temps (multi-label) |
+| `bro.answers(sb.next_word())` | `output()` | Sortie = le mot suivant (modèle de langage) |
+| `bro.forget_on_purpose(0.2)` | `dropout()` | Oublie 20 % des neurones au hasard pour ne pas apprendre par cœur |
+| `bro.show_me_inside()` | `summary()` | Affiche les couches, le nombre de poids et la taille du modèle |
 
 **Faire sa propre couche :**
 
@@ -148,7 +148,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `brain.here_is_stuff(data)` | `fit_data()` | Donne les données d'entraînement |
+| `bro.here_is_stuff(data)` | `fit_data()` | Donne les données d'entraînement |
 | `sb.split(data, keep_for_later=0.2)` | `train_test_split()` | Met 20 % des données de côté pour tester plus tard |
 | `sb.shuffle(data)` | `shuffle()` | Mélange, pour que le cerveau ne retienne pas l'ordre |
 | `sb.make_it_fair(data)` | `normalize()` | Met toutes les valeurs à la même échelle |
@@ -159,26 +159,26 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 
 ## 5. Apprendre
 
-> ✅ **Depuis le chapitre 4**, les méthodes du cerveau : `brain.be_wrong_less(inputs, answers, times=, step=, carefully=, bite_size=, quiet=)`, `brain.how_wrong(inputs, answers)`, `learns_like`, `judged_by` (refuse les juges qui ne collent pas avec `answers()`), `slow_down_over_time`, `calm_down`, `stop_when_bored`, et `brain.history`. Les données passent dans l'appel jusqu'au chapitre 5 (`here_is_stuff`).
+> ✅ **Depuis le chapitre 4**, les méthodes du cerveau : `bro.be_wrong_less(inputs, answers, times=, step=, carefully=, bite_size=, quiet=)`, `bro.how_wrong(inputs, answers)`, `learns_like`, `judged_by` (refuse les juges qui ne collent pas avec `answers()`), `slow_down_over_time`, `calm_down`, `stop_when_bored`, et `bro.history`. Les données passent dans l'appel jusqu'au chapitre 5 (`here_is_stuff`).
 >
-> ✅ **Disponible depuis le chapitre 3**, en fonction : `sb.be_wrong_less(brain, inputs, answers, times=, judged_by=, learns_like=, step=, carefully=, bite_size=, calm_down=, slow_down_over_time=, stop_when_bored=, quiet=)` (alias `train`), qui renvoie un `History`, et `sb.how_wrong(brain, inputs, answers)` (alias `compute_loss`).
+> ✅ **Disponible depuis le chapitre 3**, en fonction : `sb.be_wrong_less(bro, inputs, answers, times=, judged_by=, learns_like=, step=, carefully=, bite_size=, calm_down=, slow_down_over_time=, stop_when_bored=, quiet=)` (alias `train`), qui renvoie un `History`, et `sb.how_wrong(brain, inputs, answers)` (alias `compute_loss`).
 > Juges : `sb.squared_error` (`mse`), `sb.surprise` (`cross_entropy`), `sb.yes_no_surprise` (`binary_cross_entropy`).
 > Pas : `sb.SmartSteps` (`Adam`, par défaut), `sb.PlainSteps` (`SGD`), et `"adamw"`. Rails : `sb.calm_down(numbers, limit)` (`clip_gradients`).
 > `save_progress_every` et `continue_from` arrivent au chapitre 7.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `brain.be_wrong_less(times=5)` | `train()` | Entraîne pendant 5 epochs. Parce que c'est exactement ce qu'est l'entraînement |
-| `brain.be_wrong_less(times=5, carefully=True)` | `train(lr=small)` | Learning rate plus petit : plus lent mais plus sûr |
-| `brain.be_wrong_less(times=5, step=0.001)` | `train(lr=0.001)` | Learning rate exact, pour ceux qui savent |
-| `brain.how_wrong()` | `loss()` | Mesure à quel point le cerveau se trompe |
-| `brain.learns_like("adam")` | `optimizer=` | Choisit la méthode d'apprentissage (`"adam"` par défaut, `"sgd"`, `"adamw"`…) |
-| `brain.judged_by("cross_entropy")` | `loss=` | Choisit comment on mesure l'erreur (choisie automatiquement selon `answers()`) |
-| `brain.slow_down_over_time()` | `lr_scheduler` | Réduit le learning rate au fil de l'entraînement |
-| `brain.calm_down()` | `clip_gradients()` | Empêche le cerveau de sur-réagir à une erreur |
-| `brain.stop_when_bored(patience=3)` | `early_stopping()` | Arrête si ça ne progresse plus pendant 3 rounds |
-| `brain.save_progress_every(1)` | `checkpoint()` | Sauvegarde après chaque round, au cas où |
-| `brain.continue_from("checkpoint.smol")` | `resume()` | Reprend un entraînement interrompu |
+| `bro.be_wrong_less(times=5)` | `train()` | Entraîne pendant 5 epochs. Parce que c'est exactement ce qu'est l'entraînement |
+| `bro.be_wrong_less(times=5, carefully=True)` | `train(lr=small)` | Learning rate plus petit : plus lent mais plus sûr |
+| `bro.be_wrong_less(times=5, step=0.001)` | `train(lr=0.001)` | Learning rate exact, pour ceux qui savent |
+| `bro.how_wrong()` | `loss()` | Mesure à quel point le cerveau se trompe |
+| `bro.learns_like("adam")` | `optimizer=` | Choisit la méthode d'apprentissage (`"adam"` par défaut, `"sgd"`, `"adamw"`…) |
+| `bro.judged_by("cross_entropy")` | `loss=` | Choisit comment on mesure l'erreur (choisie automatiquement selon `answers()`) |
+| `bro.slow_down_over_time()` | `lr_scheduler` | Réduit le learning rate au fil de l'entraînement |
+| `bro.calm_down()` | `clip_gradients()` | Empêche le cerveau de sur-réagir à une erreur |
+| `bro.stop_when_bored(patience=3)` | `early_stopping()` | Arrête si ça ne progresse plus pendant 3 rounds |
+| `bro.save_progress_every(1)` | `checkpoint()` | Sauvegarde après chaque round, au cas où |
+| `bro.continue_from("checkpoint.smol")` | `resume()` | Reprend un entraînement interrompu |
 | `sb.same_luck(42)` | `seed()` | Même hasard à chaque fois : des résultats reproductibles |
 
 ---
@@ -189,15 +189,15 @@ Le cœur de smolbrain.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `brain.budget()` | `estimate_memory()` | Estime la mémoire nécessaire **avant** de lancer quoi que ce soit |
+| `bro.budget()` | `estimate_memory()` | Estime la mémoire nécessaire **avant** de lancer quoi que ce soit |
 | `sb.what_can_i_afford()` | `system_info()` | Montre la RAM, la VRAM et les cœurs disponibles |
-| `brain.bite_size(32)` | `batch_size=` | Nombre d'exemples traités en même temps (moins = moins de mémoire) |
-| `brain.pretend_bigger_bites(4)` | `gradient_accumulation` | Simule un batch 4× plus gros sans la mémoire qui va avec |
-| `brain.use_smaller_numbers()` | `mixed_precision` | Calcule en 16 bits au lieu de 32 : deux fois moins de mémoire |
-| `brain.trade_speed_for_memory()` | `gradient_checkpointing` | Recalcule au lieu de stocker : plus lent, mais beaucoup moins de mémoire |
-| `brain.fit_in("4GB")` | `quantize()` | Compresse le modèle pour qu'il tienne dans cette mémoire (choisit int8/int4 tout seul) |
-| `brain.load_only_when_needed()` | `mmap` / `lazy_load` | Lit les poids sur le disque au lieu de tout mettre en RAM |
-| `brain.trim_useless(0.3)` | `prune()` | Supprime les 30 % de connexions les moins utiles |
+| `bro.bite_size(32)` | `batch_size=` | Nombre d'exemples traités en même temps (moins = moins de mémoire) |
+| `bro.pretend_bigger_bites(4)` | `gradient_accumulation` | Simule un batch 4× plus gros sans la mémoire qui va avec |
+| `bro.use_smaller_numbers()` | `mixed_precision` | Calcule en 16 bits au lieu de 32 : deux fois moins de mémoire |
+| `bro.trade_speed_for_memory()` | `gradient_checkpointing` | Recalcule au lieu de stocker : plus lent, mais beaucoup moins de mémoire |
+| `bro.fit_in("4GB")` | `quantize()` | Compresse le modèle pour qu'il tienne dans cette mémoire (choisit int8/int4 tout seul) |
+| `bro.load_only_when_needed()` | `mmap` / `lazy_load` | Lit les poids sur le disque au lieu de tout mettre en RAM |
+| `bro.trim_useless(0.3)` | `prune()` | Supprime les 30 % de connexions les moins utiles |
 | `big.teach(small)` | `distill()` | Un gros cerveau entraîne un petit à l'imiter |
 
 ---
@@ -206,10 +206,10 @@ Le cœur de smolbrain.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `brain.run_on("auto")` | `to(device)` | Choisit le meilleur matériel disponible (par défaut) |
-| `brain.run_on("cpu" / "gpu" / "apple")` | `to("cuda")` / `to("mps")` | Force un matériel précis |
+| `bro.run_on("auto")` | `to(device)` | Choisit le meilleur matériel disponible (par défaut) |
+| `bro.run_on("cpu" / "gpu" / "apple")` | `to("cuda")` / `to("mps")` | Force un matériel précis |
 | `sb.what_do_i_have()` | `device_info()` | Liste le matériel détecté |
-| `brain.use_cores(4)` | `num_threads` | Nombre de cœurs CPU à utiliser |
+| `bro.use_cores(4)` | `num_threads` | Nombre de cœurs CPU à utiliser |
 
 ---
 
@@ -217,15 +217,15 @@ Le cœur de smolbrain.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `brain.prove_it(test_data)` | `evaluate()` | Teste sur des données jamais vues |
-| `brain.guess(x)` | `predict()` | Fait une prédiction. Un modèle devine, toujours |
-| `brain.how_sure(x)` | `predict_proba()` | Donne le niveau de confiance de la prédiction |
-| `brain.show_progress()` | `plot_history()` | Dessine la courbe de l'erreur au fil des rounds |
-| `brain.history` | `history` | Les chiffres bruts de chaque round |
-| `brain.where_it_fails(test_data)` | `confusion_matrix()` | Montre ce qu'il confond (ex : les 4 pris pour des 9) |
-| `brain.worst_guesses(test_data, 10)` | `top_errors()` | Les 10 exemples où il s'est le plus trompé |
-| `brain.what_it_looks_at(image)` | `saliency_map()` | Montre quelles parties de l'image ont compté |
-| `brain.why()` | `explain()` | Explique ses choix (architecture, réglages auto, quantization, résultats) |
+| `bro.prove_it(test_data)` | `evaluate()` | Teste sur des données jamais vues |
+| `bro.guess(x)` | `predict()` | Fait une prédiction. Un modèle devine, toujours |
+| `bro.how_sure(x)` | `predict_proba()` | Donne le niveau de confiance de la prédiction |
+| `bro.show_progress()` | `plot_history()` | Dessine la courbe de l'erreur au fil des rounds |
+| `bro.history` | `history` | Les chiffres bruts de chaque round |
+| `bro.where_it_fails(test_data)` | `confusion_matrix()` | Montre ce qu'il confond (ex : les 4 pris pour des 9) |
+| `bro.worst_guesses(test_data, 10)` | `top_errors()` | Les 10 exemples où il s'est le plus trompé |
+| `bro.what_it_looks_at(image)` | `saliency_map()` | Montre quelles parties de l'image ont compté |
+| `bro.why()` | `explain()` | Explique ses choix (architecture, réglages auto, quantization, résultats) |
 
 ---
 
@@ -234,9 +234,9 @@ Le cœur de smolbrain.
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
 | `sb.summon("image-brain-small")` | `from_pretrained()` | Charge un modèle **déjà entraîné** par quelqu'un d'autre |
-| `brain.dont_touch(brain.layers[:-1])` | `freeze()` | Ces couches n'apprennent plus |
-| `brain.touch_again()` | `unfreeze()` | Elles réapprennent |
-| `brain.new_answers(sb.one_of(3))` | `replace_head()` | Remplace la sortie pour une nouvelle tâche |
+| `bro.dont_touch(bro.layers[:-1])` | `freeze()` | Ces couches n'apprennent plus |
+| `bro.touch_again()` | `unfreeze()` | Elles réapprennent |
+| `bro.new_answers(sb.one_of(3))` | `replace_head()` | Remplace la sortie pour une nouvelle tâche |
 
 ---
 
@@ -282,11 +282,11 @@ Le cœur de smolbrain.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `brain.keep("digits.smol")` | `save()` | Sauvegarde **ton** modèle |
+| `bro.keep("digits.smol")` | `save()` | Sauvegarde **ton** modèle |
 | `sb.open("digits.smol")` | `load()` | Recharge **ton** modèle |
 | `sb.summon("name")` | `from_pretrained()` | Charge un modèle pré-entraîné (voir sections 9 et 10) |
-| `brain.weigh()` | `size()` | Taille du modèle en mémoire et sur le disque |
-| `brain.pack_for("onnx")` | `export()` | Exporte pour l'utiliser ailleurs (`"onnx"`, `"gguf"`) |
+| `bro.weigh()` | `size()` | Taille du modèle en mémoire et sur le disque |
+| `bro.pack_for("onnx")` | `export()` | Exporte pour l'utiliser ailleurs (`"onnx"`, `"gguf"`) |
 
 ---
 
@@ -299,11 +299,11 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 | Nom | Quand | Exemple de message |
 |---|---|---|
 | `WrongShapeError` | Entrée de mauvaise forme | `I expected (784,), you gave me (28, 28). try sb.flatten().` |
-| `TooBigError` | Pas assez de mémoire | `this needs 12GB. you have 4GB. try brain.fit_in("4GB") or brain.bite_size(8).` |
-| `GaveUpError` | La loss devient NaN | `the numbers exploded. try brain.calm_down() or carefully=True.` |
+| `TooBigError` | Pas assez de mémoire | `this needs 12GB. you have 4GB. try bro.fit_in("4GB") or bro.bite_size(8).` |
+| `GaveUpError` | La loss devient NaN | `the numbers exploded. try bro.calm_down() or carefully=True.` |
 | `NoDataError` | Entraînement sans données | `be wrong less... at what? use here_is_stuff() first.` |
 | `BadDataError` | Données vides, NaN ou corrompues | `row 1337 has no value in "price". fix it or use sb.make_it_fair(data, fill_missing=True).` |
-| `NoAnswerError` | `answers()` jamais défini | `I know how to look and think, but not what to answer. use brain.answers().` |
+| `NoAnswerError` | `answers()` jamais défini | `I know how to look and think, but not what to answer. use bro.answers().` |
 | `WrongJudgeError` | La loss ne colle pas avec la sortie | `you want one_of(10) but judged_by("mse"). use "cross_entropy" or let me choose.` |
 | `NoGpuError` | `run_on("gpu")` sans GPU | `no GPU found. use run_on("auto") and I'll use what you have.` |
 | `NotFoundError` | Fichier ou modèle introuvable | `no file "digts.smol". did you mean "digits.smol"?` |
@@ -329,30 +329,30 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 ```python
 import smolbrain as sb
 
-brain = sb.Brain("digit guesser")
-brain.looks_at(sb.image(28, 28))
-brain.thinks_with(
+bro = sb.Brain("digit guesser")
+bro.looks_at(sb.image(28, 28))
+bro.thinks_with(
     sb.pattern_finder(32, size=3),
     sb.shrink(2),
     sb.flatten(),
     sb.neurons(128),
 )
-brain.forget_on_purpose(0.2)
-brain.answers(sb.one_of(10))
+bro.forget_on_purpose(0.2)
+bro.answers(sb.one_of(10))
 
 train, test = sb.split(sb.datasets.digits(), keep_for_later=0.2)
 
-brain.here_is_stuff(train)
-brain.be_wrong_less(times=5)
-brain.show_progress()
+bro.here_is_stuff(train)
+bro.be_wrong_less(times=5)
+bro.show_progress()
 
-brain.prove_it(test)
+bro.prove_it(test)
 # right 98% of the time. wrong the rest. like everyone.
 
-brain.where_it_fails(test)
+bro.where_it_fails(test)
 # mostly confuses 4 and 9. fair.
 
-brain.keep("digits.smol")
+bro.keep("digits.smol")
 ```
 
 ### Prédire un prix (tableau CSV)
@@ -361,28 +361,28 @@ brain.keep("digits.smol")
 houses = sb.from_csv("houses.csv", answer="price")
 houses = sb.make_it_fair(houses)
 
-brain = sb.Brain("house pricer")
-brain.looks_at(sb.columns(8))
-brain.thinks_with(sb.neurons(64), sb.neurons(32))
-brain.answers(sb.a_number())
+bro = sb.Brain("house pricer")
+bro.looks_at(sb.columns(8))
+bro.thinks_with(sb.neurons(64), sb.neurons(32))
+bro.answers(sb.a_number())
 
-brain.here_is_stuff(houses)
-brain.stop_when_bored(patience=5)
-brain.be_wrong_less(times=50, carefully=True)
+bro.here_is_stuff(houses)
+bro.stop_when_bored(patience=5)
+bro.be_wrong_less(times=50, carefully=True)
 
-brain.guess(my_house)
+bro.guess(my_house)
 # 312,000 (give or take 18,000)
 ```
 
 ### Réutiliser un cerveau existant
 
 ```python
-brain = sb.summon("image-brain-small")
-brain.dont_touch(brain.layers[:-1])
-brain.new_answers(sb.one_of(2))
+bro = sb.summon("image-brain-small")
+bro.dont_touch(bro.layers[:-1])
+bro.new_answers(sb.one_of(2))
 
-brain.here_is_stuff(sb.from_folder("cats_and_dogs/"))
-brain.be_wrong_less(times=3)
+bro.here_is_stuff(sb.from_folder("cats_and_dogs/"))
+bro.be_wrong_less(times=3)
 ```
 
 ### Un mini LLM de zéro

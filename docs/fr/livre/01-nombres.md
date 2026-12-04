@@ -201,7 +201,7 @@ print(w)   # numbers([1.5], blame_me=True)
 
 Plus on s'approche, plus le blâme est petit, plus les pas sont petits.
 
-**C'est comme ça que tous les réseaux de neurones apprennent.** Un vrai cerveau a des millions de poids au lieu d'un seul, et des façons plus malignes de faire ses pas. Mais la boucle est exactement celle-ci. Au chapitre 3, `brain.be_wrong_less()` (« se tromper moins ») la lancera pour toi.
+**C'est comme ça que tous les réseaux de neurones apprennent.** Un vrai cerveau a des millions de poids au lieu d'un seul, et des façons plus malignes de faire ses pas. Mais la boucle est exactement celle-ci. Au chapitre 3, `bro.be_wrong_less()` (« se tromper moins ») la lancera pour toi.
 
 Le `0.1` est le **learning rate** (le « taux d'apprentissage ») : la taille de chaque pas. Trop petit, et l'apprentissage prend une éternité. Trop grand, et `w` saute par-dessus la réponse, de plus en plus loin. L'exercice 2 plus bas le montre.
 

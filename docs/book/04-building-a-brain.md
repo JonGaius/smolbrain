@@ -22,9 +22,9 @@ import smolbrain as sb
 sb.same_luck(0)    # the same random start as here
 x = [[0, 0], [0, 1], [1, 0], [1, 1]]
 
-brain = sb.Brain("xor")
-brain.thinks_with(8)
-brain.be_wrong_less(x, [0, 1, 1, 0], times=300)
+bro = sb.Brain("xor")
+bro.thinks_with(8)
+bro.be_wrong_less(x, [0, 1, 1, 0], times=300)
 ```
 
 ```
@@ -37,11 +37,13 @@ round 300/300  wrong by 0.0189
 
 Read it out loud: the brain called "xor" thinks with 8 neurons, and learns to be wrong less. That's all.
 
+In this book, the variable that holds a brain is called `bro`: it's short, and it's your buddy. Call yours whatever you like.
+
 And ask it:
 
 ```python
-brain.guess(x)        # [False, True, True, False]
-brain.guess([1, 0])   # True
+bro.guess(x)        # [False, True, True, False]
+bro.guess([1, 0])   # True
 ```
 
 `guess` answers in the brain's own words. A yes/no brain says `True` or `False`, not `0.9437`. Give it one example, and you get one answer; give it a list of examples, and you get a list of answers.
@@ -57,16 +59,16 @@ You can also say it yourself. This brain is exactly the same as the first one (s
 
 ```python
 sb.same_luck(0)
-brain = sb.Brain("xor")
-brain.looks_at(sb.columns(2))
-brain.thinks_with(sb.neurons(8))
-brain.answers(sb.yes_or_no())
+bro = sb.Brain("xor")
+bro.looks_at(sb.columns(2))
+bro.thinks_with(sb.neurons(8))
+bro.answers(sb.yes_or_no())
 ```
 
 That's the long version. The short one, `thinks_with(8)`, is a shortcut for `thinks_with(sb.neurons(8))`. Saying things yourself is useful when the brain can't guess, or when you want to check the brain before it sees any data. Let's look inside:
 
 ```python
-brain.show_me_inside()
+bro.show_me_inside()
 ```
 
 ```
@@ -84,7 +86,7 @@ You asked for one layer, and there are two. `answers(sb.yes_or_no())` added the 
 
 The "numbers" column counts what each layer learns: the first one has 2 × 8 weights and 8 biases, so 24. In total, 33 numbers of 4 bytes each.
 
-Then train it with `brain.be_wrong_less(x, [0, 1, 1, 0], times=300)`, as before: it's the same `be_wrong_less` as in chapter 3, as a method of the brain. (The answers can be a simple list like `[0, 1, 1, 0]`: the brain turns them into one answer per row by itself.)
+Then train it with `bro.be_wrong_less(x, [0, 1, 1, 0], times=300)`, as before: it's the same `be_wrong_less` as in chapter 3, as a method of the brain. (The answers can be a simple list like `[0, 1, 1, 0]`: the brain turns them into one answer per row by itself.)
 
 ## What does it look at?
 
@@ -101,12 +103,12 @@ Text will come in chapter 11, with brains that talk.
 With this, the brain checks every example it gets:
 
 ```python
-brain.guess([1, 2, 3])
+bro.guess([1, 2, 3])
 ```
 
 ```
 WrongShapeError: brain "xor" looks at 2 columns, but got one example of shape (3,), instead of (2,).
-  try: check the example, or change brain.looks_at()
+  try: check the example, or change bro.looks_at()
 ```
 
 Without `looks_at`, the brain guesses it the first time it learns, from the shape of the examples.
@@ -116,8 +118,8 @@ Without `looks_at`, the brain guesses it the first time it learns, from the shap
 `thinks_with` takes layers, in order: the ones from chapter 2. A number is a shortcut for that many neurons:
 
 ```python
-brain.thinks_with(16, 16)          # the same as:
-brain.thinks_with(sb.neurons(16), sb.neurons(16))
+bro.thinks_with(16, 16)          # the same as:
+bro.thinks_with(sb.neurons(16), sb.neurons(16))
 ```
 
 The long form is there when you want something else than the defaults, like `sb.neurons(16, then=sb.squash01)`.
@@ -147,7 +149,7 @@ This is the question that decides the most. Each kind of answer chooses three th
 
 `some_of` is for questions with several right answers at once: a photo can show a cat *and* a dog. Each choice becomes its own yes/no question.
 
-Names have a shortcut: `brain.answers("cat", "dog")` is `brain.answers(sb.one_of("cat", "dog"))`.
+Names have a shortcut: `bro.answers("cat", "dog")` is `bro.answers(sb.one_of("cat", "dog"))`.
 
 ### When the brain guesses
 
@@ -164,7 +166,7 @@ One case is a real puzzle: `[0, 1, 2, 3]`. Are those choices (digit 0, digit 1..
 
 ```
 NoAnswerError: the answers are the whole numbers 0 to 3: choices, or amounts? the brain won't guess.
-  try: brain.answers(sb.one_of(4)) for choices, or brain.answers(sb.a_number()) for amounts
+  try: bro.answers(sb.one_of(4)) for choices, or bro.answers(sb.a_number()) for amounts
 ```
 
 ### Example: three zones, with names
@@ -182,11 +184,11 @@ for _ in range(300):
     zones.append("top" if y > 0.3 else "left" if x < 0 else "right")
 
 sb.same_luck(0)
-brain = sb.Brain("zones")
-brain.thinks_with(16)
-brain.answers("top", "left", "right")
+bro = sb.Brain("zones")
+bro.thinks_with(16)
+bro.answers("top", "left", "right")
 
-brain.be_wrong_less(points, zones, times=100, bite_size=32)
+bro.be_wrong_less(points, zones, times=100, bite_size=32)
 ```
 
 ```
@@ -198,8 +200,8 @@ round 100/100  wrong by 0.0283
 Exactly the same numbers as in chapter 3: it's the same brain. But this time, no `then=None` to remember, no judge to choose, and the answers are words. (Without `answers(...)`, the brain would have guessed the names too, in alphabetical order: left, right, top.)
 
 ```python
-brain.guess([0.5, -0.5])                 # 'right'
-brain.guess([[0, 0.9], [-0.7, -0.2]])    # ['top', 'left']
+bro.guess([0.5, -0.5])                 # 'right'
+bro.guess([[0, 0.9], [-0.7, -0.2]])    # ['top', 'left']
 ```
 
 And if an answer isn't one of the choices, the brain says so:
@@ -260,24 +262,24 @@ The examples go 2.5, 2.6... so 2.55 seconds is new to the brain. The right answe
 The options of `be_wrong_less` from chapter 3 are still there. Those you change once per training stay in the call:
 
 ```python
-brain.be_wrong_less(x, answers, times=50, step=0.001, carefully=True, bite_size=32, quiet=True)
+bro.be_wrong_less(x, answers, times=50, step=0.001, carefully=True, bite_size=32, quiet=True)
 ```
 
 The others describe how the brain learns, so they're said once, like the rest of the brain:
 
 ```python
-brain.learns_like("plain_steps")      # instead of "smart_steps"
-brain.calm_down(1.0)                  # limit the blame (chapter 3)
-brain.slow_down_over_time()           # shrink the steps until the end
-brain.stop_when_bored(patience=5)     # stop after 5 rounds without progress
+bro.learns_like("plain_steps")      # instead of "smart_steps"
+bro.calm_down(1.0)                  # limit the blame (chapter 3)
+bro.slow_down_over_time()           # shrink the steps until the end
+bro.stop_when_bored(patience=5)     # stop after 5 rounds without progress
 ```
 
-And the judge? `answers()` chooses it. You can choose another one with `brain.judged_by(...)`, but smolbrain refuses judges that make no sense for the answer:
+And the judge? `answers()` chooses it. You can choose another one with `bro.judged_by(...)`, but smolbrain refuses judges that make no sense for the answer:
 
 ```python
-brain = sb.Brain("zones")
-brain.answers(sb.one_of("top", "left", "right"))
-brain.judged_by("squared_error")
+bro = sb.Brain("zones")
+bro.answers(sb.one_of("top", "left", "right"))
+bro.judged_by("squared_error")
 ```
 
 ```
@@ -285,7 +287,7 @@ WrongJudgeError: squared_error can't judge a brain that answers one of: top, lef
   try: judged_by("surprise"), or leave judged_by() out: the brain picks the right judge itself
 ```
 
-Every training is added to `brain.history`, so you can see the whole story, even across several calls to `be_wrong_less`.
+Every training is added to `bro.history`, so you can see the whole story, even across several calls to `be_wrong_less`.
 
 ## Forgetting on purpose
 
@@ -294,11 +296,11 @@ A brain with a lot of numbers can do something annoying: instead of learning the
 A strange trick fixes a lot of this: during learning, hide some neurons at random, different ones at every step.
 
 ```python
-brain = sb.Brain("forgetful")
-brain.looks_at(2)
-brain.thinks_with(16)
-brain.forget_on_purpose(0.2)          # hide 20% of the neurons above, at random
-brain.answers(sb.yes_or_no())
+bro = sb.Brain("forgetful")
+bro.looks_at(2)
+bro.thinks_with(16)
+bro.forget_on_purpose(0.2)          # hide 20% of the neurons above, at random
+bro.answers(sb.yes_or_no())
 ```
 
 Why does it work? If any neuron might be missing, no neuron can count on another one to remember a detail. The brain has to learn things that many neurons agree on: real patterns, not one example's quirks. (Its serious name is *dropout*.)
@@ -321,18 +323,18 @@ To see whether a brain memorized instead of learning, you need examples it has n
 smolbrain checks what you give it, and says what to try:
 
 ```python
-brain = sb.Brain("xor")
-brain.thinks_with(8)
-brain.guess([0, 1])
+bro = sb.Brain("xor")
+bro.thinks_with(8)
+bro.guess([0, 1])
 ```
 
 ```
 NoAnswerError: brain "xor" knows how to look and think, but not what to answer.
-  try: brain.answers(sb.one_of(10)), sb.yes_or_no() or sb.a_number()
+  try: bro.answers(sb.one_of(10)), sb.yes_or_no() or sb.a_number()
 ```
 
 ```python
-brain.thinks_with(sb.squash01)
+bro.thinks_with(sb.squash01)
 ```
 
 ```
@@ -340,24 +342,24 @@ WrongThingError: thinks_with() needs layers, got <function squash01 at 0x...>.
   try: activations go inside neurons: sb.neurons(16, then=sb.squash01)
 ```
 
-`WrongThingError` means "this is the wrong kind of thing": a function instead of a layer, a number instead of `sb.columns(...)`. Forget the brackets, `brain.thinks_with(sb.Flatten)`, and it tells you to write `sb.flatten(...)`.
+`WrongThingError` means "this is the wrong kind of thing": a function instead of a layer, a number instead of `sb.columns(...)`. Forget the brackets, `bro.thinks_with(sb.Flatten)`, and it tells you to write `sb.flatten(...)`.
 
 ::: tip Coming from Keras or PyTorch?
-`sb.Brain` is also `sb.Model`, `forget_on_purpose` is dropout (`sb.Dropout`), `show_me_inside` is `summary()`, and `guess` is `predict`. `brain.be_wrong_less` is `fit`, with the loss chosen from the output.
+`sb.Brain` is also `sb.Model`, `forget_on_purpose` is dropout (`sb.Dropout`), `show_me_inside` is `summary()`, and `guess` is `predict`. `bro.be_wrong_less` is `fit`, with the loss chosen from the output.
 :::
 
 ## Under the hood
 
 The code is in [`src/smolbrain/brain/`](https://github.com/JonGaius/smolbrain/tree/main/src/smolbrain/brain):
 
-- [`brain.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/brain/brain.py): `Brain`. It's a `sb.Layer`, like the ones you wrote in chapter 3. Its `think` is a simple loop:
+- [`bro.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/brain/bro.py): `Brain`. It's a `sb.Layer`, like the ones you wrote in chapter 3. Its `think` is a simple loop:
 
   ```python
   for layer in [*self.layers, self.answer_layer]:
       x = layer(x)
   ```
 
-  And `brain.be_wrong_less(...)` calls the chapter 3 `sb.be_wrong_less(brain, ...)`, with the judge from `answers()`. Nothing new to learn: the brain only puts together what you already know.
+  And `bro.be_wrong_less(...)` calls the chapter 3 `sb.be_wrong_less(bro, ...)`, with the judge from `answers()`. Nothing new to learn: the brain only puts together what you already know.
 
 - [`outputs.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/brain/outputs.py): one small class per kind of answer. Each one knows its last layer, its judge, how to prepare the right answers (names into choice numbers, a list into a column) and how to read the outputs back (`read`). At the bottom, `answers_from_data` holds the guessing rules: a few readable lines.
 - [`inputs.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/brain/inputs.py): `columns` and `image`. They're just a shape and its description in words.
@@ -386,15 +388,15 @@ converter.guess([100])   # 212.0
 
 ::: details Answer
 ```python
-brain.answers("same", "different")
-brain.be_wrong_less(x, ["same", "different", "different", "same"], times=300)
-brain.guess(x)   # ['same', 'different', 'different', 'same']
+bro.answers("same", "different")
+bro.be_wrong_less(x, ["same", "different", "different", "same"], times=300)
+bro.guess(x)   # ['same', 'different', 'different', 'same']
 ```
 
 The last layer now has 2 neurons without activation (one score per choice) instead of 1 with `squash01`, so 42 numbers instead of 33. And the judge is `surprise` instead of `yes_no_surprise`.
 :::
 
-**3.** On the brain of exercise 2, try `brain.judged_by("yes_no_surprise")`. What happens, and why?
+**3.** On the brain of exercise 2, try `bro.judged_by("yes_no_surprise")`. What happens, and why?
 
 ::: details Answer
 `WrongJudgeError`. `yes_no_surprise` expects one chance of "yes" between 0 and 1 per example. This brain gives two raw scores, one per choice: the judge wouldn't understand them. For one choice among several, the judge is `surprise`.
@@ -406,7 +408,7 @@ The last layer now has 2 neurons without activation (one score per choice) inste
 - `looks_at`, `thinks_with` and `answers` say it yourself, with shortcuts: `looks_at(2)`, `thinks_with(16, 16)`, `answers("cat", "dog")`.
 - `answers()` chooses the last layer, the judge, and the words of `guess`: `yes_or_no`, `one_of`, `some_of`, `a_number`. Choices can have names.
 - `show_me_inside()` shows the layers, how many numbers each one learns, and the size.
-- `brain.be_wrong_less(inputs, answers)` trains, `brain.guess(x)` answers.
+- `bro.be_wrong_less(inputs, answers)` trains, `bro.guess(x)` answers.
 - `forget_on_purpose(0.2)` hides neurons at random during learning, so the brain learns rules instead of examples.
 
-**Next:** in chapter 5, the brain learns from real data: tables, image folders, and datasets you can download, with `brain.here_is_stuff(...)`.
+**Next:** in chapter 5, the brain learns from real data: tables, image folders, and datasets you can download, with `bro.here_is_stuff(...)`.
