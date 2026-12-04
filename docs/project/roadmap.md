@@ -15,8 +15,19 @@ dictionary entries and book page (English and French) all exist.
 | 7 | Keeping a brain around: `.smol` files | `storage` | ✅ Done |
 | 8 | Seeing things: convolutions and pooling | `layers` | ✅ Done |
 | 9 | Doing more with less: budget, mixed precision, quantization | `efficiency` | ✅ Done |
-| 10 | Paying attention: embeddings, attention, transformer blocks | `layers` | ⏳ Next |
+| 10 | Paying attention: embeddings, remembering order (RNN, GRU), attention, transformer blocks | `layers` | ⏳ Next |
 | 11 | Brains that talk: Blabber, tokenizer, generation | `llm` | |
 | 12 | Learning a bit more: LoRA, QLoRA | `llm` | |
 | 13 | En français | `fr` | |
 | 14 | Faster: native backend | `backend` | |
+
+## Bonus chapters
+
+Other kinds of brains. They are not on the way to the LLM, so they come after it,
+and each one reuses what the book already built.
+
+| # | Chapter | Package | Status |
+|---|---|---|---|
+| 15 | Copying itself: autoencoders and VAE (`sb.itself()`, `sb.unshrink`) | `layers`, `brain` | |
+| 16 | Who knows whom: graph networks (GNN) (`sb.from_graph`, `sb.ask_the_neighbors`) | `data`, `layers` | |
+| 17 | Making things up: GAN and diffusion (`sb.forger_and_detective`, `bro.dream`) | `brain`, `training` | |

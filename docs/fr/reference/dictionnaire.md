@@ -104,12 +104,25 @@ class Doubleur(sb.Couche):
 | `sb.retrecir(2)` | `shrink()` | Garde le plus grand nombre de chaque carré de 2 x 2 : l'image devient 2 fois plus petite |
 | `sb.aplatir()` | `flatten()` | Transforme une image en une ligne de nombres |
 | `sb.mots_en_nombres(vocab=5000, taille=64)` | `word_to_numbers()` | Transforme chaque mot en liste de nombres |
-| `sb.retient_l_ordre(64)` | `remembers_order()` | Lit une séquence dans l'ordre et s'en souvient |
+| `sb.retient_l_ordre(64)` | `remembers_order()` | Lit une séquence dans l'ordre, un mot à la fois, et garde un résumé de ce qu'il a lu *(chapitre 10)* |
 | `sb.faire_attention(tetes=4)` | `pay_attention()` | Chaque mot regarde les autres mots pour se comprendre |
 | `sb.bloc_de_reflexion(taille=128, tetes=4)` | `thinking_block()` | Un bloc de transformer complet (attention + neurones) |
 | `sb.numero_de_place()` | `position_tag()` | Dit à chaque mot à quelle place il est |
 | `sb.garder_stable()` | `keep_it_steady()` | Garde les nombres dans une plage raisonnable pendant l'apprentissage |
 | `sb.raccourci(bloc)` | `shortcut()` | Laisse l'info passer à côté d'un bloc. Aide les réseaux profonds |
+| `sb.agrandir(2)` | `unshrink()` | Le contraire de `retrecir` : chaque pixel devient un carré de 2 x 2 *(chapitre 15)* |
+| `sb.milieu_flou(8)` | `fuzzy_middle()` | Au milieu d'un autoencodeur : 8 nombres un peu flous, pour en inventer de nouveaux *(chapitre 15)* |
+| `sb.demander_aux_voisins(64)` | `ask_the_neighbors()` | Chaque point d'un graphe mélange ce qu'il sait avec ce que savent ses voisins *(chapitre 16)* |
+
+### D'autres sortes de cerveaux (chapitres bonus)
+
+| Fonction | Anglais | Ce que ça fait vraiment |
+|---|---|---|
+| `cerveau.repond(sb.lui_meme())` | `itself()` | La réponse est l'exemple lui-même : le cerveau apprend à se recopier *(chapitre 15)* |
+| `sb.depuis_un_graphe(points, liens)` | `from_graph()` | Des données en graphe : des points, et qui est relié à qui *(chapitre 16)* |
+| `sb.faussaire_et_detective(f, d)` | `forger_and_detective()` | Un faussaire apprend à tromper un détective *(chapitre 17)* |
+| `cerveau.repond(sb.moins_de_bruit())` | `less_noise()` | Le cerveau apprend à enlever un peu de bruit d'une image *(chapitre 17)* |
+| `cerveau.rever(10)` | `dream()` | Invente 10 nouveaux exemples *(chapitres 15 et 17)* |
 
 ### Activations
 

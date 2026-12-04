@@ -106,12 +106,25 @@ class Doubler(sb.Layer):
 | `sb.shrink(2)` | `MaxPool2d` | Garde le plus grand nombre de chaque carré de 2 x 2 : l'image devient 2 fois plus petite dans chaque sens |
 | `sb.flatten()` | `Flatten` | Transforme une image en une ligne de nombres |
 | `sb.word_to_numbers(vocab=5000, size=64)` | `Embedding` | Transforme chaque mot en liste de nombres |
-| `sb.remembers_order(64)` | `LSTM` / `GRU` | Lit une séquence dans l'ordre et s'en souvient |
+| `sb.remembers_order(64)` | `RNN` / `GRU` | Lit une séquence dans l'ordre, un mot à la fois, et garde un résumé de ce qu'il a lu *(chapitre 10)* |
 | `sb.pay_attention(heads=4)` | `MultiHeadAttention` | Chaque mot regarde les autres mots pour se comprendre |
 | `sb.thinking_block(size=128, heads=4)` | `TransformerBlock` | Un bloc de transformer complet (attention + neurones) |
 | `sb.position_tag()` | `PositionalEncoding` | Dit à chaque mot à quelle place il est |
 | `sb.keep_it_steady()` | `LayerNorm` / `BatchNorm` | Garde les nombres dans une plage raisonnable pendant l'apprentissage |
 | `sb.shortcut(block)` | `Residual` | Laisse l'info passer à côté d'un bloc. Aide les réseaux profonds |
+| `sb.unshrink(2)` | `Upsample` | Le contraire de `shrink` : chaque pixel devient un carré de 2 x 2 *(chapitre 15)* |
+| `sb.fuzzy_middle(8)` | `VAE` (reparameterization) | Au milieu d'un autoencodeur : 8 nombres un peu flous, pour pouvoir en inventer de nouveaux *(chapitre 15)* |
+| `sb.ask_the_neighbors(64)` | `GCNConv` / `GraphConv` | Chaque point d'un graphe mélange ce qu'il sait avec ce que savent ses voisins *(chapitre 16)* |
+
+### D'autres sortes de cerveaux (chapitres bonus)
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `bro.answers(sb.itself())` | `autoencoder` | La réponse est l'exemple lui-même : le cerveau apprend à se recopier à travers un passage étroit *(chapitre 15)* |
+| `sb.from_graph(points, links)` | `Graph` / `Data` (PyG) | Des données en graphe : des points, et qui est relié à qui *(chapitre 16)* |
+| `sb.forger_and_detective(forger, detective)` | `GAN` | Un faussaire apprend à tromper un détective, qui apprend à ne pas se faire avoir *(chapitre 17)* |
+| `bro.answers(sb.less_noise())` | `diffusion` | Le cerveau apprend à enlever un peu de bruit d'une image *(chapitre 17)* |
+| `bro.dream(10)` | `sample()` / `generate()` | Invente 10 nouveaux exemples (autoencodeur flou, GAN ou diffusion) *(chapitres 15 et 17)* |
 
 ### Activations
 
