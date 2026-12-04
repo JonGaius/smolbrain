@@ -46,6 +46,14 @@ class NumpyBackend:
     def from_bytes(self, raw: bytes, shape: Shape, dtype: str) -> Array:
         return np.frombuffer(raw, dtype=np.uint8).reshape(shape).astype(dtype)
 
+    def read_bytes(self, raw: bytes, shape: Shape, dtype: str) -> Array:
+        little = np.dtype(dtype).newbyteorder("<")
+        return np.frombuffer(raw, dtype=little).reshape(shape).astype(dtype)
+
+    def to_bytes(self, x: Array) -> bytes:
+        array = np.ascontiguousarray(x)
+        return array.astype(array.dtype.newbyteorder("<"), copy=False).tobytes()
+
     # --- looking at arrays
     def shape(self, x: Array) -> Shape:
         return tuple(np.shape(x))

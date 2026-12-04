@@ -1,5 +1,7 @@
 """Layers: neurons, flatten, and making your own."""
 
+from typing import Any
+
 import pytest
 
 import smolbrain as sb
@@ -222,3 +224,43 @@ def test_most_layers_have_nothing_to_get_to_know() -> None:
     layer = sb.neurons(2, inputs=2)
     layer.get_to_know(sb.zeros(2, 2))  # nothing happens
     assert sb.Layer.adapt is sb.Layer.get_to_know
+
+
+def test_what_it_knows_names_every_number() -> None:
+    sb.same_luck(0)
+    layer = sb.neurons(2, inputs=3)
+    known = layer.what_it_knows()
+    assert list(known) == ["weights", "biases"]
+    assert layer.state_dict == layer.what_it_knows
+
+
+def test_remember_checks_names_and_shapes() -> None:
+    sb.same_luck(0)
+    source = sb.neurons(2, inputs=3)
+    target = sb.neurons(2)
+    target.remember(source.what_it_knows(), learns=set())
+    assert target.inputs == 3
+    assert target.weights is not None
+    assert not target.weights.blame_me
+    known = source.what_it_knows()
+    with pytest.raises(sb.NotFoundError, match='did you mean "weights"'):
+        sb.neurons(2, inputs=3).remember({"weight": known["weights"], "biases": known["biases"]})
+    with pytest.raises(sb.NotFoundError, match='don\'t have "biases"'):
+        sb.neurons(2, inputs=3).remember({"weights": known["weights"]})
+    with pytest.raises(sb.WrongShapeError, match="same sizes"):
+        sb.neurons(5, inputs=3).remember(source.what_it_knows())
+
+
+def test_remember_reaches_into_lists_and_dicts() -> None:
+    class Holder(sb.Layer):
+        def __init__(self) -> None:
+            self.parts: list[Any] = [sb.numbers([1.0]), {"x": sb.numbers([2.0])}]
+            self._private = sb.numbers([9.0])
+
+    holder = Holder()
+    known = holder.what_it_knows()
+    assert list(known) == ["parts.0", "parts.1.x"]
+    other = Holder()
+    other.remember({"parts.0": sb.numbers([5.0]), "parts.1.x": sb.numbers([6.0])})
+    assert other.parts[0].tolist() == [5.0]
+    assert other.parts[1]["x"].tolist() == [6.0]

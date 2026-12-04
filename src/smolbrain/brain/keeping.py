@@ -1,0 +1,374 @@
+"""How a brain is kept in a ``.smol`` file, and opened again.
+
+A file can't hold code: only numbers and words. So a brain is kept as:
+
+- its numbers (``bro.what_it_knows()``);
+- its *recipe*: the words that say how to build it again. "a brain called
+  digits, that looks at 28 x 28 images, then flatten, then 128 neurons with
+  ignore_negatives, and answers one of 10 choices".
+
+Opening the file follows the recipe to build an empty brain, then puts the
+numbers back in. The file format itself is in :mod:`smolbrain.storage`.
+
+Dictionary, section 11.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from smolbrain._version import __version__
+from smolbrain.brain.inputs import LooksAt
+from smolbrain.brain.outputs import (
+    Answers,
+    ANumber,
+    OneOf,
+    SomeOf,
+    YesOrNo,
+    a_number,
+    one_of,
+    some_of,
+    yes_or_no,
+)
+from smolbrain.errors import BadFileError, NotKeptWarning, WrongThingError, teach
+from smolbrain.layers import Layer, MakeItFair, Neurons, activations
+from smolbrain.layers.structural import Flatten, ForgetOnPurpose
+from smolbrain.storage import read_smol, write_smol
+from smolbrain.training.losses import JUDGES
+
+if TYPE_CHECKING:
+    from smolbrain.brain.brain import Brain
+
+__all__ = ["Weight", "keep", "keep_numbers", "open_brain", "open_numbers", "weigh"]
+
+#: The version of the recipe. A file with a bigger number was made by a newer smolbrain.
+FORMAT = 1
+#: The activations a file can name: the ones that come with smolbrain.
+ACTIVATIONS = {
+    f.__name__: f
+    for f in (
+        activations.ignore_negatives,
+        activations.smooth_ignore_negatives,
+        activations.squash01,
+        activations.squash_both_ways,
+        activations.into_percentages,
+    )
+}
+
+
+def keep(bro: Brain, file: str | Path, *, quiet: bool = False) -> Path:
+    """Write the whole brain to ``file`` (``.smol`` is added if there's no extension)."""
+    path = as_path(file)
+    about = {
+        "format": FORMAT,
+        "made_with": f"smolbrain {__version__}",
+        "brain": _brain_recipe(bro),
+        "history": {
+            "losses": bro.history.losses,
+            "check_losses": bro.history.check_losses,
+            "stopped_early": bro.history.stopped_early,
+        },
+        "diary": bro.diary.lines,
+        "learns": _learns(bro),
+    }
+    numbers = bro.what_it_knows()
+    size = write_smol(path, numbers, about)
+    bro._kept_at = path
+    if not quiet:
+        count = sum(value.size for value in numbers.values())
+        print(f'kept brain "{bro.name}" in {path}: {count:,} numbers, {size_in_words(size)}.')
+    return path
+
+
+def open_brain(file: str | Path) -> Brain:
+    """A brain kept with ``bro.keep(file)``, ready to guess, or to learn more."""
+    path = as_path(file)
+    found = read_smol(path)
+    about = found.about
+    if about is None or "brain" not in about:
+        raise BadFileError(
+            f'"{path}" holds numbers, but no brain recipe: it wasn\'t made by bro.keep().',
+            try_this="build the layer in code, then sb.open_numbers(layer, file) puts the "
+            "numbers back in",
+        )
+    if about.get("format", FORMAT) > FORMAT:
+        raise BadFileError(
+            f'"{path}" was made by {about.get("made_with", "a newer smolbrain")}, which writes '
+            f"brains this one ({__version__}) can't read yet.",
+            try_this="pip install --upgrade smolbrain",
+        )
+    bro = _rebuild(about["brain"])
+    bro.remember(found.numbers, learns=set(about.get("learns", [])))
+    history = about.get("history", {})
+    bro.history.losses = list(history.get("losses", []))
+    bro.history.check_losses = list(history.get("check_losses", []))
+    bro.history.stopped_early = bool(history.get("stopped_early", False))
+    for topic, line in about.get("diary", {}).items():
+        bro.diary.write(topic, line)
+    bro.diary.write("opened", f"it was opened from {path}, kept with {about['made_with']}.")
+    bro._kept_at = path
+    return bro
+
+
+def keep_numbers(layer: Layer, file: str | Path, *, quiet: bool = False) -> Path:
+    """Write only the numbers of any layer, even one you wrote yourself. No recipe."""
+    path = as_path(file)
+    numbers = layer.what_it_knows()
+    learns = [name for name, value in numbers.items() if value.blame_me]
+    about = {"format": FORMAT, "made_with": f"smolbrain {__version__}", "learns": learns}
+    size = write_smol(path, numbers, about)
+    if not quiet:
+        count = sum(value.size for value in numbers.values())
+        print(
+            f"kept the numbers of {type(layer).__name__} in {path}: {count:,} numbers, "
+            f"{size_in_words(size)}."
+        )
+    return path
+
+
+def open_numbers(layer: Layer, file: str | Path) -> Layer:
+    """Put numbers kept with :func:`keep_numbers` (or ``bro.keep``) back into ``layer``.
+
+    The layer must be built the same way as the one that was kept. Returns it.
+    """
+    found = read_smol(as_path(file))
+    learns = set(found.about["learns"]) if found.about and "learns" in found.about else None
+    layer.remember(found.numbers, learns=learns)
+    return layer
+
+
+@dataclass
+class Weight:
+    """What ``bro.weigh()`` found: how many numbers, and how much room they take."""
+
+    name: str
+    #: How many numbers the brain holds.
+    numbers: int
+    #: Bytes taken in memory.
+    in_memory: int
+    #: Bytes taken by its file, if it was kept (or opened).
+    on_disk: int | None
+    #: Its file, if it was kept (or opened).
+    file: Path | None
+    #: The kind of numbers (``float32``: 4 bytes each).
+    dtype: str
+
+    def __str__(self) -> str:
+        if self.numbers == 0:
+            return (
+                f'brain "{self.name}": no numbers yet. its layers are built the first time it '
+                "sees data."
+            )
+        each = bytes_per_number(self.dtype)
+        disk = (
+            f"{size_in_words(self.on_disk)} ({self.file})"
+            if self.on_disk is not None
+            else f'not kept yet. bro.keep("{self.name}.smol") keeps it'
+        )
+        return "\n".join(
+            [
+                f'brain "{self.name}": {self.numbers:,} numbers',
+                f"  in memory: {size_in_words(self.in_memory)} "
+                f"({each} byte{'s' * (each != 1)} per number: {self.dtype})",
+                f"  on disk:   {disk}",
+            ]
+        )
+
+
+def weigh(bro: Brain) -> Weight:
+    """How many numbers the brain holds, and how much room they take."""
+    numbers = list(bro.what_it_knows().values())
+    kinds = Counter(value.dtype for value in numbers)
+    kept = bro._kept_at
+    return Weight(
+        name=bro.name,
+        numbers=sum(value.size for value in numbers),
+        in_memory=sum(value.size * bytes_per_number(value.dtype) for value in numbers),
+        on_disk=kept.stat().st_size if kept is not None and kept.is_file() else None,
+        file=kept if kept is not None and kept.is_file() else None,
+        dtype=kinds.most_common(1)[0][0] if kinds else "float32",
+    )
+
+
+# ---------------------------------------------------------------- words
+
+
+def as_path(file: str | Path) -> Path:
+    """``"digits"`` becomes ``digits.smol``; a name with an extension stays as it is."""
+    path = Path(file).expanduser()
+    return path if path.suffix else path.with_suffix(".smol")
+
+
+def bytes_per_number(dtype: str) -> int:
+    """float32 is 32 bits: 4 bytes. float16 is 2 bytes."""
+    if dtype == "bool":
+        return 1
+    bits = "".join(c for c in dtype if c.isdigit())
+    return int(bits) // 8 if bits else 4
+
+
+def size_in_words(count: int) -> str:
+    """1536 bytes becomes "1.5 KB"."""
+    size = float(count)
+    for unit in ("bytes", "KB", "MB"):
+        if size < 1024:
+            return f"{size:.0f} {unit}" if unit == "bytes" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size:.1f} GB"
+
+
+# ---------------------------------------------------------------- recipes
+
+
+def _brain_recipe(bro: Brain) -> dict[str, Any]:
+    from smolbrain.brain.brain import _is_smolbrain_judge
+
+    judge = None
+    if bro._judge is not None:
+        if _is_smolbrain_judge(bro._judge):
+            judge = bro._judge.__name__
+        else:
+            _not_kept(
+                f"its judge, {bro._judge.__name__}, is your own function", "bro.judged_by(...)"
+            )
+    learns_like = bro._learns_like
+    if not isinstance(learns_like, str):
+        _not_kept("the way it learns is your own", "bro.learns_like(...)")
+        learns_like = "smart_steps"
+    return {
+        "name": bro.name,
+        "looks_at": None
+        if bro.input is None
+        else {"shape": list(bro.input.shape), "words": bro.input.words},
+        "layers": [_layer_recipe(layer) for layer in bro.layers],
+        "answers": None if bro.output is None else _answers_recipe(bro.output),
+        "judge": judge,
+        "learns_like": learns_like,
+        "slow_down_over_time": bro._slow_down,
+        "calm_down": bro._calm_down,
+        "stop_when_bored": bro._patience,
+        "seen_shape": None if bro._seen_shape is None else list(bro._seen_shape),
+    }
+
+
+def _rebuild(recipe: dict[str, Any]) -> Brain:
+    from smolbrain.brain.brain import Brain
+
+    bro = Brain(recipe["name"])
+    looks = recipe.get("looks_at")
+    if looks is not None:
+        bro.input = LooksAt(tuple(looks["shape"]), looks["words"])
+    bro.layers = [_layer_from(part) for part in recipe.get("layers", [])]
+    if recipe.get("answers") is not None:
+        bro.output = _answers_from(recipe["answers"])
+        bro.answer_layer = Neurons(bro.output.neurons, then=bro.output.then)
+    if recipe.get("judge") is not None:
+        bro._judge = JUDGES[recipe["judge"]]
+    bro._learns_like = recipe.get("learns_like", "smart_steps")
+    bro._slow_down = recipe.get("slow_down_over_time", False)
+    bro._calm_down = recipe.get("calm_down")
+    bro._patience = recipe.get("stop_when_bored")
+    seen = recipe.get("seen_shape")
+    bro._seen_shape = None if seen is None else tuple(seen)
+    return bro
+
+
+def _layer_recipe(layer: Layer) -> dict[str, Any]:
+    from smolbrain.brain.brain import Brain
+
+    if isinstance(layer, Brain):
+        return {"kind": "brain", **_brain_recipe(layer)}
+    if isinstance(layer, Neurons):
+        return {"kind": "neurons", "count": layer.count, "then": _activation_name(layer)}
+    if isinstance(layer, Flatten):
+        return {"kind": "flatten"}
+    if isinstance(layer, ForgetOnPurpose):
+        return {"kind": "forget_on_purpose", "share": layer.share}
+    if isinstance(layer, MakeItFair):
+        return {"kind": "make_it_fair", "fill_missing": layer.fill_missing}
+    name = type(layer).__name__
+    raise WrongThingError(
+        f"bro.keep() knows smolbrain's own layers, not {name}: a file holds numbers and "
+        f"words, and {name} is code.",
+        try_this="sb.keep_numbers(bro, file) keeps only the numbers. next time, build the "
+        "brain in code, then sb.open_numbers(bro, file)",
+    )
+
+
+def _layer_from(recipe: dict[str, Any]) -> Layer:
+    kind = recipe["kind"]
+    if kind == "brain":
+        return _rebuild(recipe)
+    if kind == "neurons":
+        then = recipe["then"]
+        return Neurons(recipe["count"], then=None if then is None else ACTIVATIONS[then])
+    if kind == "flatten":
+        return Flatten()
+    if kind == "forget_on_purpose":
+        return ForgetOnPurpose(recipe["share"])
+    if kind == "make_it_fair":
+        return MakeItFair(fill_missing=recipe["fill_missing"])
+    raise BadFileError(
+        f'this file has a layer of the kind "{kind}", which this smolbrain doesn\'t know.',
+        try_this="pip install --upgrade smolbrain",
+    )
+
+
+def _activation_name(layer: Neurons) -> str | None:
+    then = layer.then
+    if then is None:
+        return None
+    name = getattr(then, "__name__", repr(then))
+    if ACTIVATIONS.get(name) is not then:
+        raise WrongThingError(
+            f"bro.keep() knows smolbrain's own activations, not {name}: a file can't hold a "
+            "function.",
+            try_this="use one of " + ", ".join(ACTIVATIONS) + ", or sb.keep_numbers(bro, file)",
+        )
+    return str(name)
+
+
+def _answers_recipe(output: Answers) -> dict[str, Any]:
+    if isinstance(output, YesOrNo):
+        return {"kind": "yes_or_no"}
+    if isinstance(output, (OneOf, SomeOf)):
+        kind = "one_of" if isinstance(output, OneOf) else "some_of"
+        return {"kind": kind, "choices": output.names or [output.count]}
+    if isinstance(output, ANumber):
+        return {"kind": "a_number", "count": output.neurons}
+    raise WrongThingError(
+        f"bro.keep() knows smolbrain's own kinds of answers, not {type(output).__name__}.",
+        try_this="sb.keep_numbers(bro, file) keeps only the numbers",
+    )
+
+
+def _answers_from(recipe: dict[str, Any]) -> Answers:
+    kind = recipe["kind"]
+    if kind == "yes_or_no":
+        return yes_or_no()
+    if kind == "one_of":
+        return one_of(*recipe["choices"])
+    if kind == "some_of":
+        return some_of(*recipe["choices"])
+    if kind == "a_number":
+        return a_number(recipe["count"])
+    raise BadFileError(
+        f'this file has answers of the kind "{kind}", which this smolbrain doesn\'t know.',
+        try_this="pip install --upgrade smolbrain",
+    )
+
+
+def _learns(bro: Brain) -> list[str]:
+    return [name for name, value in bro.what_it_knows().items() if value.blame_me]
+
+
+def _not_kept(what: str, again: str) -> None:
+    teach(
+        NotKeptWarning,
+        f"{what}: a file can't hold a function, so it isn't kept.",
+        try_this=f"after sb.open(...), call {again} again before learning more",
+        stacklevel=5,
+    )

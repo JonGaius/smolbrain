@@ -22,12 +22,14 @@ Dictionary, sections 2 and 5.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 from smolbrain import layers
 from smolbrain.backend import get_backend
-from smolbrain.brain import checking
+from smolbrain.brain import checking, keeping
 from smolbrain.brain.inputs import LooksAt, as_looks_at, looks_at_from_data
+from smolbrain.brain.keeping import Weight, bytes_per_number, size_in_words
 from smolbrain.brain.outputs import Answers, a_number, answers_from_data, in_brain_words, one_of
 from smolbrain.core import Numbers, no_blame, zeros
 from smolbrain.data import Dataset
@@ -76,6 +78,8 @@ class Brain(Layer):
         self.diary = Diary()
         #: The examples it learned from last, to compare with in ``prove_it()``.
         self._learned_from: tuple[Numbers, object, Dataset | None] | None = None
+        #: The file it was last kept in, or opened from.
+        self._kept_at: Path | None = None
 
     # ------------------------------------------------------------ describing it
 
@@ -206,7 +210,7 @@ class Brain(Layer):
         self.history.check_losses.extend(history.check_losses)
         self.history.stopped_early = history.stopped_early
         self._learned_from = (x, y, dataset)
-        self._note_training(history)
+        self._note_training(self.history)
         return history
 
     def how_wrong(self, inputs: object = None, answers: object = None) -> float:
@@ -311,6 +315,24 @@ class Brain(Layer):
     saliency_map = what_it_looks_at
     plot_history = show_progress
     explain = why
+
+    # ------------------------------------------------------------ keeping it
+
+    def keep(self, file: str | Path, *, quiet: bool = False) -> Path:
+        """Write the whole brain to a ``.smol`` file. ``sb.open(file)`` brings it back.
+
+        The file holds its numbers, and the words to build it again: its layers,
+        what it answers, its settings, its history and its diary. Not its data.
+        """
+        return keeping.keep(self, file, quiet=quiet)
+
+    def weigh(self) -> Weight:
+        """How many numbers the brain holds, and how much room they take, in memory and on disk."""
+        return keeping.weigh(self)
+
+    #: Serious aliases.
+    save = keep
+    size = weigh
 
     def show_me_inside(self) -> None:
         """Print the layers, how many numbers each one learns, and the brain's size."""
@@ -566,23 +588,7 @@ def _inside(brain: Brain) -> str:
         "",
         *table,
         "",
-        f"  {total:,} numbers to learn, {_size(total * _bytes_per_number(dtype))}",
+        f"  {total:,} numbers to learn, {size_in_words(total * bytes_per_number(dtype))}",
         f"  judged by {judge.__name__ if judge else '?'}, learns like {how}",
     ]
     return "\n".join(lines)
-
-
-def _bytes_per_number(dtype: str) -> int:
-    """float32 is 32 bits: 4 bytes. float16 is 2 bytes."""
-    bits = "".join(c for c in dtype if c.isdigit())
-    return int(bits) // 8 if bits else 4
-
-
-def _size(count: int) -> str:
-    """1536 bytes becomes "1.5 KB"."""
-    size = float(count)
-    for unit in ("bytes", "KB", "MB"):
-        if size < 1024:
-            return f"{size:.0f} {unit}" if unit == "bytes" else f"{size:.1f} {unit}"
-        size /= 1024
-    return f"{size:.1f} GB"

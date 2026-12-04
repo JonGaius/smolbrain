@@ -170,7 +170,18 @@ def why(bro: Brain) -> str:
 
 
 #: The order of the lines of ``why()``.
-ORDER = ["looks", "answers", "last layer", "judge", "steps", "fair", "bites", "training", "proof"]
+ORDER = [
+    "looks",
+    "answers",
+    "last layer",
+    "judge",
+    "steps",
+    "fair",
+    "bites",
+    "training",
+    "proof",
+    "opened",
+]
 
 
 # ---------------------------------------------------------------- helpers

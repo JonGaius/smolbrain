@@ -12,10 +12,14 @@ from smolbrain.brain import (
     Brain,
     LooksAt,
     Model,
+    Weight,
     a_number,
     columns,
     image,
+    keep_numbers,
     one_of,
+    open_brain,
+    open_numbers,
     some_of,
     yes_or_no,
 )
@@ -45,6 +49,7 @@ from smolbrain.data import (
 )
 from smolbrain.errors import (
     BadDataError,
+    BadFileError,
     GaveUpError,
     MemorizedItWarning,
     NoAnswerError,
@@ -52,6 +57,7 @@ from smolbrain.errors import (
     NoGpuError,
     NotFoundError,
     NothingToBlameError,
+    NotKeptWarning,
     NotLearningWarning,
     SmolbrainError,
     SmolbrainWarning,
@@ -109,11 +115,19 @@ from smolbrain.training import (
     yes_no_surprise,
 )
 
+# The .smol files (chapter 7). ``open`` and ``load`` are left out of ``__all__``:
+# ``from smolbrain import *`` must never hide Python's own ``open``.
+open = open_brain
+load = open_brain
+save_weights = keep_numbers
+load_weights = open_numbers
+
 __all__ = [
     "SGD",
     "Adam",
     "Answers",
     "BadDataError",
+    "BadFileError",
     "Brain",
     "Dataset",
     "Dense",
@@ -134,6 +148,7 @@ __all__ = [
     "NoGpuError",
     "Normalization",
     "NotFoundError",
+    "NotKeptWarning",
     "NotLearningWarning",
     "NothingToBlameError",
     "Numbers",
@@ -146,6 +161,7 @@ __all__ = [
     "TooMuchChoppingWarning",
     "TooSlowWarning",
     "UnfairDataWarning",
+    "Weight",
     "WrongJudgeError",
     "WrongShapeError",
     "WrongThingError",
@@ -169,6 +185,8 @@ __all__ = [
     "ignore_negatives",
     "image",
     "into_percentages",
+    "keep_numbers",
+    "load_weights",
     "make_it_fair",
     "mse",
     "neurons",
@@ -177,12 +195,14 @@ __all__ = [
     "numbers",
     "one_of",
     "ones",
+    "open_numbers",
     "peek",
     "randn",
     "random",
     "read_csv",
     "relu",
     "same_luck",
+    "save_weights",
     "seed",
     "shuffle",
     "sigmoid",

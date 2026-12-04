@@ -47,3 +47,13 @@ def test_from_bytes_where_and_is_missing() -> None:
     missing = backend.is_missing(backend.array([1.0, float("nan")], "float32"))
     assert backend.to_python(missing) == [False, True]
     assert backend.to_python(backend.where(missing, 0.0, 5.0)) == [5.0, 0.0]
+
+
+def test_bytes_go_both_ways() -> None:
+    from smolbrain.backend import get_backend
+
+    backend = get_backend()
+    x = backend.array([[1.5, -2.0]], "float32")
+    raw = backend.to_bytes(x)
+    assert len(raw) == 8
+    assert backend.read_bytes(raw, (1, 2), "float32").tolist() == [[1.5, -2.0]]

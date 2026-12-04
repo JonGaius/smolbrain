@@ -43,7 +43,6 @@ class Neurons(Layer):
             )
         self.count = count
         self.then = then
-        self.inputs: int | None = None
         self.weights: Numbers | None = None
         self.biases: Numbers | None = None
         if inputs is not None:
@@ -57,9 +56,13 @@ class Neurons(Layer):
         the sums don't grow huge (this is "He initialization").
         """
         scale = math.sqrt(2 / inputs)
-        self.inputs = inputs
         self.weights = Numbers(random(inputs, self.count).data * scale, blame_me=True)
         self.biases = zeros(self.count, blame_me=True)
+
+    @property
+    def inputs(self) -> int | None:
+        """How many numbers come in: known once the weights exist."""
+        return None if self.weights is None else self.weights.shape[0]
 
     def think(self, x: Numbers) -> Numbers:
         single = len(x.shape) == 1

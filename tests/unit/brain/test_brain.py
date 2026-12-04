@@ -331,9 +331,10 @@ def test_show_me_inside_sizes(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_sizes_in_words() -> None:
-    from smolbrain.brain.brain import _bytes_per_number, _size
+    from smolbrain.brain.keeping import bytes_per_number, size_in_words
 
-    assert _size(1536) == "1.5 KB"
-    assert _size(3 * 1024**3) == "3.0 GB"
-    assert _bytes_per_number("float16") == 2
-    assert _bytes_per_number("weird") == 4
+    assert size_in_words(1536) == "1.5 KB"
+    assert size_in_words(3 * 1024**3) == "3.0 GB"
+    assert bytes_per_number("float16") == 2
+    assert bytes_per_number("bool") == 1
+    assert bytes_per_number("weird") == 4

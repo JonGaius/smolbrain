@@ -19,6 +19,11 @@ class Diary:
         """Note a decision about ``topic`` (``"looks"``, ``"judge"``...)."""
         self._lines[topic] = line
 
+    @property
+    def lines(self) -> dict[str, str]:
+        """Every decision, by topic (a copy: changing it doesn't change the diary)."""
+        return dict(self._lines)
+
     def read(self, name: str, order: list[str]) -> str:
         """Every decision, in the given order of topics, then any others."""
         topics = [t for t in order if t in self._lines]

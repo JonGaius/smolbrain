@@ -18,12 +18,14 @@ import warnings
 
 __all__ = [
     "BadDataError",
+    "BadFileError",
     "GaveUpError",
     "MemorizedItWarning",
     "NoAnswerError",
     "NoDataError",
     "NoGpuError",
     "NotFoundError",
+    "NotKeptWarning",
     "NotLearningWarning",
     "NothingToBlameError",
     "SmolbrainError",
@@ -101,6 +103,10 @@ class WrongThingError(SmolbrainError, TypeError):
     """A function got the wrong kind of thing: a number instead of a layer, and so on."""
 
 
+class BadFileError(SmolbrainError, ValueError):
+    """A file that isn't what it should be: not a ``.smol`` file, damaged, or too new."""
+
+
 # ---------------------------------------------------------------- warnings
 
 
@@ -110,6 +116,10 @@ class SmolbrainWarning(UserWarning):
 
 class MemorizedItWarning(SmolbrainWarning):
     """Overfitting: great on training data, bad on new data."""
+
+
+class NotKeptWarning(SmolbrainWarning):
+    """Something couldn't go into a ``.smol`` file (your own judge, for example)."""
 
 
 class NotLearningWarning(SmolbrainWarning):

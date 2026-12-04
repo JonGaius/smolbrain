@@ -35,6 +35,7 @@ def test_error_without_hint_is_just_the_problem() -> None:
         (sb.NotFoundError, LookupError),
         (sb.NothingToBlameError, RuntimeError),
         (sb.WrongThingError, TypeError),
+        (sb.BadFileError, ValueError),
     ],
 )
 def test_errors_are_catchable_as_builtins(error: type[Exception], builtin: type[Exception]) -> None:

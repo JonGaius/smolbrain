@@ -66,6 +66,14 @@ class Backend(Protocol):
         """Numbers stored one per byte (0 to 255), like pixels in a file, as ``dtype``."""
         ...
 
+    def read_bytes(self, raw: bytes, shape: Shape, dtype: str) -> Array:
+        """Numbers written by :meth:`to_bytes`: each one takes the bytes of ``dtype``."""
+        ...
+
+    def to_bytes(self, x: Array) -> bytes:
+        """The raw bytes of the numbers, smallest byte first (little-endian), row after row."""
+        ...
+
     # --- looking at arrays
     def shape(self, x: Array) -> Shape:
         """The size of each dimension."""
