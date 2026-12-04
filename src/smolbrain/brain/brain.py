@@ -1,12 +1,11 @@
 """``Brain``: a whole brain, described like a book.
 
-    brain = sb.Brain("zones")
-    brain.looks_at(sb.columns(2))
-    brain.thinks_with(sb.neurons(16))
-    brain.answers(sb.one_of("top", "left", "right"))
+    bro = sb.Brain("zones")
+    bro.thinks_with(16)
+    bro.answers("top", "left", "right")
 
-    brain.be_wrong_less(points, zones, times=100)
-    brain.guess([0.5, -0.5])    # "right"
+    bro.be_wrong_less(points, zones, times=100)
+    bro.guess([0.5, -0.5])    # "right"
 
 A ``Brain`` is a layer like any other: it runs its layers in order, then a last
 layer made for its kind of answer. On top of that, it picks the right judge,
@@ -223,7 +222,7 @@ class Brain(Layer):
         if self.output is None:
             raise NoAnswerError(
                 f'brain "{self.name}" knows how to look and think, but not what to answer.',
-                try_this="brain.answers(sb.one_of(10)), sb.yes_or_no() or sb.a_number()",
+                try_this="bro.answers(sb.one_of(10)), sb.yes_or_no() or sb.a_number()",
             )
         return self.output
 
@@ -249,12 +248,12 @@ class Brain(Layer):
             raise WrongShapeError(  # one example on its own, but the wrong size
                 f'brain "{self.name}" looks at {self.input}, but got one example '
                 f"of shape {x.shape}, instead of {self.input.shape}.",
-                try_this="check the example, or change brain.looks_at()",
+                try_this="check the example, or change bro.looks_at()",
             )
         if self.input is not None and example != self.input.shape:
             raise WrongShapeError(
                 f'brain "{self.name}" looks at {self.input}, but got examples of shape {example}.',
-                try_this="check the shape of your data, or change brain.looks_at()",
+                try_this="check the shape of your data, or change bro.looks_at()",
             )
         self._seen_shape = example
 
@@ -296,7 +295,7 @@ def _as_answers(what: tuple[Answers | str | list[str], ...]) -> Answers:
         return one_of(*names)
     raise WrongThingError(
         f"answers() needs a kind of answer, or the names of the choices. got {what!r}.",
-        try_this='brain.answers("cat", "dog"), sb.yes_or_no(), sb.some_of(5) or sb.a_number()',
+        try_this='bro.answers("cat", "dog"), sb.yes_or_no(), sb.some_of(5) or sb.a_number()',
     )
 
 

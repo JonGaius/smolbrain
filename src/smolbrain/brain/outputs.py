@@ -77,7 +77,7 @@ class OneOf(Answers):
                 raise BadDataError(
                     f"the answers go up to {biggest:g}, but this brain answers "
                     f"one of {self.count} (numbered 0 to {self.count - 1}).",
-                    try_this=f"brain.answers(sb.one_of({int(biggest) + 1}))",
+                    try_this=f"bro.answers(sb.one_of({int(biggest) + 1}))",
                 )
         return found
 
@@ -91,7 +91,7 @@ def one_of(*choices: int | str) -> OneOf:
 
     Give how many choices, ``sb.one_of(10)``, or their names,
     ``sb.one_of("cat", "dog", "bird")``. With names, the answers can be names
-    too, and ``brain.guess()`` answers with names.
+    too, and ``bro.guess()`` answers with names.
     """
     return OneOf(choices)
 
@@ -316,7 +316,7 @@ def answers_from_data(answers: object) -> Answers:
         raise NoAnswerError(
             f"the answers are the whole numbers 0 to {biggest}: choices, or amounts? "
             "the brain won't guess.",
-            try_this=f"brain.answers(sb.one_of({biggest + 1})) for choices, "
-            "or brain.answers(sb.a_number()) for amounts",
+            try_this=f"bro.answers(sb.one_of({biggest + 1})) for choices, "
+            "or bro.answers(sb.a_number()) for amounts",
         )
     return a_number(columns)

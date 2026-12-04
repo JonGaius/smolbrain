@@ -1,6 +1,6 @@
 """What a brain looks at: ``columns`` and ``image``.
 
-``brain.looks_at(...)`` tells the brain what one example looks like. The brain
+``bro.looks_at(...)`` tells the brain what one example looks like. The brain
 then checks every example it gets, and can build its layers before seeing data.
 
 Dictionary, section 2.
@@ -68,7 +68,7 @@ def as_looks_at(what: object) -> LooksAt:
         return image(*what[:2], colors=what[2] if len(what) == 3 else 1)
     raise WrongThingError(
         f"looks_at() needs what one example looks like, got {what!r}.",
-        try_this="brain.looks_at(8) for 8 columns, or brain.looks_at((28, 28)) for images",
+        try_this="bro.looks_at(8) for 8 columns, or bro.looks_at((28, 28)) for images",
     )
 
 

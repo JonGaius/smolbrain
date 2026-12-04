@@ -95,14 +95,14 @@ def test_some_of_complains() -> None:
 
 def test_some_of_trains() -> None:
     sb.same_luck(0)
-    brain = sb.Brain()
-    brain.looks_at(sb.columns(2))
-    brain.thinks_with(sb.neurons(8))
-    brain.answers(sb.some_of("first", "second"))
+    bro = sb.Brain()
+    bro.looks_at(sb.columns(2))
+    bro.thinks_with(sb.neurons(8))
+    bro.answers(sb.some_of("first", "second"))
     inputs = [[0, 0], [0, 1], [1, 0], [1, 1]]
     answers: list[list[str]] = [[], ["second"], ["first"], ["first", "second"]]
-    brain.be_wrong_less(inputs, answers, times=300, quiet=True)
-    assert brain.guess(inputs) == answers
+    bro.be_wrong_less(inputs, answers, times=300, quiet=True)
+    assert bro.guess(inputs) == answers
 
 
 def test_a_number() -> None:
