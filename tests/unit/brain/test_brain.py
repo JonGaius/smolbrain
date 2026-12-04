@@ -175,7 +175,7 @@ def test_no_answers() -> None:
     with pytest.raises(sb.NoAnswerError, match='"lost" knows how to look and think'):
         brain.guess([1, 2])
     with pytest.raises(sb.NoAnswerError):
-        brain.be_wrong_less(X, [0, 1, 1, 0])
+        brain.how_wrong(X, [0, 1, 1, 0])
 
 
 def test_wrong_example_shapes() -> None:
@@ -192,7 +192,7 @@ def test_wrong_example_shapes() -> None:
         (sb.squash01, "activations go inside neurons"),
         (sb.Flatten, r"sb\.flatten\(\.\.\.\)"),
         (sb.Layer, r"Layer\(\.\.\.\)"),
-        (16, "sb.neurons"),
+        ("16", "a number of neurons, like 16"),
     ],
 )
 def test_thinks_with_needs_layers(thing: object, hint: str) -> None:
@@ -201,10 +201,84 @@ def test_thinks_with_needs_layers(thing: object, hint: str) -> None:
 
 
 def test_looks_at_and_answers_need_descriptions() -> None:
-    with pytest.raises(sb.WrongThingError, match=r"sb\.columns"):
-        sb.Brain().looks_at(8)  # type: ignore[arg-type]
-    with pytest.raises(sb.WrongThingError, match=r"sb\.one_of"):
-        sb.Brain().answers("yes")  # type: ignore[arg-type]
+    with pytest.raises(sb.WrongThingError, match=r"brain\.looks_at\(8\)"):
+        sb.Brain().looks_at("8")  # type: ignore[arg-type]
+    with pytest.raises(sb.WrongThingError, match=r"sb\.yes_or_no"):
+        sb.Brain().answers(10)  # type: ignore[arg-type]
+    with pytest.raises(sb.WrongThingError):
+        sb.Brain().answers()
+    with pytest.raises(sb.BadDataError, match="one choice isn't a choice"):
+        sb.Brain().answers("yes")
+
+
+# ---------------------------------------------------------------- shortcuts
+
+
+def test_looks_at_shortcuts() -> None:
+    brain = sb.Brain()
+    brain.looks_at(8)
+    assert brain.input == sb.columns(8)
+    brain.looks_at((28, 28))
+    assert brain.input == sb.image(28, 28)
+    brain.looks_at((32, 32, 3))
+    assert brain.input == sb.image(32, 32, colors=3)
+
+
+def test_thinks_with_numbers_of_neurons() -> None:
+    brain = sb.Brain()
+    brain.thinks_with(16, sb.neurons(8, then=sb.squash01), 4)
+    assert [repr(layer) for layer in brain.layers] == [
+        "neurons(16, then=ignore_negatives)",
+        "neurons(8, then=squash01)",
+        "neurons(4, then=ignore_negatives)",
+    ]
+
+
+def test_answers_with_names() -> None:
+    brain = sb.Brain()
+    brain.answers("cat", "dog")
+    assert str(brain.output) == "one of: cat, dog"
+    brain.answers(["cat", "dog", "bird"])
+    assert str(brain.output) == "one of: cat, dog, bird"
+
+
+def test_guessed_from_the_data(capsys: pytest.CaptureFixture[str]) -> None:
+    sb.same_luck(0)
+    brain = sb.Brain("xor")
+    brain.thinks_with(8)
+    brain.be_wrong_less(X, [0, 1, 1, 0], times=300, quiet=True)
+    assert capsys.readouterr().out == ""  # quiet: no note either
+    assert brain.input == sb.columns(2)
+    assert str(brain.output) == "yes or no"
+    assert brain.guess([1, 0]) is True
+
+
+def test_what_was_guessed_is_said(capsys: pytest.CaptureFixture[str]) -> None:
+    brain = sb.Brain("zones")
+    brain.be_wrong_less([[0.1, 0.2], [0.3, 0.4]], ["top", "left"], times=1)
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first == (
+        'brain "zones" looks at 2 columns and answers one of: left, top (guessed from the data)'
+    )
+
+
+def test_only_the_missing_part_is_guessed(capsys: pytest.CaptureFixture[str]) -> None:
+    brain = sb.Brain("b")
+    brain.answers(sb.a_number())
+    brain.be_wrong_less([[1.0], [2.0]], [3.0, 5.0], times=1)
+    assert capsys.readouterr().out.startswith('brain "b" looks at 1 column (guessed from the data)')
+    brain.be_wrong_less([[1.0], [2.0]], [3.0, 5.0], times=1)
+    assert "guessed" not in capsys.readouterr().out
+
+
+def test_shapes_with_more_dimensions_are_not_guessed() -> None:
+    brain = sb.Brain()
+    brain.thinks_with(sb.flatten())
+    brain.be_wrong_less(sb.zeros(2, 2, 2, 2, 2), [1.5, 2.5], times=1, quiet=True)
+    assert brain.input is None
+    assert brain.guess(sb.zeros(1, 2, 2, 2, 2)) == [
+        pytest.approx(brain.guess(sb.zeros(1, 2, 2, 2, 2))[0])
+    ]
 
 
 def test_answers_again_replaces_the_last_layer() -> None:

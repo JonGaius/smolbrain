@@ -125,3 +125,46 @@ def test_answers_must_be_made_by_a_subclass() -> None:
 def test_answers_from_numbers() -> None:
     assert sb.one_of(3).prepare(sb.numbers([0.0, 2.0])).tolist() == [0, 2]
     assert sb.some_of("a", "b").prepare(sb.numbers([[1.0, 0.0]])).tolist() == [[1, 0]]
+
+
+# ---------------------------------------------------------------- guessing from the data
+
+
+@pytest.mark.parametrize(
+    ("answers", "words"),
+    [
+        (["top", "left", "top", "right"], "one of: left, right, top"),
+        ([["cat", "dog"], [], ["bird"]], "some of: bird, cat, dog"),
+        ([0, 1, 1, 0], "yes or no"),
+        ([True, False], "yes or no"),
+        ([[0], [1]], "yes or no"),
+        ([[1, 0, 1], [0, 0, 1]], "some of 3 choices"),
+        ([1.5, 2.0, 3.25], "a number"),
+        ([32, 50, 68], "a number"),
+        ([1, 2, 3], "a number"),
+        ([[1.5, 2.0], [3.0, 4.0]], "2 numbers"),
+    ],
+)
+def test_answers_from_data(answers: object, words: str) -> None:
+    from smolbrain.brain.outputs import answers_from_data
+
+    assert str(answers_from_data(answers)) == words
+
+
+def test_whole_numbers_from_0_are_not_guessed() -> None:
+    from smolbrain.brain.outputs import answers_from_data
+
+    with pytest.raises(sb.NoAnswerError, match=r"sb\.one_of\(3\)"):
+        answers_from_data([0, 1, 2, 1])
+
+
+def test_looks_at_shortcut_errors() -> None:
+    from smolbrain.brain.inputs import as_looks_at, looks_at_from_data
+
+    assert as_looks_at((4, 4, 3)) == sb.image(4, 4, colors=3)
+    assert looks_at_from_data((5,)) == sb.columns(5)
+    assert looks_at_from_data((4, 4)) == sb.image(4, 4)
+    assert looks_at_from_data((4, 4, 3)) == sb.image(4, 4, colors=3)
+    assert looks_at_from_data((1, 2, 3, 4)) is None
+    with pytest.raises(sb.WrongThingError):
+        as_looks_at((1, 2, 3, 4))

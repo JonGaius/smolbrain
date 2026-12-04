@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from smolbrain.errors import WrongShapeError
+from smolbrain.errors import WrongShapeError, WrongThingError
 
-__all__ = ["LooksAt", "columns", "image"]
+__all__ = ["LooksAt", "as_looks_at", "columns", "image", "looks_at_from_data"]
 
 
 @dataclass(frozen=True)
@@ -53,3 +53,29 @@ def _check_sizes(name: str, *sizes: int) -> None:
                 f"{name}() needs whole numbers of at least 1, got {size!r}.",
                 try_this="sb.columns(8), or sb.image(28, 28)",
             )
+
+
+# ---------------------------------------------------------------- shortcuts
+
+
+def as_looks_at(what: object) -> LooksAt:
+    """``8`` means ``sb.columns(8)``, ``(28, 28)`` means ``sb.image(28, 28)``."""
+    if isinstance(what, LooksAt):
+        return what
+    if isinstance(what, int) and not isinstance(what, bool):
+        return columns(what)
+    if isinstance(what, tuple) and len(what) in (2, 3):
+        return image(*what[:2], colors=what[2] if len(what) == 3 else 1)
+    raise WrongThingError(
+        f"looks_at() needs what one example looks like, got {what!r}.",
+        try_this="brain.looks_at(8) for 8 columns, or brain.looks_at((28, 28)) for images",
+    )
+
+
+def looks_at_from_data(example: tuple[int, ...]) -> LooksAt | None:
+    """What the brain looks at, guessed from the shape of one example."""
+    if len(example) == 1:
+        return columns(example[0])
+    if len(example) in (2, 3):
+        return image(*example[:2], colors=example[2] if len(example) == 3 else 1)
+    return None

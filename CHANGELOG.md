@@ -13,6 +13,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   `sb.a_number`, with named choices), `forget_on_purpose`, `show_me_inside`, `guess`,
   `be_wrong_less`, `how_wrong`, `history`, and the settings `learns_like`, `judged_by`,
   `calm_down`, `slow_down_over_time`, `stop_when_bored`.
+- `sb.Brain` shortcuts: `looks_at(8)` / `looks_at((28, 28))`, `thinks_with(16, 16)`,
+  `answers("cat", "dog")`. Without `looks_at` or `answers`, the brain guesses them from the
+  data on its first `be_wrong_less`, and prints what it guessed (it refuses to guess when
+  whole numbers 0, 1, 2... could be choices or amounts).
 - `sb.forget_on_purpose` (also `Dropout`), active only inside `learning_mode()`.
 - `WrongThingError` (and `ErreurMauvaiseChose`), for the wrong kind of thing.
 - `Backend.chance()`: random numbers between 0 and 1.

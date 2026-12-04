@@ -16,12 +16,12 @@ from collections.abc import Sequence
 from typing import Any
 
 from smolbrain.core import Numbers
-from smolbrain.errors import BadDataError, WrongShapeError, WrongThingError
+from smolbrain.errors import BadDataError, NoAnswerError, WrongShapeError, WrongThingError
 from smolbrain.layers import squash01
 from smolbrain.layers.dense import Activation
 from smolbrain.training.losses import Judge, squared_error, surprise, yes_no_surprise
 
-__all__ = ["Answers", "a_number", "one_of", "some_of", "yes_or_no"]
+__all__ = ["Answers", "a_number", "answers_from_data", "one_of", "some_of", "yes_or_no"]
 
 
 class Answers:
@@ -282,3 +282,41 @@ def _check_between_0_and_1(found: Numbers, problem: str) -> None:
             f"{problem}, but they go from {smallest:g} to {biggest:g}.",
             try_this="sb.a_number(), if the brain should answer any number",
         )
+
+
+# ---------------------------------------------------------------- guessing from the data
+
+
+def answers_from_data(answers: object) -> Answers:
+    """What a brain should answer, guessed from the right answers themselves.
+
+    - names (``"cat"``, ``"dog"``...): one of these names, in alphabetical order;
+    - lists of names (``["cat", "dog"]``, ``[]``...): some of these names;
+    - only 0 and 1 (or ``True`` / ``False``): yes or no;
+    - rows of 0 and 1: some of these choices;
+    - other numbers: a number (or one per column).
+
+    Whole numbers 0, 1, 2... could be choices *or* amounts: the brain refuses to guess.
+    """
+    if _has_text(answers):
+        rows = _as_list(answers)
+        if any(isinstance(row, (list, tuple, set)) for row in rows):
+            names = sorted({str(name) for row in rows for name in _as_list(row)})
+            return some_of(*names)
+        return one_of(*sorted({str(name) for name in rows}))
+
+    found = _as_numbers(answers)
+    columns = found.shape[1] if len(found.shape) == 2 else 1
+    values = set(found.reshape(-1).tolist())
+    if values <= {0.0, 1.0}:
+        return yes_or_no() if columns == 1 else some_of(columns)
+    whole = all(value == int(value) for value in values)
+    if columns == 1 and whole and values == set(range(int(max(values)) + 1)):
+        biggest = int(max(values))
+        raise NoAnswerError(
+            f"the answers are the whole numbers 0 to {biggest}: choices, or amounts? "
+            "the brain won't guess.",
+            try_this=f"brain.answers(sb.one_of({biggest + 1})) for choices, "
+            "or brain.answers(sb.a_number()) for amounts",
+        )
+    return a_number(columns)

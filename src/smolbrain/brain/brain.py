@@ -21,8 +21,8 @@ import re
 from typing import Any
 
 from smolbrain import layers
-from smolbrain.brain.inputs import LooksAt
-from smolbrain.brain.outputs import Answers
+from smolbrain.brain.inputs import LooksAt, as_looks_at, looks_at_from_data
+from smolbrain.brain.outputs import Answers, answers_from_data, one_of
 from smolbrain.core import Numbers, no_blame, zeros
 from smolbrain.errors import NoAnswerError, WrongJudgeError, WrongShapeError, WrongThingError
 from smolbrain.layers import Layer, Neurons, forget_on_purpose
@@ -59,38 +59,39 @@ class Brain(Layer):
 
     # ------------------------------------------------------------ describing it
 
-    def looks_at(self, what: LooksAt) -> None:
-        """What one example looks like: ``sb.columns(8)``, ``sb.image(28, 28)``."""
-        if not isinstance(what, LooksAt):
-            raise WrongThingError(
-                f"looks_at() needs a description of one example, got {what!r}.",
-                try_this="brain.looks_at(sb.columns(8)), or brain.looks_at(sb.image(28, 28))",
-            )
-        self.input = what
+    def looks_at(self, what: LooksAt | int | tuple[int, ...]) -> None:
+        """What one example looks like: ``sb.columns(8)``, ``sb.image(28, 28)``.
 
-    def thinks_with(self, *layers: Layer) -> None:
-        """Add layers, in order. Calling it again adds more after them."""
-        for layer in layers:
-            _check_is_layer(layer)
-        self.layers.extend(layers)
+        Shortcuts: ``8`` for 8 columns, ``(28, 28)`` for 28 x 28 images.
+        Leave it out, and the brain finds out from the first data it learns from.
+        """
+        self.input = as_looks_at(what)
+
+    def thinks_with(self, *layers: Layer | int) -> None:
+        """Add layers, in order. Calling it again adds more after them.
+
+        Shortcut: a number is a layer of that many neurons. ``thinks_with(16, 16)``
+        is ``thinks_with(sb.neurons(16), sb.neurons(16))``.
+        """
+        made = [_as_layer(layer) for layer in layers]
+        self.layers.extend(made)
 
     def forget_on_purpose(self, share: float) -> None:
         """Add a layer that forgets ``share`` of its numbers while learning (dropout)."""
         self.layers.append(forget_on_purpose(share))
 
-    def answers(self, what: Answers) -> None:
+    def answers(self, *what: Answers | str | list[str]) -> None:
         """What the brain answers: ``sb.one_of(10)``, ``sb.yes_or_no()``, ``sb.a_number()``...
 
         This adds the last layer, with the right number of neurons and activation,
         and picks the judge. Calling it again replaces the last layer.
+
+        Shortcut: names are one choice among them. ``answers("cat", "dog")`` is
+        ``answers(sb.one_of("cat", "dog"))``. Leave it out, and the brain guesses
+        from the answers it learns from.
         """
-        if not isinstance(what, Answers):
-            raise WrongThingError(
-                f"answers() needs a kind of answer, got {what!r}.",
-                try_this="sb.one_of(10), sb.yes_or_no(), sb.some_of(5) or sb.a_number()",
-            )
-        self.output = what
-        self.answer_layer = Neurons(what.neurons, then=what.then)
+        self.output = _as_answers(what)
+        self.answer_layer = Neurons(self.output.neurons, then=self.output.then)
 
     # ------------------------------------------------------------ how it learns
 
@@ -133,7 +134,7 @@ class Brain(Layer):
         The judge comes from ``answers()``, and the other settings from
         ``learns_like()``, ``calm_down()``, ``stop_when_bored()``...
         """
-        output = self._needs_answers()
+        output = self._guess_what_is_missing(inputs, answers, quiet)
         history = train_layer(
             self,
             _as_numbers(inputs),
@@ -202,6 +203,22 @@ class Brain(Layer):
 
     # ------------------------------------------------------------ checks
 
+    def _guess_what_is_missing(self, inputs: object, answers: object, quiet: bool) -> Answers:
+        """Before learning: what it looks at and what it answers, if nobody said."""
+        guessed: list[str] = []
+        if self.input is None:
+            example = tuple(_as_numbers(inputs).shape[1:])
+            self.input = looks_at_from_data(example)
+            if self.input is not None:
+                guessed.append(f"looks at {self.input}")
+        if self.output is None:
+            self.output = answers_from_data(answers)
+            self.answer_layer = Neurons(self.output.neurons, then=self.output.then)
+            guessed.append(f"answers {self.output}")
+        if guessed and not quiet:
+            print(f'brain "{self.name}" {" and ".join(guessed)} (guessed from the data)')
+        return self.output
+
     def _needs_answers(self) -> Answers:
         if self.output is None:
             raise NoAnswerError(
@@ -253,9 +270,11 @@ def _as_numbers(data: object) -> Numbers:
     return data if isinstance(data, Numbers) else Numbers(data)
 
 
-def _check_is_layer(layer: object) -> None:
+def _as_layer(layer: object) -> Layer:
     if isinstance(layer, Layer):
-        return
+        return layer
+    if isinstance(layer, int) and not isinstance(layer, bool):
+        return Neurons(layer)
     if isinstance(layer, type) and issubclass(layer, Layer):
         maker = re.sub(r"(?<!^)(?=[A-Z])", "_", layer.__name__).lower()  # ForgetOnPurpose
         made_with = f"sb.{maker}(...)" if hasattr(layers, maker) else f"{layer.__name__}(...)"
@@ -263,8 +282,22 @@ def _check_is_layer(layer: object) -> None:
     elif callable(layer):
         hint = "activations go inside neurons: sb.neurons(16, then=sb.squash01)"
     else:
-        hint = "layers are made with sb.neurons(16), sb.flatten()..."
+        hint = "a number of neurons, like 16, or layers like sb.neurons(16), sb.flatten()..."
     raise WrongThingError(f"thinks_with() needs layers, got {layer!r}.", try_this=hint)
+
+
+def _as_answers(what: tuple[Answers | str | list[str], ...]) -> Answers:
+    if len(what) == 1 and isinstance(what[0], Answers):
+        return what[0]
+    if len(what) == 1 and isinstance(what[0], list):
+        what = tuple(what[0])  # answers(["cat", "dog"]) works too
+    names = [name for name in what if isinstance(name, str)]
+    if what and len(names) == len(what):
+        return one_of(*names)
+    raise WrongThingError(
+        f"answers() needs a kind of answer, or the names of the choices. got {what!r}.",
+        try_this='brain.answers("cat", "dog"), sb.yes_or_no(), sb.some_of(5) or sb.a_number()',
+    )
 
 
 def _is_smolbrain_judge(judge: Judge) -> bool:
