@@ -52,7 +52,7 @@ print(sb.__version__)
 | 1 | [Ton cerveau n'est que des nombres](./01-nombres) | ✅ Prêt |
 | 2 | [Les briques : neurones et couches](./02-neurones) | ✅ Prêt |
 | 3 | [Se tromper moins : loss, optimiseurs, entraînement](./03-se-tromper-moins) | ✅ Prêt |
-| 4 | Construire un cerveau | À venir |
+| 4 | [Construire un cerveau](./04-construire-un-cerveau) | ✅ Prêt |
 
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 

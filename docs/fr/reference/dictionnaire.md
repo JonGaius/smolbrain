@@ -56,6 +56,8 @@ import smolbrain.fr as sb
 
 ## 2. Construire un cerveau
 
+> ✅ **Disponible depuis le chapitre 4**, avec les noms anglais : `sb.Brain`, `looks_at` (`sb.columns`, `sb.image`), `thinks_with`, `answers` (`sb.one_of`, `sb.yes_or_no`, `sb.some_of`, `sb.a_number`), `forget_on_purpose`, `show_me_inside` et `guess`. Voir le [chapitre 4](/fr/livre/04-construire-un-cerveau).
+
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
 | `sb.Cerveau("nom")` | `Brain` | Crée un modèle vide |
@@ -157,7 +159,7 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 ## 5. Apprendre
 
 > ✅ **Disponible depuis le chapitre 3**, avec les noms anglais : `sb.be_wrong_less(cerveau, entrees, reponses, times=, judged_by=, learns_like=, step=, carefully=, bite_size=, calm_down=, slow_down_over_time=, stop_when_bored=, quiet=)`, qui renvoie un `History`, et `sb.how_wrong(...)`. Juges : `squared_error`, `surprise`, `yes_no_surprise`. Pas : `SmartSteps` (Adam), `PlainSteps` (SGD). Voir le [chapitre 3](/fr/livre/03-se-tromper-moins).
-> Les méthodes `cerveau.*` ci-dessous arrivent avec `sb.Brain` au chapitre 4 ; les sauvegardes au chapitre 7.
+> Depuis le chapitre 4, ce sont aussi des méthodes du cerveau : `brain.be_wrong_less(entrees, reponses, ...)`, `brain.learns_like(...)`, `brain.calm_down()`... Les sauvegardes arrivent au chapitre 7.
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
@@ -302,6 +304,7 @@ Avec `smolbrain.fr`, les messages s'affichent en français. Les erreurs françai
 | `ErreurPasDeGpu` | `NoGpuError` | `tourner_sur("gpu")` sans GPU | `pas de GPU trouvé. utilise tourner_sur("auto") et je prendrai ce que tu as.` |
 | `ErreurIntrouvable` | `NotFoundError` | Fichier ou modèle introuvable | `pas de fichier "chifres.smol". tu voulais dire "chiffres.smol" ?` |
 | `ErreurRienABlamer` | `NothingToBlameError` | `trouver_les_coupables()` sans aucun `a_blamer=True` | `rien à blâmer ici : aucun des nombres de départ n'a été créé avec a_blamer=True.` |
+| `ErreurMauvaiseChose` | `WrongThingError` | La mauvaise sorte de chose (une fonction au lieu d'une couche…) | `reflechit_avec() veut des couches, pas une fonction. essaie : les activations vont dans les neurones.` |
 
 ### Alertes
 

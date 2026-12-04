@@ -356,4 +356,4 @@ The answers are big (up to 104), so the default steps of 0.01 are far too small:
 - **Bites** split the data, with one step per bite, shuffled every round.
 - When it goes wrong: `carefully=True`, `calm_down=1.0`, `stop_when_bored=10`, `slow_down_over_time=True`.
 
-**Next:** in chapter 4, `sb.Brain` builds the brain for you, chooses the right judge, and reads like a book: `brain.looks_at(...)`, `brain.thinks_with(...)`, `brain.answers(...)`.
+**Next:** in [chapter 4](./04-building-a-brain), `sb.Brain` builds the brain for you, chooses the right judge, and reads like a book: `brain.looks_at(...)`, `brain.thinks_with(...)`, `brain.answers(...)`.

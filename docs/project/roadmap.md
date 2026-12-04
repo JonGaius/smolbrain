@@ -9,8 +9,8 @@ dictionary entries and book page (English and French) all exist.
 | 1 | Your brain is just numbers: tensors and autograd | `core`, `backend` | ✅ Done |
 | 2 | The building blocks: neurons and activations | `layers` | ✅ Done |
 | 3 | Being wrong less: losses, optimizers, training loop | `training` | ✅ Done |
-| 4 | Building a brain: `sb.Brain` | `brain` | ⏳ Next |
-| 5 | What the brain learns from: datasets and loaders | `data` | |
+| 4 | Building a brain: `sb.Brain` | `brain` | ✅ Done |
+| 5 | What the brain learns from: datasets and loaders | `data` | ⏳ Next |
 | 6 | Checking its work: `prove_it`, `why`, plots | `observe` | |
 | 7 | Keeping a brain around: `.smol` files | `storage` | |
 | 8 | Seeing things: convolutions and pooling | `layers` | |

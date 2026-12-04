@@ -52,6 +52,7 @@ export default defineConfig({
                 { text: '1. Your brain is just numbers', link: '/book/01-numbers' },
                 { text: '2. Neurons and layers', link: '/book/02-neurons' },
                 { text: '3. Being wrong less', link: '/book/03-being-wrong-less' },
+                { text: '4. Building a brain', link: '/book/04-building-a-brain' },
               ],
             },
             {
@@ -98,6 +99,7 @@ export default defineConfig({
                 { text: "1. Ton cerveau n'est que des nombres", link: '/fr/livre/01-nombres' },
                 { text: '2. Neurones et couches', link: '/fr/livre/02-neurones' },
                 { text: '3. Se tromper moins', link: '/fr/livre/03-se-tromper-moins' },
+                { text: '4. Construire un cerveau', link: '/fr/livre/04-construire-un-cerveau' },
               ],
             },
             {

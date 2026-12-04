@@ -358,4 +358,4 @@ Les réponses sont grandes (jusqu'à 104), donc les pas par défaut de 0.01 sont
 - Les **bouchées** découpent les données, avec un pas par bouchée, mélangées à chaque tour.
 - Quand ça se passe mal : `carefully=True`, `calm_down=1.0`, `stop_when_bored=10`, `slow_down_over_time=True`.
 
-**Ensuite :** au chapitre 4, `sb.Brain` construit le cerveau pour toi, choisit le bon juge, et se lit comme un livre : `brain.looks_at(...)`, `brain.thinks_with(...)`, `brain.answers(...)`.
+**Ensuite :** au [chapitre 4](./04-construire-un-cerveau), `sb.Brain` construit le cerveau pour toi, choisit le bon juge, et se lit comme un livre : `brain.looks_at(...)`, `brain.thinks_with(...)`, `brain.answers(...)`.

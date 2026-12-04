@@ -48,7 +48,7 @@ print(sb.__version__)
 | 1 | [Your brain is just numbers](./01-numbers) | ✅ Ready |
 | 2 | [The building blocks: neurons and layers](./02-neurons) | ✅ Ready |
 | 3 | [Being wrong less: losses, optimizers, training](./03-being-wrong-less) | ✅ Ready |
-| 4 | Building a brain | Coming |
+| 4 | [Building a brain](./04-building-a-brain) | ✅ Ready |
 
 The full plan is on the [roadmap](/project/roadmap).
 

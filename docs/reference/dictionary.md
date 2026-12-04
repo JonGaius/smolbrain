@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 5 (`sb.be_wrong_less` and its options, judges, steps), and in section 3 `sb.neurons`, `sb.flatten`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 5 (training, judges, steps), and in section 3 `sb.neurons`, `sb.flatten`, `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -52,6 +52,8 @@ import smolbrain as sb
 ---
 
 ## 2. Construire un cerveau
+
+> ✅ **Disponible depuis le chapitre 4** : `sb.Brain` (`Model`), `looks_at` avec `sb.columns` et `sb.image`, `thinks_with`, `answers` avec `sb.one_of`, `sb.yes_or_no`, `sb.some_of` et `sb.a_number` (les choix peuvent avoir des noms : `sb.one_of("cat", "dog")`), `forget_on_purpose`, `show_me_inside`, et `brain.guess(x)` en avance (section 8). `sb.text()` et `sb.next_word()` arrivent au chapitre 11.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
@@ -154,10 +156,12 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 
 ## 5. Apprendre
 
+> ✅ **Depuis le chapitre 4**, les méthodes du cerveau : `brain.be_wrong_less(inputs, answers, times=, step=, carefully=, bite_size=, quiet=)`, `brain.how_wrong(inputs, answers)`, `learns_like`, `judged_by` (refuse les juges qui ne collent pas avec `answers()`), `slow_down_over_time`, `calm_down`, `stop_when_bored`, et `brain.history`. Les données passent dans l'appel jusqu'au chapitre 5 (`here_is_stuff`).
+>
 > ✅ **Disponible depuis le chapitre 3**, en fonction : `sb.be_wrong_less(brain, inputs, answers, times=, judged_by=, learns_like=, step=, carefully=, bite_size=, calm_down=, slow_down_over_time=, stop_when_bored=, quiet=)` (alias `train`), qui renvoie un `History`, et `sb.how_wrong(brain, inputs, answers)` (alias `compute_loss`).
 > Juges : `sb.squared_error` (`mse`), `sb.surprise` (`cross_entropy`), `sb.yes_no_surprise` (`binary_cross_entropy`).
 > Pas : `sb.SmartSteps` (`Adam`, par défaut), `sb.PlainSteps` (`SGD`), et `"adamw"`. Rails : `sb.calm_down(numbers, limit)` (`clip_gradients`).
-> Les méthodes `brain.*` ci-dessous arrivent avec `sb.Brain` au chapitre 4 ; `save_progress_every` et `continue_from` au chapitre 7.
+> `save_progress_every` et `continue_from` arrivent au chapitre 7.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
@@ -301,6 +305,7 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 | `NoGpuError` | `run_on("gpu")` sans GPU | `no GPU found. use run_on("auto") and I'll use what you have.` |
 | `NotFoundError` | Fichier ou modèle introuvable | `no file "digts.smol". did you mean "digits.smol"?` |
 | `NothingToBlameError` | `find_who_to_blame()` sans aucun `blame_me=True` | `nothing here can be blamed: none of the numbers that made this one were created with blame_me=True.` |
+| `WrongThingError` | La mauvaise sorte de chose (une fonction au lieu d'une couche…) | `thinks_with() needs layers, got <function squash01>. try: activations go inside neurons: sb.neurons(16, then=sb.squash01)` |
 
 ### Warnings
 
