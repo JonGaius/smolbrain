@@ -1,0 +1,399 @@
+# smolbrain — Dictionary
+
+> Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
+> Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
+
+```python
+import smolbrain as sb
+```
+
+---
+
+## 0. Les règles de la lib
+
+1. **Deux étages.**
+   - En haut, `sb.Brain` : l'API qui se lit comme un livre.
+   - En bas, `sb.numbers` + l'autograd : l'API bas niveau, quand l'étage du haut ne suffit plus.
+2. **Des défauts intelligents.** Tout a une valeur par défaut raisonnable (optimiseur, loss, matériel, taille de batch). On ne règle que ce qu'on veut.
+3. **Aucune magie cachée.** Tout ce que la lib décide seule peut être expliqué avec `.why()`.
+4. **Des erreurs qui enseignent.** Chaque message explique le problème et dit quoi faire.
+5. **Chaque nom fun a un alias sérieux.** `be_wrong_less()` et `train()` font exactement la même chose.
+
+---
+
+## 1. Les bases : nombres et autograd (étage du bas)
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `sb.numbers([[1, 2], [3, 4]])` | `tensor()` | Crée un tenseur |
+| `sb.zeros(3, 4)` / `sb.ones(3, 4)` | `zeros()` / `ones()` | Tenseur rempli de 0 ou de 1 |
+| `sb.random(3, 4)` | `randn()` | Tenseur de nombres aléatoires |
+| `x.shape` | `shape` | La forme du tenseur |
+| `x.reshape(4, 3)` | `reshape()` | Change la forme sans changer les nombres |
+| `x.flatten()` | `flatten()` | Met tout sur une seule ligne |
+| `a @ b` | `matmul()` | Multiplication de matrices |
+| `sb.numbers(..., blame_me=True)` | `requires_grad=True` | Ce tenseur pourra recevoir sa part du blâme (gradient) |
+| `loss.find_who_to_blame()` | `backward()` | Calcule les gradients : quelle part de l'erreur revient à chaque nombre |
+| `x.blame` | `grad` | Le gradient de `x` |
+| `x.forget_blame()` | `zero_grad()` | Remet le gradient à zéro |
+| `with sb.no_blame():` | `no_grad()` | Calcule sans suivre les gradients (plus rapide, moins de mémoire) |
+| `sb.draw_blame_graph(loss)` | `plot_graph()` | Dessine le graphe de calcul, pour voir d'où vient le blâme |
+
+---
+
+## 2. Construire un cerveau
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `sb.Brain("name")` | `Model` | Crée un modèle vide |
+| `brain.looks_at(sb.image(28, 28))` | `input()` | Définit la forme des entrées |
+| `brain.looks_at(sb.columns(8))` | `input()` | Entrée = 8 colonnes de chiffres (tableau, CSV) |
+| `brain.looks_at(sb.text())` | `input()` | Entrée = du texte |
+| `brain.thinks_with(layer1, layer2, ...)` | `layers()` | Ajoute des couches (voir section 3) |
+| `brain.answers(sb.one_of(10))` | `output()` | Sortie = un choix parmi 10 (classification) |
+| `brain.answers(sb.yes_or_no())` | `output()` | Sortie = oui/non (classification binaire) |
+| `brain.answers(sb.a_number())` | `output()` | Sortie = un nombre (régression) |
+| `brain.answers(sb.some_of(5))` | `output()` | Sortie = plusieurs choix possibles en même temps (multi-label) |
+| `brain.answers(sb.next_word())` | `output()` | Sortie = le mot suivant (modèle de langage) |
+| `brain.forget_on_purpose(0.2)` | `dropout()` | Oublie 20 % des neurones au hasard pour ne pas apprendre par cœur |
+| `brain.show_me_inside()` | `summary()` | Affiche les couches, le nombre de poids et la taille du modèle |
+
+**Faire sa propre couche :**
+
+```python
+class Doubler(sb.Layer):
+    def think(self, x):        # alias: forward()
+        return x * 2
+```
+
+---
+
+## 3. Les types de couches
+
+### Couches
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `sb.neurons(128)` | `Dense` / `Linear` | Couche classique : 128 neurones connectés à tout |
+| `sb.pattern_finder(32, size=3)` | `Conv2d` | Cherche des motifs (bords, formes) dans une image |
+| `sb.shrink(2)` | `MaxPool2d` | Réduit l'image en gardant l'essentiel |
+| `sb.flatten()` | `Flatten` | Transforme une image en une ligne de nombres |
+| `sb.word_to_numbers(vocab=5000, size=64)` | `Embedding` | Transforme chaque mot en liste de nombres |
+| `sb.remembers_order(64)` | `LSTM` / `GRU` | Lit une séquence dans l'ordre et s'en souvient |
+| `sb.pay_attention(heads=4)` | `MultiHeadAttention` | Chaque mot regarde les autres mots pour se comprendre |
+| `sb.thinking_block(size=128, heads=4)` | `TransformerBlock` | Un bloc de transformer complet (attention + neurones) |
+| `sb.position_tag()` | `PositionalEncoding` | Dit à chaque mot à quelle place il est |
+| `sb.keep_it_steady()` | `LayerNorm` / `BatchNorm` | Garde les nombres dans une plage raisonnable pendant l'apprentissage |
+| `sb.shortcut(block)` | `Residual` | Laisse l'info passer à côté d'un bloc. Aide les réseaux profonds |
+
+### Activations
+
+Par défaut, `sb.neurons()` utilise `ignore_negatives`. Pour changer : `sb.neurons(128, then=sb.squash01)`.
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `sb.ignore_negatives` | `ReLU` | Remplace les nombres négatifs par 0. C'est tout. |
+| `sb.smooth_ignore_negatives` | `GELU` | Pareil, mais en douceur (utilisé dans les LLM) |
+| `sb.squash01` | `Sigmoid` | Écrase tout entre 0 et 1 |
+| `sb.squash_both_ways` | `Tanh` | Écrase tout entre -1 et 1 |
+| `sb.into_percentages` | `Softmax` | Transforme des scores en pourcentages qui font 100 % |
+
+---
+
+## 4. Les données
+
+### Charger
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `sb.from_folder("cats_and_dogs/")` | `ImageFolder` | Charge des images. Le nom de chaque sous-dossier = la réponse |
+| `sb.from_csv("houses.csv", answer="price")` | `read_csv()` | Charge un tableau, avec la colonne à prédire |
+| `sb.from_text("book.txt")` | `TextDataset` | Charge du texte brut |
+| `sb.from_lists(inputs, answers)` | `TensorDataset` | Charge des données déjà en mémoire |
+
+### Datasets intégrés
+
+| Fonction | Alias | Ce que c'est |
+|---|---|---|
+| `sb.datasets.digits()` | `MNIST` | Chiffres écrits à la main |
+| `sb.datasets.clothes()` | `FashionMNIST` | Petites images de vêtements |
+| `sb.datasets.flowers()` | `Iris` | 150 fleurs mesurées, le classique |
+| `sb.datasets.houses()` | `California Housing` | Prix de maisons, pour la régression |
+| `sb.datasets.shakespeare()` | `TinyShakespeare` | Du texte pour entraîner un mini LLM |
+
+### Préparer
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `brain.here_is_stuff(data)` | `fit_data()` | Donne les données d'entraînement |
+| `sb.split(data, keep_for_later=0.2)` | `train_test_split()` | Met 20 % des données de côté pour tester plus tard |
+| `sb.shuffle(data)` | `shuffle()` | Mélange, pour que le cerveau ne retienne pas l'ordre |
+| `sb.make_it_fair(data)` | `normalize()` | Met toutes les valeurs à la même échelle |
+| `sb.mess_with_it(flip=True, rotate=15, zoom=0.1)` | `augment()` | Crée des variantes des images (retournées, tournées…) pour avoir plus d'exemples |
+| `sb.peek(data, 5)` | `head()` | Montre 5 exemples, pour vérifier ce qu'on donne au cerveau |
+
+---
+
+## 5. Apprendre
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `brain.be_wrong_less(times=5)` | `train()` | Entraîne pendant 5 epochs. Parce que c'est exactement ce qu'est l'entraînement |
+| `brain.be_wrong_less(times=5, carefully=True)` | `train(lr=small)` | Learning rate plus petit : plus lent mais plus sûr |
+| `brain.be_wrong_less(times=5, step=0.001)` | `train(lr=0.001)` | Learning rate exact, pour ceux qui savent |
+| `brain.how_wrong()` | `loss()` | Mesure à quel point le cerveau se trompe |
+| `brain.learns_like("adam")` | `optimizer=` | Choisit la méthode d'apprentissage (`"adam"` par défaut, `"sgd"`, `"adamw"`…) |
+| `brain.judged_by("cross_entropy")` | `loss=` | Choisit comment on mesure l'erreur (choisie automatiquement selon `answers()`) |
+| `brain.slow_down_over_time()` | `lr_scheduler` | Réduit le learning rate au fil de l'entraînement |
+| `brain.calm_down()` | `clip_gradients()` | Empêche le cerveau de sur-réagir à une erreur |
+| `brain.stop_when_bored(patience=3)` | `early_stopping()` | Arrête si ça ne progresse plus pendant 3 rounds |
+| `brain.save_progress_every(1)` | `checkpoint()` | Sauvegarde après chaque round, au cas où |
+| `brain.continue_from("checkpoint.smol")` | `resume()` | Reprend un entraînement interrompu |
+| `sb.same_luck(42)` | `seed()` | Même hasard à chaque fois : des résultats reproductibles |
+
+---
+
+## 6. Économiser les ressources
+
+Le cœur de smolbrain.
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `brain.budget()` | `estimate_memory()` | Estime la mémoire nécessaire **avant** de lancer quoi que ce soit |
+| `sb.what_can_i_afford()` | `system_info()` | Montre la RAM, la VRAM et les cœurs disponibles |
+| `brain.bite_size(32)` | `batch_size=` | Nombre d'exemples traités en même temps (moins = moins de mémoire) |
+| `brain.pretend_bigger_bites(4)` | `gradient_accumulation` | Simule un batch 4× plus gros sans la mémoire qui va avec |
+| `brain.use_smaller_numbers()` | `mixed_precision` | Calcule en 16 bits au lieu de 32 : deux fois moins de mémoire |
+| `brain.trade_speed_for_memory()` | `gradient_checkpointing` | Recalcule au lieu de stocker : plus lent, mais beaucoup moins de mémoire |
+| `brain.fit_in("4GB")` | `quantize()` | Compresse le modèle pour qu'il tienne dans cette mémoire (choisit int8/int4 tout seul) |
+| `brain.load_only_when_needed()` | `mmap` / `lazy_load` | Lit les poids sur le disque au lieu de tout mettre en RAM |
+| `brain.trim_useless(0.3)` | `prune()` | Supprime les 30 % de connexions les moins utiles |
+| `big.teach(small)` | `distill()` | Un gros cerveau entraîne un petit à l'imiter |
+
+---
+
+## 7. Le matériel
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `brain.run_on("auto")` | `to(device)` | Choisit le meilleur matériel disponible (par défaut) |
+| `brain.run_on("cpu" / "gpu" / "apple")` | `to("cuda")` / `to("mps")` | Force un matériel précis |
+| `sb.what_do_i_have()` | `device_info()` | Liste le matériel détecté |
+| `brain.use_cores(4)` | `num_threads` | Nombre de cœurs CPU à utiliser |
+
+---
+
+## 8. Vérifier et observer
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `brain.prove_it(test_data)` | `evaluate()` | Teste sur des données jamais vues |
+| `brain.guess(x)` | `predict()` | Fait une prédiction. Un modèle devine, toujours |
+| `brain.how_sure(x)` | `predict_proba()` | Donne le niveau de confiance de la prédiction |
+| `brain.show_progress()` | `plot_history()` | Dessine la courbe de l'erreur au fil des rounds |
+| `brain.history` | `history` | Les chiffres bruts de chaque round |
+| `brain.where_it_fails(test_data)` | `confusion_matrix()` | Montre ce qu'il confond (ex : les 4 pris pour des 9) |
+| `brain.worst_guesses(test_data, 10)` | `top_errors()` | Les 10 exemples où il s'est le plus trompé |
+| `brain.what_it_looks_at(image)` | `saliency_map()` | Montre quelles parties de l'image ont compté |
+| `brain.why()` | `explain()` | Explique ses choix (architecture, réglages auto, quantization, résultats) |
+
+---
+
+## 9. Réutiliser un cerveau existant (transfer learning)
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `sb.summon("image-brain-small")` | `from_pretrained()` | Charge un modèle **déjà entraîné** par quelqu'un d'autre |
+| `brain.dont_touch(brain.layers[:-1])` | `freeze()` | Ces couches n'apprennent plus |
+| `brain.touch_again()` | `unfreeze()` | Elles réapprennent |
+| `brain.new_answers(sb.one_of(3))` | `replace_head()` | Remplace la sortie pour une nouvelle tâche |
+
+---
+
+## 10. Les LLM
+
+### Utiliser
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `sb.summon("tiny-llm-1B")` | `from_pretrained()` | Charge un LLM existant |
+| `llm.fit_in("4GB")` | `quantize()` | Compresse le modèle pour qu'il tienne en mémoire |
+| `llm.make_stuff_up("prompt")` | `generate()` | Génère du texte. Littéralement ce que fait un LLM |
+| `llm.make_stuff_up("...", weirdness=0.8)` | `temperature=` | Plus c'est haut, plus c'est créatif (et faux) |
+| `llm.make_stuff_up("...", max_words=200)` | `max_tokens=` | Limite la longueur de la réponse |
+| `llm.make_stuff_up("...", stop_at="\n\n")` | `stop=` | S'arrête quand ce texte apparaît |
+| `llm.make_stuff_up("...", live=True)` | `stream=True` | Affiche les mots au fur et à mesure |
+| `llm.act_like("a grumpy librarian")` | `system_prompt` | Donne un rôle au modèle |
+| `llm.talk()` | `chat()` | Lance une conversation dans le terminal |
+| `llm.talk_with(history)` | `chat(messages)` | Continue une conversation existante |
+| `llm.remember_up_to(2048)` | `context_length` | Taille de la mémoire de conversation (en tokens) |
+
+### Les tokens
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `llm.chop("hello world")` | `tokenize()` | Découpe le texte en morceaux (tokens) |
+| `llm.unchop(tokens)` | `detokenize()` | Recolle les morceaux en texte |
+| `llm.count_pieces("hello world")` | `count_tokens()` | Nombre de tokens dans un texte |
+| `sb.make_chopper(text, vocab=5000)` | `train_tokenizer()` | Crée son propre découpeur à partir d'un texte |
+
+### Créer et entraîner
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `sb.Blabber(size="10M")` | `GPT()` | Crée un petit LLM vide (10 millions de poids) |
+| `llm.learn_a_bit_more("my_notes/")` | `finetune()` | Fine-tuning léger (LoRA en coulisses) |
+| `llm.learn_a_bit_more("...", fit_in="6GB")` | `QLoRA` | Fine-tuning sur un modèle compressé, pour les petites machines |
+| `llm.merge_what_it_learned()` | `merge_lora()` | Fusionne le fine-tuning dans le modèle |
+
+---
+
+## 11. Sauvegarder, charger, exporter
+
+| Fonction | Alias | Ce que ça fait vraiment |
+|---|---|---|
+| `brain.keep("digits.smol")` | `save()` | Sauvegarde **ton** modèle |
+| `sb.open("digits.smol")` | `load()` | Recharge **ton** modèle |
+| `sb.summon("name")` | `from_pretrained()` | Charge un modèle pré-entraîné (voir sections 9 et 10) |
+| `brain.weigh()` | `size()` | Taille du modèle en mémoire et sur le disque |
+| `brain.pack_for("onnx")` | `export()` | Exporte pour l'utiliser ailleurs (`"onnx"`, `"gguf"`) |
+
+---
+
+## 12. Erreurs et warnings
+
+Règle : chaque message **explique le problème** et **dit quoi faire**.
+
+### Erreurs
+
+| Nom | Quand | Exemple de message |
+|---|---|---|
+| `WrongShapeError` | Entrée de mauvaise forme | `I expected (784,), you gave me (28, 28). try sb.flatten().` |
+| `TooBigError` | Pas assez de mémoire | `this needs 12GB. you have 4GB. try brain.fit_in("4GB") or brain.bite_size(8).` |
+| `GaveUpError` | La loss devient NaN | `the numbers exploded. try brain.calm_down() or carefully=True.` |
+| `NoDataError` | Entraînement sans données | `be wrong less... at what? use here_is_stuff() first.` |
+| `BadDataError` | Données vides, NaN ou corrompues | `row 1337 has no value in "price". fix it or use sb.make_it_fair(data, fill_missing=True).` |
+| `NoAnswerError` | `answers()` jamais défini | `I know how to look and think, but not what to answer. use brain.answers().` |
+| `WrongJudgeError` | La loss ne colle pas avec la sortie | `you want one_of(10) but judged_by("mse"). use "cross_entropy" or let me choose.` |
+| `NoGpuError` | `run_on("gpu")` sans GPU | `no GPU found. use run_on("auto") and I'll use what you have.` |
+| `NotFoundError` | Fichier ou modèle introuvable | `no file "digts.smol". did you mean "digits.smol"?` |
+
+### Warnings
+
+| Nom | Quand | Exemple de message |
+|---|---|---|
+| `MemorizedItWarning` | Overfitting | `100% on training, 54% on test. it memorized instead of learning. try forget_on_purpose(0.3) or more data.` |
+| `NotLearningWarning` | La loss ne bouge pas | `wrong the same amount for 10 rounds. try a bigger brain or a bigger step.` |
+| `TooSlowWarning` | Tourne sur CPU alors qu'un GPU est dispo | `you have a GPU and I'm on CPU. try run_on("auto").` |
+| `UnfairDataWarning` | Classes déséquilibrées | `95% of your examples are "cat". I could say "cat" every time and be 95% right.` |
+| `TooMuchChoppingWarning` | Le prompt dépasse la mémoire du LLM | `your prompt is 3000 tokens, I remember 2048. the beginning will be forgotten.` |
+
+---
+
+## 13. Exemples complets
+
+### Reconnaître des chiffres
+
+```python
+import smolbrain as sb
+
+brain = sb.Brain("digit guesser")
+brain.looks_at(sb.image(28, 28))
+brain.thinks_with(
+    sb.pattern_finder(32, size=3),
+    sb.shrink(2),
+    sb.flatten(),
+    sb.neurons(128),
+)
+brain.forget_on_purpose(0.2)
+brain.answers(sb.one_of(10))
+
+train, test = sb.split(sb.datasets.digits(), keep_for_later=0.2)
+
+brain.here_is_stuff(train)
+brain.be_wrong_less(times=5)
+brain.show_progress()
+
+brain.prove_it(test)
+# right 98% of the time. wrong the rest. like everyone.
+
+brain.where_it_fails(test)
+# mostly confuses 4 and 9. fair.
+
+brain.keep("digits.smol")
+```
+
+### Prédire un prix (tableau CSV)
+
+```python
+houses = sb.from_csv("houses.csv", answer="price")
+houses = sb.make_it_fair(houses)
+
+brain = sb.Brain("house pricer")
+brain.looks_at(sb.columns(8))
+brain.thinks_with(sb.neurons(64), sb.neurons(32))
+brain.answers(sb.a_number())
+
+brain.here_is_stuff(houses)
+brain.stop_when_bored(patience=5)
+brain.be_wrong_less(times=50, carefully=True)
+
+brain.guess(my_house)
+# 312,000 (give or take 18,000)
+```
+
+### Réutiliser un cerveau existant
+
+```python
+brain = sb.summon("image-brain-small")
+brain.dont_touch(brain.layers[:-1])
+brain.new_answers(sb.one_of(2))
+
+brain.here_is_stuff(sb.from_folder("cats_and_dogs/"))
+brain.be_wrong_less(times=3)
+```
+
+### Un mini LLM de zéro
+
+```python
+text = sb.datasets.shakespeare()
+
+llm = sb.Blabber(size="10M")
+llm.budget()
+# needs ~400MB to train. you have 8GB. go ahead.
+
+llm.here_is_stuff(text)
+llm.use_smaller_numbers()
+llm.be_wrong_less(times=10)
+
+llm.make_stuff_up("To be or", live=True)
+```
+
+### Fine-tuner un LLM sur une petite machine
+
+```python
+llm = sb.summon("tiny-llm-1B")
+llm.learn_a_bit_more("my_notes/", fit_in="6GB")
+llm.act_like("a patient teacher")
+llm.talk()
+
+llm.why()
+# went int4 + LoRA to fit in 6GB. you lose a bit of quality, you keep your RAM.
+```
+
+### L'étage du bas : autograd à la main
+
+```python
+w = sb.numbers([0.5], blame_me=True)
+x = sb.numbers([2.0])
+target = sb.numbers([3.0])
+
+for _ in range(20):
+    guess = w * x
+    loss = (guess - target) ** 2
+    loss.find_who_to_blame()
+    w.data -= 0.1 * w.blame
+    w.forget_blame()
+
+print(w)   # ~1.5
+```

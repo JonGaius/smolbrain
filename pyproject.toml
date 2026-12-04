@@ -1,0 +1,120 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "smolbrain"
+dynamic = ["version"]
+description = "A tiny deep learning library that reads like a book. Small brain, low RAM."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "JonGaius" }]
+keywords = ["deep-learning", "neural-networks", "llm", "education", "autograd"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Education",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.urls]
+Repository = "https://github.com/JonGaius/smolbrain"
+Issues = "https://github.com/JonGaius/smolbrain/issues"
+Changelog = "https://github.com/JonGaius/smolbrain/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.8",
+    "mypy>=1.11",
+    "import-linter>=2.1",
+    "pre-commit>=3.7",
+]
+
+# ---------------------------------------------------------------- build
+
+[tool.hatch.version]
+path = "src/smolbrain/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/smolbrain"]
+
+# ---------------------------------------------------------------- lint
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "N",        # pep8-naming
+    "SIM",      # simplify
+    "RUF",      # ruff-specific
+    "PT",       # pytest style
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["N802"]
+# French names start with "Erreur"/"Alerte" on purpose.
+"src/smolbrain/fr/errors.py" = ["N818"]
+
+# ---------------------------------------------------------------- types
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["src", "tests"]
+warn_unreachable = true
+
+# ---------------------------------------------------------------- tests
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+markers = [
+    "slow: long-running tests (training loops, downloads)",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["smolbrain"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+# ---------------------------------------------------------------- architecture
+# Higher layers may import lower ones, never the reverse.
+# `|` = siblings that must stay independent of each other.
+
+[tool.importlinter]
+root_package = "smolbrain"
+
+[[tool.importlinter.contracts]]
+name = "Layered architecture"
+type = "layers"
+layers = [
+    "smolbrain.fr",
+    "smolbrain.llm",
+    "smolbrain.brain",
+    "smolbrain.training | smolbrain.observe | smolbrain.storage",
+    "smolbrain.efficiency",
+    "smolbrain.layers | smolbrain.data",
+    "smolbrain.core",
+    "smolbrain.backend | smolbrain.hardware",
+]

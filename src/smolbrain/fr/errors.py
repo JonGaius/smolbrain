@@ -1,0 +1,104 @@
+"""Erreurs et alertes en français.
+
+Chaque classe hérite de sa jumelle anglaise : ``except WrongShapeError``
+attrape aussi ``ErreurMauvaiseForme``.
+
+Dictionnaire, section 12.
+"""
+
+from __future__ import annotations
+
+from smolbrain.errors import (
+    BadDataError,
+    GaveUpError,
+    MemorizedItWarning,
+    NoAnswerError,
+    NoDataError,
+    NoGpuError,
+    NotFoundError,
+    NotLearningWarning,
+    TooBigError,
+    TooMuchChoppingWarning,
+    TooSlowWarning,
+    UnfairDataWarning,
+    WrongJudgeError,
+    WrongShapeError,
+)
+
+__all__ = [
+    "AlerteDonneesInjustes",
+    "AlerteParCoeur",
+    "AlertePasDeProgres",
+    "AlerteTropLent",
+    "AlerteTropLong",
+    "ErreurAbandon",
+    "ErreurDonneesPourries",
+    "ErreurIntrouvable",
+    "ErreurMauvaisJuge",
+    "ErreurMauvaiseForme",
+    "ErreurPasDeDonnees",
+    "ErreurPasDeGpu",
+    "ErreurPasDeReponse",
+    "ErreurTropGros",
+]
+
+# ---------------------------------------------------------------- erreurs
+
+
+class ErreurMauvaiseForme(WrongShapeError):
+    """L'entrée n'a pas la forme attendue."""
+
+
+class ErreurTropGros(TooBigError):
+    """Le modèle ou le batch ne tient pas en mémoire."""
+
+
+class ErreurAbandon(GaveUpError):
+    """Les nombres ont explosé pendant l'entraînement."""
+
+
+class ErreurPasDeDonnees(NoDataError):
+    """L'entraînement a été lancé sans données."""
+
+
+class ErreurDonneesPourries(BadDataError):
+    """Les données sont vides, contiennent des NaN ou sont corrompues."""
+
+
+class ErreurPasDeReponse(NoAnswerError):
+    """``repond()`` n'a jamais été appelé."""
+
+
+class ErreurMauvaisJuge(WrongJudgeError):
+    """La loss ne correspond pas au type de réponse."""
+
+
+class ErreurPasDeGpu(NoGpuError):
+    """Un GPU a été demandé mais aucun n'a été trouvé."""
+
+
+class ErreurIntrouvable(NotFoundError):
+    """Fichier, modèle ou dataset introuvable."""
+
+
+# ---------------------------------------------------------------- alertes
+
+
+class AlerteParCoeur(MemorizedItWarning):
+    """Overfitting : appris par cœur au lieu de comprendre."""
+
+
+class AlertePasDeProgres(NotLearningWarning):
+    """La loss ne bouge plus depuis plusieurs rounds."""
+
+
+class AlerteTropLent(TooSlowWarning):
+    """Tourne sur le CPU alors qu'un matériel plus rapide est disponible."""
+
+
+class AlerteDonneesInjustes(UnfairDataWarning):
+    """Une classe domine les données."""
+
+
+class AlerteTropLong(TooMuchChoppingWarning):
+    """Le prompt dépasse la mémoire du modèle de langage."""

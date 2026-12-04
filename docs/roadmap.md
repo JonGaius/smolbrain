@@ -1,0 +1,22 @@
+# Roadmap
+
+Each milestone is a chapter of the book. A chapter is done when its code, tests and
+dictionary entries all exist.
+
+| # | Chapter | Package | Status |
+|---|---|---|---|
+| 0 | Project skeleton, errors that teach | `errors`, tooling | ✅ Done |
+| 1 | Your brain is just numbers: tensors and autograd | `core`, `backend` | ⏳ Next |
+| 2 | The building blocks: neurons and activations | `layers` | |
+| 3 | Being wrong less: losses, optimizers, training loop | `training` | |
+| 4 | Building a brain: `sb.Brain` | `brain` | |
+| 5 | What the brain learns from: datasets and loaders | `data` | |
+| 6 | Checking its work: `prove_it`, `why`, plots | `observe` | |
+| 7 | Keeping a brain around: `.smol` files | `storage` | |
+| 8 | Seeing things: convolutions and pooling | `layers` | |
+| 9 | Doing more with less: budget, mixed precision, quantization | `efficiency` | |
+| 10 | Paying attention: embeddings, attention, transformer blocks | `layers` | |
+| 11 | Brains that talk: Blabber, tokenizer, generation | `llm` | |
+| 12 | Learning a bit more: LoRA, QLoRA | `llm` | |
+| 13 | En français | `fr` | |
+| 14 | Faster: native backend | `backend` | |
