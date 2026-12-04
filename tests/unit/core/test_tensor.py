@@ -116,3 +116,26 @@ def test_exp_and_log() -> None:
 
 def test_random_is_random() -> None:
     assert sb.random(100).tolist() != sb.random(100).tolist()
+
+
+def test_comparisons_give_ones_and_zeros_without_blame() -> None:
+    x = sb.numbers([-1.0, 0.0, 2.0], blame_me=True)
+    assert (x > 0).tolist() == [0.0, 0.0, 1.0]
+    assert (x >= 0).tolist() == [0.0, 1.0, 1.0]
+    assert (x < 0).tolist() == [1.0, 0.0, 0.0]
+    assert (x <= 0).tolist() == [1.0, 1.0, 0.0]
+    assert not (x > 0).blame_me
+
+
+def test_tanh_and_max() -> None:
+    assert sb.numbers([0.0]).tanh().tolist() == [0.0]
+    x = sb.numbers([[1, 5], [7, 2]])
+    assert x.max().item() == 7
+    assert x.max(axis=0).tolist() == [7.0, 5.0]
+
+
+def test_same_luck_repeats_random_numbers() -> None:
+    sb.same_luck(7)
+    first = sb.random(5).tolist()
+    sb.same_luck(7)
+    assert sb.random(5).tolist() == first

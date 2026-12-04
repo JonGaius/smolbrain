@@ -69,6 +69,11 @@ def check(fn: Fn, *shapes: tuple[int, ...], positive: bool = False) -> None:
         ("transpose 3d", lambda a: a.transpose(2, 0, 1) * 3, [(2, 3, 4)]),
         ("exp", lambda a: a.exp(), [(3,)]),
         ("reuse", lambda a: a * a + a, [(4,)]),
+        ("tanh", lambda a: a.tanh(), [(3, 4)]),
+        ("max all", lambda a: a.max() * a, [(3, 4)]),
+        ("max axis", lambda a: a.max(axis=1), [(3, 4)]),
+        ("max keepdims", lambda a: a - a.max(axis=0, keepdims=True), [(3, 4)]),
+        ("mask", lambda a: a * (a > 0.1), [(3, 4)]),
         ("tiny network", lambda x, w, b: ((x @ w + b) ** 2).mean(), [(5, 3), (3, 2), (2,)]),
     ],
 )
@@ -162,3 +167,9 @@ def test_learning_by_hand() -> None:
         w.data -= 0.1 * w.blame
         w.forget_blame()
     assert w.item() == pytest.approx(1.5, abs=1e-4)
+
+
+def test_max_shares_blame_between_ties() -> None:
+    a = sb.numbers([1.0, 3.0, 3.0], blame_me=True)
+    a.max().find_who_to_blame()
+    assert a.blame.tolist() == [0.0, 0.5, 0.5]

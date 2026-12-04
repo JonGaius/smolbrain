@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from math import prod
-from typing import Union
+from typing import Any, Union
 
 from smolbrain.backend import Array, Shape, get_backend
 from smolbrain.core import autograd
@@ -116,7 +116,7 @@ class Numbers:
         value = get_backend().to_python(get_backend().reshape(self.data, ()))
         return float(value)
 
-    def tolist(self) -> object:
+    def tolist(self) -> Any:
         """The numbers as nested Python lists."""
         return get_backend().to_python(self.data)
 
@@ -238,6 +238,42 @@ class Numbers:
         out._backward = backward
         return out
 
+    def tanh(self) -> Numbers:
+        """Squash each number between -1 and 1 (the hyperbolic tangent)."""
+        out = Numbers._from_op(get_backend().tanh(self.data), (self,), "tanh")
+
+        def backward() -> None:
+            # tanh(a): the blame is scaled by 1 - tanh(a) ** 2. Near 0 it flows freely;
+            # for big numbers, where tanh is flat, almost nothing gets through.
+            self._receive_blame(out.blame * (1 - out.data**2))
+
+        out._backward = backward
+        return out
+
+    # ------------------------------------------------------------ comparing
+
+    def __gt__(self, other: Operand) -> Numbers:
+        return self._compare(other, ">", lambda a, b: a > b)
+
+    def __ge__(self, other: Operand) -> Numbers:
+        return self._compare(other, ">=", lambda a, b: a >= b)
+
+    def __lt__(self, other: Operand) -> Numbers:
+        return self._compare(other, "<", lambda a, b: a < b)
+
+    def __le__(self, other: Operand) -> Numbers:
+        return self._compare(other, "<=", lambda a, b: a <= b)
+
+    def _compare(self, other: Operand, symbol: str, fn: Callable[[Array, Array], Array]) -> Numbers:
+        """1 where the comparison is true, 0 where it is false.
+
+        A comparison is a yes/no question: nudging a number a tiny bit doesn't change
+        the answer. So the result never passes any blame back.
+        """
+        other = _as_numbers(other, like=self)
+        verdict = _combine(self, other, "compare", fn)
+        return Numbers(verdict, dtype=self.dtype)
+
     # ------------------------------------------------------------ summing up
 
     def sum(self, axis: int | Sequence[int] | None = None, keepdims: bool = False) -> Numbers:
@@ -263,6 +299,27 @@ class Numbers:
         axes = _normalize_axes(axis, len(self.shape))
         count = prod(self.shape) if axes is None else prod(self.shape[i] for i in axes)
         return self.sum(axis, keepdims) / count
+
+    def max(self, axis: int | Sequence[int] | None = None, keepdims: bool = False) -> Numbers:
+        """The biggest number: of all of them, or along some dimensions."""
+        axes = _normalize_axes(axis, len(self.shape))
+        backend = get_backend()
+        out = Numbers._from_op(backend.max(self.data, axes, keepdims), (self,), "max")
+
+        def backward() -> None:
+            # Only the winner made the maximum, so only the winner gets blamed.
+            # (If several numbers tie for first place, they share the blame.)
+            kept_shape = tuple(
+                1 if (axes is None or i in axes) else size for i, size in enumerate(self.shape)
+            )
+            winner = backend.reshape(out.data, kept_shape)
+            is_winner = backend.array(self.data == winner, self.dtype)
+            ties = backend.sum(is_winner, axes, True)
+            blame = backend.reshape(out.blame, kept_shape)
+            self._receive_blame(is_winner * blame / ties)
+
+        out._backward = backward
+        return out
 
     # ------------------------------------------------------------ changing the shape
 

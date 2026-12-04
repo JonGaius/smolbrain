@@ -14,7 +14,7 @@ from smolbrain.backend import get_backend
 from smolbrain.core.dtypes import DEFAULT_DTYPE
 from smolbrain.core.tensor import Numbers, _shape_from_args
 
-__all__ = ["numbers", "ones", "randn", "random", "tensor", "zeros"]
+__all__ = ["numbers", "ones", "randn", "random", "same_luck", "seed", "tensor", "zeros"]
 
 
 def numbers(data: object, *, blame_me: bool = False, dtype: str | None = None) -> Numbers:
@@ -56,7 +56,19 @@ def random(
     return Numbers(data, blame_me=blame_me, dtype=dtype)
 
 
+def same_luck(value: int) -> None:
+    """Make every random number the same, run after run.
+
+    ``sb.same_luck(42)`` at the top of a script, and ``sb.random`` gives the same
+    numbers each time you run it. Handy to compare two ideas fairly, or to get the
+    exact results shown in the book.
+    """
+    get_backend().seed(value)
+
+
 #: Serious alias of :func:`numbers`.
 tensor = numbers
 #: Serious alias of :func:`random`.
 randn = random
+#: Serious alias of :func:`same_luck`.
+seed = same_luck

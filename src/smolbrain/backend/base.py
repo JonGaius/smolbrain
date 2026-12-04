@@ -4,8 +4,9 @@ A backend stores numbers in its own kind of array (a NumPy array today, maybe a 
 buffer tomorrow). The rest of smolbrain never looks inside those arrays: it only
 asks the backend to create them, combine them and reshape them.
 
-Arrays must support Python's arithmetic operators (``+ - * / ** @`` and unary ``-``),
-with NumPy-style broadcasting. Everything else goes through the methods below.
+Arrays must support Python's arithmetic operators (``+ - * / ** @`` and unary ``-``)
+and comparisons (``> >= < <= ==``, giving true/false arrays), with NumPy-style
+broadcasting. Everything else goes through the methods below.
 
 Keep this protocol small: every method added here must be written again for
 every future backend.
@@ -70,7 +71,11 @@ class Backend(Protocol):
 
     def log(self, x: Array) -> Array: ...
 
+    def tanh(self, x: Array) -> Array: ...
+
     def sum(self, x: Array, axis: tuple[int, ...] | None, keepdims: bool) -> Array: ...
+
+    def max(self, x: Array, axis: tuple[int, ...] | None, keepdims: bool) -> Array: ...
 
     # --- moving numbers around
     def reshape(self, x: Array, shape: Shape) -> Array: ...

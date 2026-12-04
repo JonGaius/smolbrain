@@ -53,8 +53,14 @@ class NumpyBackend:
     def log(self, x: Array) -> Array:
         return np.log(x)
 
+    def tanh(self, x: Array) -> Array:
+        return np.tanh(x)
+
     def sum(self, x: Array, axis: tuple[int, ...] | None, keepdims: bool) -> Array:
         return np.sum(x, axis=axis, keepdims=keepdims)
+
+    def max(self, x: Array, axis: tuple[int, ...] | None, keepdims: bool) -> Array:
+        return np.max(x, axis=axis, keepdims=keepdims)
 
     # --- moving numbers around
     def reshape(self, x: Array, shape: Shape) -> Array:
