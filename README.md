@@ -25,7 +25,7 @@ bro.prove_it(later)
 bro.keep("digits")   # sb.open("digits.smol") brings it back tomorrow
 ```
 
-> ⚠️ **Status: pre-alpha.** Everything above works today (chapters 1 to 12 of the book).
+> ⚠️ **Status: pre-alpha.** Everything above works today (chapters 1 to 13 of the book).
 > See the [roadmap](docs/project/roadmap.md) for what works today.
 
 ## Why
@@ -35,7 +35,7 @@ bro.keep("digits")   # sb.open("digits.smol") brings it back tomorrow
 - **Its errors teach.** Every error says what went wrong *and* what to try.
 - **No magic.** Anything smolbrain decides on its own can be explained with `.why()`.
 - **Serious aliases.** Coming from PyTorch or Keras? `be_wrong_less()` is also `train()`.
-- **Also in French.** `import smolbrain.fr as sb`, then `cerveau.se_tromper_moins(fois=5)`.
+- **Also in French.** `import smolbrain.fr as sb`, then `bro.se_tromper_moins(fois=5)`.
 
 ## Documentation
 

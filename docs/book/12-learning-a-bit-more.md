@@ -402,4 +402,4 @@ Without sharing, 576 numbers instead of 192: 3 times more, **270 MB**, almost ha
 - `learn_a_bit_more(pairs)` freezes the brain and teaches little changes (LoRA), 0.28% of its numbers. `fit_in=` squeezes the rest to 4 bits (QLoRA). `merge_what_it_learned` adds them in for good.
 - What it learns can leak into what it knew. Mix in old answers, and check.
 
-**Next:** everything in this book has a French name too, in the dictionary. In chapter 13, smolbrain learns French: `import smolbrain.fr as sb`, and `cerveau.se_tromper_moins()`.
+**Next:** everything in this book has a French name too, in the dictionary. In chapter 13, smolbrain learns French: `import smolbrain.fr as sb`, and `bro.se_tromper_moins()`.

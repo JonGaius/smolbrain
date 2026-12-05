@@ -58,4 +58,4 @@ Siblings on the same line (`training | observe | storage`, `layers | data`,
 ## Naming
 
 - Every fun name has a serious alias pointing to the same function (see [ADR 0003](adr/0003-fun-names-with-serious-aliases.md)).
-- French names live in `fr/names.py` and only map to English ones. The French layer never contains logic.
+- French names live in `fr/names.py` and only map to English ones. `fr/translation.py` only translates (names, settings, errors and warnings): the French layer never computes anything itself.

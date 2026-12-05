@@ -8,6 +8,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 13, "In French": `import smolbrain.fr as sb` gives every existing function,
+  class, method and setting its French name from the dictionary (`sb.Cerveau`,
+  `bro.se_tromper_moins(fois=3)`, `sb.Bavard(taille="minuscule")`), with the English
+  names still working and mixable. French methods are put on the English classes, so a
+  brain from `sb.ouvrir` or `sb.invoquer` speaks French too. Errors and warnings come out
+  as their French twins (`ErreurPasDeDonnees`, `AlerteParCoeur`...), with the names in
+  their advice translated; the sentences stay in English. `sb.Couche` for your own
+  layers, with `reflechir(self, x)`. New twins: `ErreurMauvaisFichier`, `AlertePasGarde`.
+- `sb.datasets.moliere()`: 23 of Molière's plays in French, 1,390,146 characters, from his
+  complete works on Project Gutenberg, without the editor's notes.
+
 - Chapter 12, "Learning a bit more": `sb.summon("smollm2-135m")` (also
   `from_pretrained`) downloads SmolLM2-135M-Instruct (Hugging Face, Apache 2.0) and puts
   its numbers in smolbrain's own layers; any Llama-like model can be summoned from a

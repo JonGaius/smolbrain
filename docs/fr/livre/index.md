@@ -61,6 +61,7 @@ print(sb.__version__)
 | 10 | [Faire attention : lire les mots dans l'ordre](./10-faire-attention) | ✅ Prêt |
 | 11 | [Des cerveaux qui écrivent : un petit modèle de langage](./11-des-cerveaux-qui-ecrivent) | ✅ Prêt |
 | 12 | [Apprendre encore un peu : un vrai modèle de langage, discuter, LoRA](./12-apprendre-encore-un-peu) | ✅ Prêt |
+| 13 | [En français : la même bibliothèque, dans ta langue](./13-en-francais) | ✅ Prêt |
 
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 

@@ -61,6 +61,7 @@ export default defineConfig({
                 { text: '10. Paying attention', link: '/book/10-paying-attention' },
                 { text: '11. Brains that write', link: '/book/11-brains-that-write' },
                 { text: '12. Learning a bit more', link: '/book/12-learning-a-bit-more' },
+                { text: '13. In French', link: '/book/13-in-french' },
               ],
             },
             {
@@ -116,6 +117,7 @@ export default defineConfig({
                 { text: '10. Faire attention', link: '/fr/livre/10-faire-attention' },
                 { text: '11. Des cerveaux qui écrivent', link: '/fr/livre/11-des-cerveaux-qui-ecrivent' },
                 { text: '12. Apprendre encore un peu', link: '/fr/livre/12-apprendre-encore-un-peu' },
+                { text: '13. En français', link: '/fr/livre/13-en-francais' },
               ],
             },
             {

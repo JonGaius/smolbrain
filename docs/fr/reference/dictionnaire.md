@@ -2,7 +2,9 @@
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > La colonne "Anglais" donne le nom équivalent dans l'API anglaise (voir le [dictionnaire anglais](/reference/dictionary)).
-> La couche française (`smolbrain.fr`) arrive au chapitre 13 : d'ici là, ces noms sont le plan.
+> ✅ **La couche française est là depuis le chapitre 13.** Chaque nom de ce dictionnaire dont la version anglaise existe marche avec `import smolbrain.fr as sb` ; les autres sont le plan, comme en anglais. La liste exacte des noms est [`smolbrain/fr/names.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/names.py), le dictionnaire en code. Voir le [chapitre 13](/fr/livre/13-en-francais).
+>
+> Les réglages aussi : `fois=3` est `times=3`, `taille="minuscule"` est `size="tiny"`. Les noms anglais marchent toujours, mélangés ou non.
 
 ```python
 import smolbrain.fr as sb
@@ -175,7 +177,7 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 | `sb.datasets.maisons()` | `houses()` | Prix de maisons, pour la régression |
 | `sb.datasets.qui_l_a_fait()` | `who_did_it()` | 10 000 petites phrases sur deux animaux : lequel l'a fait ? *(chapitre 10)* |
 | `sb.datasets.shakespeare()` | `shakespeare()` | Les pièces de Shakespeare, en anglais : de quoi entraîner un mini LLM *(chapitre 11)* |
-| `sb.datasets.moliere()` | `moliere()` | Pareil, mais en français. Bonus de la version FR |
+| `sb.datasets.moliere()` | `moliere()` | 23 pièces de Molière, 1,4 million de caractères, sans les notes de l'éditeur. Bonus de la version FR, aussi en anglais *(chapitre 13)* |
 
 ### Préparer
 
@@ -294,7 +296,7 @@ Le cœur de smolbrain.
 | `llm.inventer_des_trucs("prompt")` | `make_stuff_up()` | Génère du texte. Littéralement ce que fait un LLM |
 | `llm.inventer_des_trucs("...", bizarrerie=0.8)` | `weirdness=` | Plus c'est haut, plus c'est créatif (et faux) |
 | `llm.inventer_des_trucs("...", max_morceaux=200)` | `max_pieces=` | Limite la longueur de la réponse, en morceaux |
-| `llm.devine("To be, or not to b")` | `guess()` | Le morceau le plus probable juste après |
+| `llm.deviner("To be, or not to b")` | `guess()` | Le morceau le plus probable juste après |
 | `llm.a_quel_point_sur("To be, or not to b")` | `how_sure()` | Les 5 morceaux les plus probables juste après, avec leurs chances |
 | `llm.inventer_des_trucs("...", arreter_a="\n\n")` | `stop_at=` | S'arrête quand ce texte apparaît |
 | `llm.inventer_des_trucs("...", en_direct=True)` | `live=True` | Affiche les mots au fur et à mesure |
@@ -343,7 +345,7 @@ Le cœur de smolbrain.
 ## 12. Erreurs et alertes
 
 Règle : chaque message **explique le problème** et **dit quoi faire**.
-Avec `smolbrain.fr`, les messages s'affichent en français. Les erreurs françaises héritent des anglaises : `except WrongShapeError` attrape aussi `ErreurMauvaiseForme`.
+Avec `smolbrain.fr`, les erreurs et les alertes sortent sous leur nom français, et les noms dans leurs conseils sont traduits (`try: bro.se_calmer()`). Les phrases elles-mêmes restent en anglais pour l'instant. Les erreurs françaises héritent des anglaises : `except WrongShapeError` attrape aussi `ErreurMauvaiseForme`.
 
 ### Erreurs
 
@@ -372,6 +374,29 @@ Avec `smolbrain.fr`, les messages s'affichent en français. Les erreurs françai
 | `AlerteTropLent` | `TooSlowWarning` | Tourne sur CPU alors qu'un GPU est dispo | `t'as un GPU et je tourne sur le CPU. essaie tourner_sur("auto").` |
 | `AlerteDonneesInjustes` | `UnfairDataWarning` | Classes déséquilibrées | `95 % de tes exemples sont des "chat". je pourrais dire "chat" à chaque fois et avoir 95 % de bonnes réponses.` |
 | `AlerteTropLong` | `TooMuchChoppingWarning` | Une phrase plus longue que ce que le cerveau lit : la fin est coupée (chapitre 10). Plus tard : le prompt dépasse la mémoire du LLM | `ton prompt fait 3000 tokens, je me souviens de 2048. le début sera oublié.` |
+
+---
+
+## 12 bis. Les autres noms *(chapitre 13)*
+
+Des noms que les sections d'avant ne donnaient pas, venus avec la couche française.
+
+| Fonction | Anglais | Ce que ça fait vraiment |
+|---|---|---|
+| `cerveau.couches` / `cerveau.nom` | `layers` / `name` | Ses couches, son nom |
+| `cerveau.historique.tours` | `history.rounds` | Combien de tours il a faits ; aussi `.premier`, `.dernier`, `.meilleur` |
+| `couche.faire_connaissance(entrees)` | `get_to_know()` | Dans ta propre `sb.Couche` : appelée une fois, avec les premières entrées, pour créer ses poids |
+| `couche.ce_qu_il_sait()` / `couche.se_souvenir(connu)` | `what_it_knows()` / `remember()` | Tous ses nombres, avec leur nom / les remettre |
+| `donnees.prendre([0, 5])` / `donnees.exemple(0)` | `pick()` / `example()` | Quelques exemples / un seul |
+| `donnees.bonnes_reponses()` | `right_answers()` | Les réponses, en mots |
+| `llm.utilise_le_decoupeur(d)` / `llm.decoupeur` | `uses_chopper()` / `chopper` | Son découpeur |
+| `decoupeur.nombres("bonjour")` / `decoupeur.morceaux` | `numbers()` / `pieces` | Les numéros des morceaux / tous ses morceaux |
+| `sb.empiler([a, b])` | `stack()` | Met des nombres les uns sur les autres |
+| `sb.garder_nombres(couche, f)` / `sb.ouvrir_nombres(couche, f)` | `keep_numbers()` / `open_numbers()` | Garde / rouvre les nombres d'une seule couche |
+| `sb.erreur_au_carre` / `sb.surprise_oui_non` | `squared_error` / `yes_no_surprise` | Les juges |
+| `sb.PasMalins` / `sb.PasSimples` | `SmartSteps` / `PlainSteps` | Les façons d'apprendre (Adam, SGD) |
+| `sb.Nombres`, `sb.Donnees`, `sb.Texte`, `sb.Decoupeur` | `Numbers`, `Dataset`, `Text`, `Chopper` | Les classes |
+| `class Doubleur(sb.Couche)` | `Layer` | Ta propre couche : écris `reflechir(self, x)` |
 
 ---
 

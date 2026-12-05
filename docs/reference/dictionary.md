@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, the layers for sentences (`sb.word_to_numbers`, `sb.mash`, `sb.remembers_order`, `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut`, `sb.thinking_block`), `sb.Layer` and the activations, in section 9 `dont_touch` and `touch_again`, and in section 10 `sb.Blabber`, `sb.make_chopper`, `make_stuff_up`, and since chapter 12 `sb.summon`, `talk`, `talk_with`, `act_like`, `remember_up_to`, `learn_a_bit_more` and `merge_what_it_learned`. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, the layers for sentences (`sb.word_to_numbers`, `sb.mash`, `sb.remembers_order`, `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut`, `sb.thinking_block`), `sb.Layer` and the activations, in section 9 `dont_touch` and `touch_again`, and in section 10 `sb.Blabber`, `sb.make_chopper`, `make_stuff_up`, and since chapter 12 `sb.summon`, `talk`, `talk_with`, `act_like`, `remember_up_to`, `learn_a_bit_more` and `merge_what_it_learned`. Since chapter 13, everything that exists also has its French name with `import smolbrain.fr as sb` (see the [dictionnaire](/fr/reference/dictionnaire)), and `sb.datasets.moliere()` gives 23 plays of Molière. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -185,6 +185,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `sb.datasets.houses()` | `California Housing` | Prix de maisons, pour la régression |
 | `sb.datasets.who_did_it()` | | 10 000 petites phrases sur deux animaux : lequel l'a fait ? Seul l'ordre des mots le dit. Fabriqué par smolbrain *(chapitre 10)* |
 | `sb.datasets.shakespeare()` | `TinyShakespeare` | Les pièces de Shakespeare, 1,1 million de caractères : du texte pour entraîner un mini LLM *(chapitre 11)* |
+| `sb.datasets.moliere()` | | 23 pièces de Molière, en français, 1,4 million de caractères (Project Gutenberg, sans les notes de l'éditeur) *(chapitre 13)* |
 
 ### Préparer
 
