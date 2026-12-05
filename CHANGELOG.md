@@ -6,31 +6,36 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+A graphics card engine, a bridge to PyTorch, and benchmarks.
+
 ### Added
 
+- A graphics card engine: `sb.run_on("gpu")` (also `"cuda"`; in French
+  `sb.tourner_sur("carte_graphique")`) computes on an NVIDIA card through CuPy. It is an
+  extra: `pip install smolbrain[gpu]` (CuPy 14 with the CUDA libraries,
+  `cupy-cuda12x[ctk]`), or `smolbrain[cuda13]` for CUDA 13.
+  - The random numbers stay NumPy's, so `sb.same_luck(7)` gives the same brain on every
+    engine.
+  - Choosing it tries the card once, so a missing CUDA library is found right away. No
+    card, no CuPy, or two CuPy packages at once raise `NoGpuError`, saying what to install
+    or remove. `"auto"` never picks the card; `"mps"` and the like say it's NVIDIA only.
+  - Numbers made before `sb.run_on("gpu")` meeting numbers made after it raise
+    `WrongThingError`, which says to choose the engine first.
+  - On a Tesla T4, the digits brain learns in 3.3 s at 512 examples a bite, against 5.0 s
+    on the processor (same score); at 32 a bite, the card is slower. Chapter 14 explains it.
 - "After the book: from smolbrain to PyTorch", in English and in French: the same brain in
   both, the names side by side, the traps, moving a smolbrain brain into PyTorch (same
-  score, 97.78 %), and Hugging Face for language models. The README, the home page and the
-  book say clearly that smolbrain is made to learn, and PyTorch is for serious projects.
-
-- A graphics card engine: `sb.run_on("gpu")` (also `"cuda"`, in French
-  `sb.tourner_sur("carte_graphique")`) computes on an NVIDIA card through CuPy. It is an
-  extra: `pip install smolbrain[gpu]` (CuPy 14 with the CUDA libraries, `cupy-cuda12x[ctk]`;
-  `smolbrain[cuda13]` for CUDA 13). Two CuPy packages at once raise `NoGpuError`, naming
-  the one to remove;
-  choosing it tries the card once, so a missing library is found right away. The random numbers stay NumPy's, so
-  `sb.same_luck(7)` gives the same brain on every engine. Without a card or CuPy, it
-  raises `NoGpuError` and says what to install; `"auto"` never picks the card. Chapter 14
-  now explains it.
-- Mixing numbers made before `sb.run_on("gpu")` with numbers made after it raises
-  `WrongThingError`, which says to choose the engine first.
+  score, 97.78 %), and Hugging Face for language models. The README, the home pages and the
+  book now say plainly that smolbrain is made to learn, and PyTorch is for serious projects.
 - `benchmarks/`: smolbrain against micrograd, tinygrad and PyTorch on MNIST, SmolLM2
-  against Hugging Face `transformers`, and `colab_gpu.ipynb` to run them on Google Colab.
+  against Hugging Face `transformers` (same tokens, same words, scores within 0.0001), and
+  `colab_gpu.ipynb` to run them on Google Colab, with the T4 results.
 
 ### Changed
 
 - `sb.what_can_i_afford()` says `graphics card: not used (unless sb.run_on("gpu"))`.
-- `sb.run_on("mps")` (and `"metal"`, `"apple"`) raises `NoGpuError`: only NVIDIA cards.
 
 ## [0.1.0] - 2026-12-05
 
