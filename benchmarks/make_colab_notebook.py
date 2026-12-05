@@ -146,7 +146,7 @@ report("pytorch", version=torch.__version__, device=dev.type, train_s=train_s, a
 
 code(r'''
 %%writefile b_tinygrad.py
-# the device comes from the environment: DEV=CPU or DEV=CUDA (CPU=1, CUDA=1 before tinygrad 0.12)
+# the device comes from the environment: DEV=CPU or DEV=CUDA (older tinygrad: CPU=1, CUDA=1)
 import time
 from common import *
 import tinygrad
