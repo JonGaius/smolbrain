@@ -58,6 +58,7 @@ print(sb.__version__)
 | 11 | [Brains that write: a small language model](./11-brains-that-write) | ✅ Ready |
 | 12 | [Learning a bit more: a real language model, talking, LoRA](./12-learning-a-bit-more) | ✅ Ready |
 | 13 | [In French: the same library, another language](./13-in-french) | ✅ Ready |
+| 14 | [Faster: a few lines of C](./14-faster) | ✅ Ready |
 
 The full plan is on the [roadmap](/project/roadmap).
 

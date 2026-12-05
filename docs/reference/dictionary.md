@@ -256,9 +256,10 @@ Le cœur de smolbrain.
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `sb.what_can_i_afford()` | `system_info()` | Montre la mémoire (totale et libre), les cœurs, et le système. La carte graphique viendra au chapitre 14 *(chapitre 9)* |
-| `bro.run_on("auto")` | `to(device)` | Choisit le meilleur matériel disponible (par défaut) |
-| `bro.run_on("cpu" / "gpu" / "apple")` | `to("cuda")` / `to("mps")` | Force un matériel précis |
+| `sb.what_can_i_afford()` | `system_info()` | Montre la mémoire (totale et libre), les cœurs, et le système. La carte graphique n'est pas utilisée : smolbrain calcule avec le processeur *(chapitre 9)* |
+| `sb.run_on("auto")` | `set_backend()` | Choisit le moteur de calcul : `"native"` (NumPy + boucles en C pour les tables serrées, compilées au premier usage) si l'ordinateur a un compilateur C, sinon `"numpy"`. Dit lequel tourne *(chapitre 14)* |
+| `sb.run_on("native" / "numpy")` | `set_backend()` | Force un moteur. `"native"` sans compilateur → `NotFoundError` ; `"gpu"` → `NoGpuError` *(chapitre 14)* |
+| `sb.engine()` | — | Le nom du moteur qui calcule en ce moment *(chapitre 14)* |
 | `sb.what_do_i_have()` | `device_info()` | Liste le matériel détecté |
 | `bro.use_cores(4)` | `num_threads` | Nombre de cœurs CPU à utiliser |
 

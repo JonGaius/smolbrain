@@ -19,7 +19,7 @@ dictionary entries and book page (English and French) all exist.
 | 11 | Brains that write: Blabber, chopper (tokenizer), generation | `llm` | ✅ Done |
 | 12 | Learning a bit more: pretrained brains (`summon`), talking (`talk`, `act_like`), LoRA, QLoRA | `llm` | ✅ Done |
 | 13 | In French: `import smolbrain.fr`, French errors, a bard that writes Molière | `fr` | ✅ Done |
-| 14 | Faster: native backend | `backend` | ⏳ Next |
+| 14 | Faster: a native engine (C loops for squeezed tables, `sb.run_on`) | `backend` | ✅ Done |
 
 ## Bonus chapters
 
@@ -28,7 +28,7 @@ and each one reuses what the book already built.
 
 | # | Chapter | Package | Status |
 |---|---|---|---|
-| 15 | Copying itself: autoencoders and VAE (`sb.itself()`, `sb.unshrink`) | `layers`, `brain` | |
+| 15 | Copying itself: autoencoders and VAE (`sb.itself()`, `sb.unshrink`) | `layers`, `brain` | ⏳ Next |
 | 16 | Who knows whom: graph networks (GNN) (`sb.from_graph`, `sb.ask_the_neighbors`) | `data`, `layers` | |
 | 17 | Making things up: GAN and diffusion (`sb.forger_and_detective`, `bro.dream`) | `brain`, `training` | |
 

@@ -240,9 +240,10 @@ Le cœur de smolbrain.
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
-| `sb.ce_que_je_peux_me_payer()` | `what_can_i_afford()` | Montre la mémoire (totale et libre) et les cœurs. La carte graphique viendra au chapitre 14 |
-| `cerveau.tourner_sur("auto")` | `run_on()` | Choisit le meilleur matériel disponible (par défaut) |
-| `cerveau.tourner_sur("cpu" / "gpu" / "apple")` | `run_on()` | Force un matériel précis |
+| `sb.ce_que_je_peux_me_payer()` | `what_can_i_afford()` | Montre la mémoire (totale et libre) et les cœurs. La carte graphique n'est pas utilisée : smolbrain calcule avec le processeur |
+| `sb.tourner_sur("auto")` | `run_on()` | Choisit le moteur de calcul : `"natif"` (NumPy + boucles en C pour les tables serrées, compilées au premier usage) si l'ordinateur a un compilateur C, sinon `"numpy"`. Dit lequel tourne *(chapitre 14)* |
+| `sb.tourner_sur("natif" / "numpy")` | `run_on()` | Force un moteur. `"natif"` sans compilateur → `ErreurIntrouvable` ; `"carte_graphique"` → `ErreurPasDeGpu` *(chapitre 14)* |
+| `sb.moteur()` | `engine()` | Le nom du moteur qui calcule en ce moment *(chapitre 14)* |
 | `sb.qu_est_ce_que_j_ai()` | `what_do_i_have()` | Liste le matériel détecté |
 | `cerveau.utiliser_coeurs(4)` | `use_cores()` | Nombre de cœurs CPU à utiliser |
 

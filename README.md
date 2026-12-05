@@ -25,7 +25,7 @@ bro.prove_it(later)
 bro.keep("digits")   # sb.open("digits.smol") brings it back tomorrow
 ```
 
-> ⚠️ **Status: pre-alpha.** Everything above works today (chapters 1 to 13 of the book).
+> ⚠️ **Status: pre-alpha.** Everything above works today (chapters 1 to 14 of the book).
 > See the [roadmap](docs/project/roadmap.md) for what works today.
 
 ## Why

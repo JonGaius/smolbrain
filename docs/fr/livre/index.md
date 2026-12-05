@@ -62,6 +62,7 @@ print(sb.__version__)
 | 11 | [Des cerveaux qui écrivent : un petit modèle de langage](./11-des-cerveaux-qui-ecrivent) | ✅ Prêt |
 | 12 | [Apprendre encore un peu : un vrai modèle de langage, discuter, LoRA](./12-apprendre-encore-un-peu) | ✅ Prêt |
 | 13 | [En français : la même bibliothèque, dans ta langue](./13-en-francais) | ✅ Prêt |
+| 14 | [Plus vite : quelques lignes de C](./14-plus-vite) | ✅ Prêt |
 
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 

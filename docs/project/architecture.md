@@ -24,7 +24,7 @@ src/smolbrain/
 ├── layers/        neurons, pattern_finder, pay_attention, ...
 ├── data/          datasets, loaders, augmentation
 ├── core/          numbers (tensors) + autograd
-├── backend/       the math engine (NumPy today, C tomorrow)
+├── backend/       the math engines: NumPy, and native (NumPy + C loops)
 ├── hardware/      device detection                          ── bottom
 │
 ├── errors.py      errors that teach (usable everywhere)
@@ -45,7 +45,7 @@ Siblings on the same line (`training | observe | storage`, `layers | data`,
 
 ### Why this matters
 
-- **Swappable engine.** Only `backend/` talks to NumPy. A C backend can replace it without touching anything above.
+- **Swappable engine.** Only `backend/` talks to NumPy, and only `backend/native.py` to C (`kernels.c`, compiled at first use). `sb.run_on()` switches engines without touching anything above.
 - **Readable source.** Each package is a chapter. You can read `core/` without knowing `brain/` exists.
 - **Testable.** Lower layers are tested in isolation, upper layers on top of them.
 
