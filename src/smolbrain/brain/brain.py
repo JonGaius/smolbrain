@@ -34,7 +34,7 @@ from smolbrain.brain.outputs import Answers, a_number, answers_from_data, in_bra
 from smolbrain.core import Numbers, no_blame, zeros
 from smolbrain.data import Dataset
 from smolbrain.data.text import to_numbers
-from smolbrain.efficiency import Budget
+from smolbrain.efficiency import Budget, Squeezed
 from smolbrain.errors import (
     BadDataError,
     NoAnswerError,
@@ -83,6 +83,8 @@ class Brain(Layer):
         self._learned_from: tuple[Numbers, object, Dataset | None] | None = None
         #: The file it was last kept in, or opened from.
         self._kept_at: Path | None = None
+        #: The names of the numbers ``dont_touch()`` froze.
+        self._untouched: set[str] = set()
 
     # ------------------------------------------------------------ describing it
 
@@ -159,6 +161,38 @@ class Brain(Layer):
             )
         self._bites_per_step = times
 
+    def dont_touch(self, *layers: Layer | list[Layer]) -> None:
+        """These layers stop learning: their numbers stay as they are. None given: all.
+
+        ``bro.dont_touch(bro.layers[:-1])``: every layer but the last one. The
+        numbers of the answer layer are touched only if it is given, or if none is.
+        """
+        chosen = _flat_layers(layers) or [*self.layers, *_answer(self)]
+        ids = {id(n) for layer in chosen for n in layer.what_it_knows().values()}
+        for name, numbers in self.what_it_knows().items():
+            if id(numbers) in ids and numbers.blame_me:
+                numbers.blame_me = False
+                self._untouched.add(name)
+        self.diary.write(
+            "untouched",
+            f"{len(self._untouched)} groups of its numbers don't learn anymore: "
+            "you said dont_touch().",
+        )
+
+    def touch_again(self) -> None:
+        """Every layer frozen by ``dont_touch()`` learns again."""
+        known = self.what_it_knows()
+        for name in self._untouched:
+            numbers = known.get(name)
+            if numbers is not None and not isinstance(numbers, Squeezed):
+                numbers.blame_me = True
+        self._untouched = set()
+        self.diary.forget("untouched")
+
+    #: Serious aliases.
+    freeze = dont_touch
+    unfreeze = touch_again
+
     def here_is_stuff(self, data: Dataset) -> None:
         """The data to learn from. Then ``be_wrong_less()`` needs nothing else."""
         if not isinstance(data, Dataset):
@@ -193,7 +227,7 @@ class Brain(Layer):
         ``check_with``: a dataset the brain does *not* learn from. After each
         round, it is measured on it too, to see if it's memorizing (chapter 6).
         """
-        if resources.is_squeezed(self):
+        if resources.is_squeezed(self) and not self._learns_despite_squeezed():
             raise WrongThingError(
                 f'brain "{self.name}" is squeezed: it can answer, but not learn anymore. its '
                 "weights are rounded, and rounding has no blame.",
@@ -412,6 +446,10 @@ class Brain(Layer):
 
     # ------------------------------------------------------------ checks
 
+    def _learns_despite_squeezed(self) -> bool:
+        """True for brains whose squeezed numbers have little changes next to them (QLoRA)."""
+        return False
+
     def _own_recipe(self) -> dict[str, Any]:
         """What a kind of brain adds to its recipe, to be built again (``sb.Blabber``...)."""
         return {}
@@ -620,6 +658,24 @@ def _answers_of(dataset: Dataset) -> Answers:
         columns = dataset.answers.shape[1] if len(dataset.answers.shape) == 2 else 1
         return a_number(columns)
     return answers_from_data(dataset.answers)
+
+
+def _flat_layers(layers: tuple[Layer | list[Layer], ...]) -> list[Layer]:
+    found: list[Layer] = []
+    for item in layers:
+        items = item if isinstance(item, (list, tuple)) else [item]
+        for layer in items:
+            if not isinstance(layer, Layer):
+                raise WrongThingError(
+                    f"dont_touch() takes layers, got {type(layer).__name__}.",
+                    try_this="bro.dont_touch(bro.layers[:-1]): every layer but the last one",
+                )
+            found.append(layer)
+    return found
+
+
+def _answer(bro: Brain) -> list[Layer]:
+    return [] if bro.answer_layer is None else [bro.answer_layer]
 
 
 def _wants_to_know(layer: Layer) -> bool:

@@ -19,6 +19,10 @@ class Diary:
         """Note a decision about ``topic`` (``"looks"``, ``"judge"``...)."""
         self._lines[topic] = line
 
+    def forget(self, topic: str) -> None:
+        """Take back the decision about ``topic``, if there is one."""
+        self._lines.pop(topic, None)
+
     @property
     def lines(self) -> dict[str, str]:
         """Every decision, by topic (a copy: changing it doesn't change the diary)."""

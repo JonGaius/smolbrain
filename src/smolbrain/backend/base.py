@@ -74,6 +74,10 @@ class Backend(Protocol):
         """Numbers written by :meth:`to_bytes`: each one takes the bytes of ``dtype``."""
         ...
 
+    def read_bfloat16(self, raw: bytes, shape: Shape) -> Array:
+        """``bfloat16`` numbers, as ``float32``: each one is the first 2 bytes of a float32."""
+        ...
+
     def to_bytes(self, x: Array) -> bytes:
         """The raw bytes of the numbers, smallest byte first (little-endian), row after row."""
         ...
@@ -101,6 +105,10 @@ class Backend(Protocol):
     def log(self, x: Array) -> Array: ...
 
     def tanh(self, x: Array) -> Array: ...
+
+    def cos(self, x: Array) -> Array: ...
+
+    def sin(self, x: Array) -> Array: ...
 
     def power(self, x: Array, p: float) -> Array:
         """Every number to the power ``p``. Squares and square roots should be fast."""
@@ -130,6 +138,10 @@ class Backend(Protocol):
 
     def stack(self, arrays: list[Array], axis: int) -> Array:
         """Blocks of the same shape, piled up along a new dimension ``axis``."""
+        ...
+
+    def join(self, arrays: list[Array], axis: int) -> Array:
+        """Blocks put end to end along the dimension ``axis`` (a *concatenation*)."""
         ...
 
     def windows(self, x: Array, size: int, step: int, pad: int) -> Array:

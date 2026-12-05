@@ -42,8 +42,8 @@ def test_squeeze_layer_leaves_biases_alone() -> None:
     assert squeeze_layer(layer, 8) == 0  # already squeezed: nothing to do
     with pytest.raises(sb.WrongThingError, match="can't bring it back"):
         squeeze_layer(layer, 16)
-    with pytest.raises(sb.WrongThingError, match="16 or 8 bits, not 4"):
-        squeeze_layer(layer, 4)
+    with pytest.raises(sb.WrongThingError, match="16, 8 or 4 bits, not 2"):
+        squeeze_layer(layer, 2)
 
 
 def test_squeezed_bytes() -> None:

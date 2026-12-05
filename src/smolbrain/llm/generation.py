@@ -13,6 +13,10 @@ likely piece (*greedy* decoding), which often goes round in circles.
 
 The brain only reads its last ``context`` pieces: what came before is forgotten.
 
+Brains whose attention ``spins`` (chapter 12) don't read the whole text again for
+each new piece: each attention keeps the labels and contents of what it already
+read (*KV cache*), and only the new piece is read. Much faster.
+
 Dictionary, section 10.
 """
 
@@ -24,12 +28,13 @@ from typing import TYPE_CHECKING
 from smolbrain.backend import get_backend
 from smolbrain.core import Numbers, no_blame
 from smolbrain.errors import BadDataError
+from smolbrain.layers import PayAttention, ThinkingBlock, remembering
 from smolbrain.observe import HowSure
 
 if TYPE_CHECKING:
     from smolbrain.llm.blabber import Blabber
 
-__all__ = ["make_stuff_up", "sureness_of_next"]
+__all__ = ["make_stuff_up", "sureness_of_next", "write_after"]
 
 
 def make_stuff_up(
@@ -42,6 +47,28 @@ def make_stuff_up(
     live: bool,
 ) -> str:
     """The prompt, then up to ``max_pieces`` pieces written by ``bro``. See the module."""
+    if live:
+        print(prompt, end="", flush=True)
+    return prompt + write_after(
+        bro, prompt, max_pieces=max_pieces, weirdness=weirdness, stop_at=stop_at, live=live
+    )
+
+
+def write_after(
+    bro: Blabber,
+    prompt: str,
+    *,
+    max_pieces: int,
+    weirdness: float,
+    stop_at: str | None = None,
+    live: bool = False,
+    ends: frozenset[int] = frozenset(),
+) -> str:
+    """Only what ``bro`` writes after the prompt. ``ends``: pieces that end the text.
+
+    A brain that chats (chapter 12) writes a special piece, like ``<|im_end|>``,
+    when its message is over: it is not part of the text.
+    """
     _check(max_pieces, weirdness, stop_at)
     chopper = bro._needs_chopper()
     numbers = chopper.numbers(prompt)
@@ -51,24 +78,35 @@ def make_stuff_up(
             try_this='bro.make_stuff_up("ROMEO:"), or leave the prompt out to start a new line',
         )
     bro._built()
-    if live:
-        print(prompt, end="", flush=True)
+    attentions = _attentions(bro)
+    remembers = bool(attentions) and all(a.spins for a in attentions)
     written: list[int] = []
     text, shown = "", 0
-    for _ in range(max_pieces):
-        scores = _next_scores(bro, numbers + written)
-        written.append(_pick(scores, weirdness))
-        text = chopper.unchop(written)
-        if stop_at is not None and stop_at in text:
-            text = text[: text.index(stop_at) + len(stop_at)]
-        if live:
-            print(text[shown:], end="", flush=True)
-            shown = len(text)
-        if stop_at is not None and text.endswith(stop_at):
-            break
+    with remembering(attentions if remembers else []):
+        for _ in range(max_pieces):
+            if remembers:
+                scores = _next_scores_remembering(bro, numbers, written)
+            else:
+                scores = _next_scores(bro, numbers + written)
+            piece = _pick(scores, weirdness)
+            if piece in ends:
+                break
+            written.append(piece)
+            text = chopper.unchop(written)
+            if stop_at is not None and stop_at in text:
+                text = text[: text.index(stop_at) + len(stop_at)]
+            if live and not text.endswith(UNFINISHED):  # half a letter: wait for the rest
+                print(text[shown:], end="", flush=True)
+                shown = len(text)
+            if stop_at is not None and text.endswith(stop_at):
+                break
     if live:
-        print()
-    return prompt + text
+        print(text[shown:])
+    return text
+
+
+#: What a piece holding half a letter looks like, until the other half comes.
+UNFINISHED = "\N{REPLACEMENT CHARACTER}"
 
 
 def sureness_of_next(bro: Blabber, text: str, count: int) -> HowSure:
@@ -84,6 +122,41 @@ def sureness_of_next(bro: Blabber, text: str, count: int) -> HowSure:
     pieces = bro._needs_chopper().pieces
     best = sorted(range(len(chances)), key=lambda i: -chances[i])[:count]
     return HowSure((pieces[i], chances[i]) for i in best)
+
+
+def _attentions(bro: Blabber) -> list[PayAttention]:
+    return [
+        layer.attention if isinstance(layer, ThinkingBlock) else layer
+        for layer in bro.layers
+        if isinstance(layer, (ThinkingBlock, PayAttention))
+    ]
+
+
+def _next_scores_remembering(bro: Blabber, prompt: list[int], written: list[int]) -> list[float]:
+    """The scores of the next piece, reading only what's new since last time (KV cache).
+
+    The first time, the whole prompt is read. Then each piece alone: its question
+    meets the labels the attentions kept. When the text gets longer than
+    ``context``, the memory is emptied, and the last half of the text read again.
+    """
+    attentions = _attentions(bro)
+    memory = attentions[0]._memory
+    kept = 0 if memory is None else get_backend().shape(memory[0])[2]
+    every = prompt + written
+    if kept == 0 or kept >= bro.context:
+        for attention in attentions:
+            attention._memory = None
+        new = every[-(bro.context if kept == 0 else bro.context // 2) :]
+    else:
+        new = every[-1:]
+    with no_blame():
+        x = Numbers([new])
+        for layer in bro.layers:
+            x = layer(x)
+        assert bro.answer_layer is not None
+        scores = bro.answer_layer(x[:, -1:])
+    found: list[float] = scores[0, -1].tolist()
+    return found
 
 
 def _next_scores(bro: Blabber, numbers: list[int]) -> list[float]:

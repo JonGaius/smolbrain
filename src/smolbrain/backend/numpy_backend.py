@@ -53,6 +53,10 @@ class NumpyBackend:
         little = np.dtype(dtype).newbyteorder("<")
         return np.frombuffer(raw, dtype=little).reshape(shape).astype(dtype)
 
+    def read_bfloat16(self, raw: bytes, shape: Shape) -> Array:
+        halves = np.frombuffer(raw, dtype=np.dtype("uint16").newbyteorder("<"))
+        return (halves.astype(np.uint32) << 16).view(np.float32).reshape(shape)
+
     def to_bytes(self, x: Array) -> bytes:
         array = np.ascontiguousarray(x)
         return array.astype(array.dtype.newbyteorder("<"), copy=False).tobytes()
@@ -79,6 +83,12 @@ class NumpyBackend:
 
     def tanh(self, x: Array) -> Array:
         return np.tanh(x)
+
+    def cos(self, x: Array) -> Array:
+        return np.cos(x)
+
+    def sin(self, x: Array) -> Array:
+        return np.sin(x)
 
     def power(self, x: Array, p: float) -> Array:
         # np.power is slow: multiplying, or np.sqrt, is many times faster.
@@ -118,6 +128,9 @@ class NumpyBackend:
 
     def stack(self, arrays: list[Array], axis: int) -> Array:
         return np.stack(arrays, axis=axis)
+
+    def join(self, arrays: list[Array], axis: int) -> Array:
+        return np.concatenate(arrays, axis=axis)
 
     def windows(self, x: Array, size: int, step: int, pad: int) -> Array:
         if pad:

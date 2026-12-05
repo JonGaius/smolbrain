@@ -52,6 +52,9 @@ DTYPES = {
 _FROM_NAME = {name: dtype for dtype, name in DTYPES.items()}
 #: Bytes taken by one number of each kind.
 SIZES = {"F16": 2, "F32": 4, "F64": 8, "I8": 1, "I16": 2, "I32": 4, "I64": 8, "U8": 1, "BOOL": 1}
+#: Read, but never written: bfloat16, the 16-bit numbers of models made elsewhere.
+#: They are read as float32 (each one is the first half of a float32).
+SIZES["BF16"] = 2
 #: A description longer than this is not a real one: the file is something else.
 LONGEST_DESCRIPTION = 100_000_000
 
@@ -167,6 +170,9 @@ def _numbers(path: Path, name: str, entry: Any, data: bytes) -> Numbers:
             f'"{path}" is damaged: the description of "{name}" doesn\'t match its numbers.',
             try_this="get the file again, or keep the brain again with bro.keep()",
         ) from None
+    if kind == "BF16":
+        array = get_backend().read_bfloat16(data[begin:end], tuple(shape))
+        return Numbers(array, dtype="float32")
     dtype = _FROM_NAME[kind]
     array = get_backend().read_bytes(data[begin:end], tuple(shape), dtype)
     return Numbers(array, dtype=dtype)

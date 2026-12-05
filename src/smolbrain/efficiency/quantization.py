@@ -8,6 +8,10 @@ rounded. So, once it has learned, its weights can be *squeezed*:
 - **8 bits**: each weight becomes a whole number from -127 to 127, plus one *scale*
   per neuron (or per pattern) to turn it back: ``weight ≈ whole number x scale``.
   A quarter of the room.
+- **4 bits** (chapter 12): a whole number from -7 to 7, two in each byte. So few
+  levels need a finer scale: one for every 32 weights of a neuron, not one per
+  neuron. About 7 times smaller than ``float32``. That's how QLoRA fits big
+  language models on small machines.
 
 The squeezed numbers are unpacked to ``float32`` only while a layer thinks, then
 thrown away: the brain stays small. A squeezed brain can answer, but not learn:
@@ -35,9 +39,13 @@ from smolbrain.layers.base import _put
 __all__ = ["BITS", "Squeezed", "squeeze_layer", "squeeze_numbers", "squeezed_bytes"]
 
 #: The sizes a brain can be squeezed to, from the biggest.
-BITS = (16, 8)
+BITS = (16, 8, 4)
 #: The biggest whole number an 8-bit weight uses (-127 to 127).
 LEVELS = 127
+#: The biggest whole number a 4-bit weight uses (-7 to 7).
+LEVELS_4 = 7
+#: With 4 bits, one scale for each group of this many weights of a neuron.
+GROUP = 32
 
 
 def _nothing_to_do(out: Numbers) -> None:
@@ -66,6 +74,8 @@ class Squeezed(Numbers):
     def data(self) -> Array:
         """The numbers, unpacked to ``float32`` (a new copy each time)."""
         backend = get_backend()
+        if self.bits == 4:
+            return _unpack_4(backend, self.codes, self.scale, self._shape)
         unpacked = backend.array(self.codes, "float32")
         return unpacked if self.scale is None else unpacked * self.scale
 
@@ -104,6 +114,8 @@ def squeeze_numbers(numbers: Numbers, bits: int) -> Squeezed:
     values = numbers.data
     if bits == 16:
         return Squeezed(backend.array(values, "float16"), None, 16, numbers.shape)
+    if bits == 4:
+        return _squeeze_4(backend, values, numbers.shape)
     # 8 bits: one scale per neuron, so that its biggest weight becomes 127.
     every_but_last = tuple(range(len(numbers.shape) - 1))
     size = backend.max(backend.where(values < 0, -values, values), every_but_last, False)
@@ -119,8 +131,8 @@ def squeeze_layer(layer: Layer, bits: int) -> int:
     _check_bits(bits)
     count = 0
     for name, numbers in layer.what_it_knows().items():
-        if len(numbers.shape) < 2:
-            continue  # biases and averages stay as they are
+        if len(numbers.shape) < 2 or "little_changes" in name:
+            continue  # biases, averages and little changes (LoRA) stay as they are
         if isinstance(numbers, Squeezed) and numbers.bits <= bits:
             if numbers.bits < bits:
                 raise WrongThingError(
@@ -142,15 +154,68 @@ def squeezed_bytes(numbers: Numbers, bits: int) -> int:
         return numbers.size * _bytes_per(numbers.dtype)
     if bits == 16:
         return numbers.size * 2
+    if bits == 4:  # half a byte each (whole groups of 32), plus a 2-byte scale per group
+        neurons = numbers.shape[-1]
+        groups = -(-(numbers.size // neurons) // GROUP)
+        return (groups * GROUP * neurons + 1) // 2 + groups * neurons * 2
     return numbers.size + numbers.shape[-1] * 4  # 1 byte each, plus a scale per neuron
 
 
 def _check_bits(bits: int) -> None:
     if bits not in BITS:
         raise WrongThingError(
-            f"a brain can be squeezed to 16 or 8 bits, not {bits!r}.",
-            try_this="bro.squeeze(8): 4 times smaller. bro.squeeze(16): 2 times smaller",
+            f"a brain can be squeezed to 16, 8 or 4 bits, not {bits!r}.",
+            try_this="bro.squeeze(8): 4 times smaller. bro.squeeze(16): 2 times smaller. "
+            "bro.squeeze(4): about 7 times smaller",
         )
+
+
+def _squeeze_4(backend: Any, values: Array, shape: Shape) -> Squeezed:
+    """Groups of 32 weights per neuron, each with its scale; two weights per byte."""
+    neurons = shape[-1]
+    rows = int(prod(shape)) // neurons
+    groups = -(-rows // GROUP)
+    grid = backend.reshape(values, (rows, neurons))
+    if groups * GROUP != rows:  # fill the last group with zeros
+        filler = backend.zeros((groups * GROUP - rows, neurons), "float32")
+        grid = backend.join([grid, filler], 0)
+    grouped = backend.reshape(grid, (groups, GROUP, neurons))
+    size = backend.max(backend.where(grouped < 0, -grouped, grouped), (1,), True)
+    scale = backend.where(size > 0, size / LEVELS_4, 1.0)
+    scaled = grouped / scale
+    whole = backend.array(backend.where(scaled < 0, scaled - 0.5, scaled + 0.5), "int8")
+    # From -7..7 to 1..15, then two of them in each byte: the first one in the low half.
+    flat = backend.reshape(backend.array(whole + 8, "uint8"), (-1,))
+    if backend.shape(flat)[0] % 2:
+        flat = backend.join([flat, backend.zeros((1,), "uint8")], 0)
+    pairs = backend.reshape(flat, (-1, 2))
+    codes = backend.array(pairs[:, 0] + pairs[:, 1] * 16, "uint8")
+    return Squeezed(codes, backend.array(scale, "float16"), 4, shape)
+
+
+def _unpack_4(backend: Any, codes: Array, scale: Array, shape: Shape) -> Array:
+    neurons = shape[-1]
+    rows = int(prod(shape)) // neurons
+    # Each byte holds two whole numbers: a table gives both at once, for all 256 bytes.
+    pairs = backend.take(_BYTE_PAIRS(backend), backend.array(codes, "int64"))
+    flat = backend.reshape(pairs, (-1,))
+    groups = backend.shape(scale)[0]
+    count = groups * GROUP * neurons
+    grouped = backend.reshape(flat[:count], (groups, GROUP, neurons))
+    grid = backend.reshape(grouped * backend.array(scale, "float32"), (groups * GROUP, neurons))
+    return backend.reshape(grid[:rows], shape)
+
+
+def _BYTE_PAIRS(backend: Any) -> Array:  # noqa: N802 -- a constant, made once
+    """(256, 2): the two whole numbers (-7 to 7) packed in each byte."""
+    if not _PAIRS:
+        _PAIRS.append(
+            backend.array([[byte % 16 - 8, byte // 16 - 8] for byte in range(256)], "float32")
+        )
+    return _PAIRS[0]
+
+
+_PAIRS: list[Array] = []
 
 
 def _bytes(backend: Any, array: Array) -> int:

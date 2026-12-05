@@ -18,6 +18,11 @@ Pieces never cross from one word to the next: the text is first split into
 words (with the space before them), numbers and punctuation, and pieces are
 glued only inside them.
 
+Real language models (chapter 12) start from **bytes** instead of letters:
+any text, in any language, with any emoji, is a list of bytes, and there are only
+256 of them. "é" is two bytes, so two pieces, until they are glued. Their chopper
+also has a few *special pieces*, like ``<|im_start|>``, that are never cut.
+
 Dictionary, section 10.
 """
 
@@ -27,6 +32,7 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 from itertools import pairwise
+from typing import Any
 
 from smolbrain.data import Text
 from smolbrain.errors import BadDataError, WrongThingError
@@ -39,21 +45,70 @@ UNKNOWN_PIECE = "\N{REPLACEMENT CHARACTER}"
 #: How text is split before gluing: a word with the space before it, a number,
 #: punctuation, or spaces. Pieces are only glued inside one of these.
 CHUNKS = re.compile(r" ?[^\W\d_]+| ?\d+| ?_+| ?[^\s\w]+|\s+(?!\S)|\s+")
+#: The same, for choppers that start from bytes: GPT-2's way (with "'s", "'re"...).
+BYTE_CHUNKS = re.compile(r"'s|'t|'re|'ve|'m|'ll|'d| ?[^\W\d_]+| ?\d+| ?[^\s\w]+|\s+(?!\S)|\s+")
+#: Each digit on its own.
+DIGITS = re.compile(r"\d|\D+")
+
+
+def _byte_letters() -> dict[int, str]:
+    """A printable letter for each of the 256 bytes (GPT-2's table).
+
+    Bytes that are already printable letters keep their letter ("a" is "a"). The
+    others (the space, the line break...) get a letter from further in the
+    alphabet: the space is "Ġ", the line break "Ċ". That's why those pieces look odd.
+    """
+    kept = [*range(ord("!"), ord("~") + 1), *range(ord("¡"), ord("¬") + 1)]
+    kept += list(range(ord("®"), ord("ÿ") + 1))
+    letters = {byte: chr(byte) for byte in kept}
+    extra = 0
+    for byte in range(256):
+        if byte not in letters:
+            letters[byte] = chr(256 + extra)
+            extra += 1
+    return letters
+
+
+BYTE_LETTERS = _byte_letters()
+LETTER_BYTES = {letter: byte for byte, letter in BYTE_LETTERS.items()}
 
 
 class Chopper:
     """Cuts text into pieces, and back. Make one with ``sb.make_chopper(text)``."""
 
-    def __init__(self, pieces: Sequence[str], glued: Sequence[tuple[int, int]] = ()) -> None:
+    def __init__(
+        self,
+        pieces: Sequence[str],
+        glued: Sequence[tuple[int, int]] = (),
+        *,
+        made: Sequence[int] | None = None,
+        from_bytes: bool = False,
+        special: Sequence[str] = (),
+        digits_alone: bool = False,
+    ) -> None:
         #: Every piece, in order: piece number 5 is ``pieces[5]``.
         self.pieces: list[str] = list(pieces)
         #: The pairs glued together, in the order they were glued: piece numbers.
         self.glued: list[tuple[int, int]] = [(int(a), int(b)) for a, b in glued]
+        #: True: it starts from the bytes of the text, not its letters (chapter 12).
+        self.from_bytes = from_bytes
+        #: Pieces never cut, like ``<|im_start|>``: they mark where a message starts.
+        self.special: list[str] = list(special)
+        #: True: each digit is its own piece, never glued.
+        self.digits_alone = digits_alone
         self._number = {piece: number for number, piece in enumerate(self.pieces)}
         letters = len(self.pieces) - len(self.glued)
+        #: The number of the piece each glue makes: after the letters, in order, unless said.
+        self.made: list[int] | None = None if made is None else [int(n) for n in made]
+        news = self.made or [letters + rank for rank in range(len(self.glued))]
         #: Each glued pair, with its rank (glued first, used first) and its new piece.
-        self._rank = {pair: (rank, letters + rank) for rank, pair in enumerate(self.glued)}
+        self._rank = {pair: (rank, news[rank]) for rank, pair in enumerate(self.glued)}
         self._seen: dict[str, list[int]] = {}
+        self._special = (
+            re.compile("(" + "|".join(re.escape(piece) for piece in self.special) + ")")
+            if self.special
+            else None
+        )
 
     def chop(self, text: str | Text) -> list[str]:
         """The pieces of ``text``: ``chop("the dogs")`` might give ``["the", " dog", "s"]``."""
@@ -62,20 +117,51 @@ class Chopper:
     def numbers(self, text: str | Text) -> list[int]:
         """The numbers of the pieces of ``text``: what the brain reads."""
         text = _check_text(text, "chop")
-        if not self.glued:
-            return [self._number.get(letter, 0) for letter in text]
+        if self._special is None:
+            return self._numbers_of(text)
         found: list[int] = []
-        for chunk in CHUNKS.findall(text):
-            if chunk not in self._seen:
-                self._seen[chunk] = self._glue([self._number.get(c, 0) for c in chunk])
-            found.extend(self._seen[chunk])
+        for part in self._special.split(text):
+            if part in self._number and part in self.special:
+                found.append(self._number[part])
+            elif part:
+                found.extend(self._numbers_of(part))
+        return found
+
+    def _numbers_of(self, text: str) -> list[int]:
+        """The numbers of a text with no special piece inside."""
+        if not self.glued and not self.from_bytes:
+            return [self._number.get(letter, 0) for letter in text]
+        parts = DIGITS.findall(text) if self.digits_alone else [text]
+        chunks = BYTE_CHUNKS if self.from_bytes else CHUNKS
+        found: list[int] = []
+        for part in parts:
+            for chunk in chunks.findall(part):
+                if chunk not in self._seen:
+                    letters = (
+                        "".join(BYTE_LETTERS[byte] for byte in chunk.encode())
+                        if self.from_bytes
+                        else chunk
+                    )
+                    self._seen[chunk] = self._glue([self._number.get(c, 0) for c in letters])
+                found.extend(self._seen[chunk])
         return found
 
     def unchop(self, pieces: Sequence[str] | Sequence[int]) -> str:
         """Glue pieces back into text. Pieces can be given as text or as numbers."""
-        return "".join(
+        text = "".join(
             piece if isinstance(piece, str) else self._piece(int(piece)) for piece in pieces
         )
+        if not self.from_bytes:
+            return text
+        # Back from letters to bytes, then from bytes to text. A piece can hold half
+        # a letter ("é" is two bytes): "replace" shows it as "\N{REPLACEMENT CHARACTER}".
+        raw = bytearray()
+        for part in self._special.split(text) if self._special else [text]:
+            if part in self.special:
+                raw += part.encode()
+            else:
+                raw += bytes(LETTER_BYTES.get(letter, ord("?")) for letter in part)
+        return raw.decode("utf-8", errors="replace")
 
     def count_pieces(self, text: str | Text) -> int:
         """How many pieces ``text`` is cut into."""
@@ -92,7 +178,37 @@ class Chopper:
 
     def __repr__(self) -> str:
         how = f"{len(self.glued):,} glued" if self.glued else "letters only"
+        if self.from_bytes:
+            how += ", from bytes"
         return f"chopper({len(self.pieces):,} pieces, {how})"
+
+    def recipe(self) -> dict[str, Any]:
+        """Everything needed to make this chopper again, as plain lists (for a ``.smol``)."""
+        found: dict[str, Any] = {
+            "pieces": self.pieces,
+            "glued": [list(pair) for pair in self.glued],
+        }
+        if self.made is not None:
+            found["made"] = self.made
+        if self.from_bytes:
+            found["from_bytes"] = True
+        if self.special:
+            found["special"] = self.special
+        if self.digits_alone:
+            found["digits_alone"] = True
+        return found
+
+    @classmethod
+    def from_recipe(cls, recipe: dict[str, Any]) -> Chopper:
+        """The chopper made by :meth:`recipe`."""
+        return cls(
+            recipe["pieces"],
+            [(int(a), int(b)) for a, b in recipe["glued"]],
+            made=recipe.get("made"),
+            from_bytes=recipe.get("from_bytes", False),
+            special=recipe.get("special", ()),
+            digits_alone=recipe.get("digits_alone", False),
+        )
 
     def _piece(self, number: int) -> str:
         return self.pieces[number] if 0 <= number < len(self.pieces) else UNKNOWN_PIECE

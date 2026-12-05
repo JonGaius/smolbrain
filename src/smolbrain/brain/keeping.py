@@ -43,6 +43,7 @@ from smolbrain.errors import BadFileError, NotKeptWarning, WrongThingError, teac
 from smolbrain.layers import (
     KeepItSteady,
     Layer,
+    LittleChange,
     MakeItFair,
     Mash,
     MessWithIt,
@@ -83,6 +84,7 @@ ACTIVATIONS = {
         activations.squash01,
         activations.squash_both_ways,
         activations.into_percentages,
+        activations.swish,
     )
 }
 
@@ -246,32 +248,39 @@ def _room(value: Numbers) -> int:
 SCALE = ":scale"
 
 
-def _packed(numbers: dict[str, Numbers]) -> tuple[dict[str, Numbers], dict[str, int]]:
-    """Squeezed numbers are written as they are kept: small whole numbers, and scales."""
+def _packed(numbers: dict[str, Numbers]) -> tuple[dict[str, Numbers], dict[str, Any]]:
+    """Squeezed numbers are written as they are kept: small whole numbers, and scales.
+
+    4-bit numbers are packed two per byte: their real shape is written down too.
+    """
+    backend = get_backend()
     packed: dict[str, Numbers] = {}
-    squeezed: dict[str, int] = {}
+    squeezed: dict[str, Any] = {}
     for name, value in numbers.items():
         if not isinstance(value, Squeezed):
             packed[name] = value
             continue
-        packed[name] = Numbers(value.codes, dtype=get_backend().dtype(value.codes))
+        packed[name] = Numbers(value.codes, dtype=backend.dtype(value.codes))
         if value.scale is not None:
-            packed[name + SCALE] = Numbers(value.scale, dtype="float32")
-        squeezed[name] = value.bits
+            packed[name + SCALE] = Numbers(value.scale, dtype=backend.dtype(value.scale))
+        squeezed[name] = value.bits if value.bits != 4 else {"bits": 4, "shape": list(value.shape)}
     return packed, squeezed
 
 
 def _unpacked(
-    numbers: dict[str, Numbers], squeezed: dict[str, int]
+    numbers: dict[str, Numbers], squeezed: dict[str, Any]
 ) -> tuple[dict[str, Numbers], dict[str, Squeezed]]:
     found: dict[str, Squeezed] = {}
     rest = dict(numbers)
-    for name, bits in squeezed.items():
+    for name, how in squeezed.items():
         codes = rest.pop(name)
         scale = rest.pop(name + SCALE, None)
-        found[name] = Squeezed(
-            codes.data, None if scale is None else scale.data, int(bits), codes.shape
+        bits, shape = (
+            (int(how["bits"]), tuple(how["shape"]))
+            if isinstance(how, dict)
+            else (int(how), codes.shape)
         )
+        found[name] = Squeezed(codes.data, None if scale is None else scale.data, bits, shape)
     return {**rest, **found}, found
 
 
@@ -339,6 +348,7 @@ def _brain_recipe(bro: Brain) -> dict[str, Any]:
         "stop_when_bored": bro._patience,
         "pretend_bigger_bites": bro._bites_per_step,
         "seen_shape": None if bro._seen_shape is None else list(bro._seen_shape),
+        "untouched": sorted(bro._untouched),
     }
 
 
@@ -374,6 +384,7 @@ def _rebuild(recipe: dict[str, Any]) -> Brain:
     bro._bites_per_step = recipe.get("pretend_bigger_bites", 1)
     seen = recipe.get("seen_shape")
     bro._seen_shape = None if seen is None else tuple(seen)
+    bro._untouched = set(recipe.get("untouched", []))
     return bro
 
 
@@ -418,12 +429,13 @@ def _layer_recipe(layer: Layer) -> dict[str, Any]:
         return {
             "kind": "pay_attention",
             "heads": layer.heads,
-            "only_looks_back": layer.only_looks_back,
+            **_attention_recipe(layer),
+            **_changes_recipe(layer),
         }
     if isinstance(layer, PositionTag):
         return {"kind": "position_tag"}
     if isinstance(layer, KeepItSteady):
-        return {"kind": "keep_it_steady"}
+        return {"kind": "keep_it_steady", **({} if layer.center else {"center": False})}
     if isinstance(layer, Shortcut):
         return {"kind": "shortcut", "inside": [_layer_recipe(part) for part in layer.inside]}
     if isinstance(layer, ThinkingBlock):
@@ -431,7 +443,12 @@ def _layer_recipe(layer: Layer) -> dict[str, Any]:
             "kind": "thinking_block",
             "heads": layer.heads,
             "wider": layer.wider,
-            "only_looks_back": layer.only_looks_back,
+            **_attention_recipe(layer.attention),
+            **({"middle": layer.middle} if layer.middle is not None else {}),
+            **({"gated": True} if layer.gated else {}),
+            **({} if layer.center else {"center": False}),
+            **_changes_recipe(layer),
+            **{f"attention_{k}": v for k, v in _changes_recipe(layer.attention).items()},
         }
     if isinstance(layer, Flatten):
         return {"kind": "flatten"}
@@ -479,19 +496,27 @@ def _layer_from(recipe: dict[str, Any]) -> Layer:
             recipe["size"], kind=recipe["memory"], every_step=recipe["every_step"]
         )
     if kind == "pay_attention":
-        return PayAttention(recipe["heads"], only_looks_back=recipe.get("only_looks_back", False))
+        attention = PayAttention(recipe["heads"], **_attention_settings(recipe))
+        _changes_from(attention, recipe.get("little_changes", {}))
+        return attention
     if kind == "position_tag":
         return PositionTag()
     if kind == "keep_it_steady":
-        return KeepItSteady()
+        return KeepItSteady(center=recipe.get("center", True))
     if kind == "shortcut":
         return Shortcut(*(_layer_from(part) for part in recipe["inside"]))
     if kind == "thinking_block":
-        return ThinkingBlock(
+        block = ThinkingBlock(
             recipe["heads"],
             wider=recipe["wider"],
-            only_looks_back=recipe.get("only_looks_back", False),
+            middle=recipe.get("middle"),
+            gated=recipe.get("gated", False),
+            center=recipe.get("center", True),
+            **_attention_settings(recipe),
         )
+        _changes_from(block, recipe.get("little_changes", {}))
+        _changes_from(block.attention, recipe.get("attention_little_changes", {}))
+        return block
     if kind == "flatten":
         return Flatten()
     if kind == "forget_on_purpose":
@@ -502,6 +527,44 @@ def _layer_from(recipe: dict[str, Any]) -> Layer:
         f'this file has a layer of the kind "{kind}", which this smolbrain doesn\'t know.',
         try_this="pip install --upgrade smolbrain",
     )
+
+
+def _attention_recipe(layer: PayAttention) -> dict[str, Any]:
+    """The settings of an attention, the ones that aren't the usual ones only."""
+    found: dict[str, Any] = {"only_looks_back": layer.only_looks_back}
+    if layer.share_labels is not None:
+        found["share_labels"] = layer.share_labels
+    if layer.spins:
+        found["spins"] = True
+        found["spin_speed"] = layer.spin_speed
+    if not layer.with_biases:
+        found["biases"] = False
+    return found
+
+
+def _changes_recipe(layer: PayAttention | ThinkingBlock) -> dict[str, Any]:
+    """The little changes (LoRA) of a layer: for each table, its sizes and rank."""
+    found = {
+        name: [change.down.shape[0], change.up.shape[1], change.rank]
+        for name, change in layer.little_changes.items()
+        if isinstance(change, LittleChange)
+    }
+    return {"little_changes": found} if found else {}
+
+
+def _changes_from(layer: PayAttention | ThinkingBlock, recipe: dict[str, Any]) -> None:
+    for name, (inputs, outputs, rank) in recipe.items():
+        layer.little_changes[name] = LittleChange(inputs, outputs, rank)
+
+
+def _attention_settings(recipe: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "only_looks_back": recipe.get("only_looks_back", False),
+        "share_labels": recipe.get("share_labels"),
+        "spins": recipe.get("spins", False),
+        "spin_speed": recipe.get("spin_speed", 10_000.0),
+        "biases": recipe.get("biases", True),
+    }
 
 
 def _activation_name(layer: Neurons | PatternFinder) -> str | None:

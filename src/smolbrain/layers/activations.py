@@ -21,10 +21,12 @@ __all__ = [
     "into_percentages",
     "relu",
     "sigmoid",
+    "silu",
     "smooth_ignore_negatives",
     "softmax",
     "squash01",
     "squash_both_ways",
+    "swish",
     "tanh",
 ]
 
@@ -49,6 +51,15 @@ def smooth_ignore_negatives(x: Numbers) -> Numbers:
     """
     c = math.sqrt(2 / math.pi)
     return 0.5 * x * (1 + (c * (x + 0.044715 * x**3)).tanh())
+
+
+def swish(x: Numbers) -> Numbers:
+    """Each number, times ``squash01`` of itself: big ones pass, negative ones fade to 0.
+
+    Almost the same curve as ``smooth_ignore_negatives``, and cheaper. The big
+    language models of today (Llama, SmolLM...) use it in their neurons.
+    """
+    return x * squash01(x)
 
 
 def squash01(x: Numbers) -> Numbers:
@@ -80,6 +91,8 @@ def into_percentages(x: Numbers, axis: int = -1) -> Numbers:
 relu = ignore_negatives
 #: Serious alias of :func:`smooth_ignore_negatives`.
 gelu = smooth_ignore_negatives
+#: Serious alias of :func:`swish` (the *sigmoid linear unit*).
+silu = swish
 #: Serious alias of :func:`squash01`.
 sigmoid = squash01
 #: Serious alias of :func:`squash_both_ways`.

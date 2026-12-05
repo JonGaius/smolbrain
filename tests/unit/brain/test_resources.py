@@ -96,7 +96,7 @@ def test_fit_in_squeezes_just_enough(capsys: pytest.CaptureFixture[str]) -> None
     assert "squeezed to 16 bits to fit" in capsys.readouterr().out
     small, _ = trained(5)
     assert small.fit_in("800 bytes") == 8
-    with pytest.raises(sb.TooBigError, match="even squeezed to 8 bits"):
+    with pytest.raises(sb.TooBigError, match="even squeezed to 4 bits"):
         small.fit_in("100 bytes")
 
 

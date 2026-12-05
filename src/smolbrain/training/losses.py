@@ -59,6 +59,9 @@ def surprise(scores: Numbers, answers: Numbers) -> Numbers:
     For a choice per word (the next piece of text, chapter 11), scores can be
     (examples, words, choices) and answers (examples, words): every word counts.
 
+    An answer of ``-1`` means "nothing to guess here": it doesn't count (chapter 12,
+    to learn only the brain's side of a conversation).
+
     If the brain gave the right answer 90%, its surprise is small (0.11). If it
     gave it 1%, its surprise is huge (4.6). Being confidently wrong costs the most.
     (Its serious name is *cross-entropy*: in information theory, it literally
@@ -78,7 +81,15 @@ def surprise(scores: Numbers, answers: Numbers) -> Numbers:
     # log(percentage) of each choice, computed in a way that never overflows.
     shifted = scores - scores.max(axis=1, keepdims=True)
     log_shares = shifted - shifted.exp().sum(axis=1, keepdims=True).log()
-    return -(targets * log_shares).sum(axis=1).mean()
+    each = -(targets * log_shares).sum(axis=1)
+    if answers.shape == scores.shape:
+        return each.mean()
+    counted = (answers >= 0).sum().item()
+    if counted == answers.shape[0]:
+        return each.mean()
+    # Rows with nothing to guess have no right choice: their surprise is 0. Average
+    # over the others only.
+    return each.sum() / max(counted, 1)
 
 
 def yes_no_surprise(chances: Numbers, answers: Numbers) -> Numbers:
@@ -140,6 +151,10 @@ def _check_same_shape(guesses: Numbers, answers: Numbers, name: str) -> None:
         )
 
 
+#: An answer that means "nothing to guess here": it doesn't count.
+NOTHING = -1
+
+
 def _choices_as_shares(scores: Numbers, answers: Numbers) -> Numbers:
     """Turn choice numbers (0, 2, 1...) into rows of shares ([1, 0, 0], [0, 0, 1]...)."""
     examples, choices = scores.shape
@@ -152,10 +167,10 @@ def _choices_as_shares(scores: Numbers, answers: Numbers) -> Numbers:
             try_this="answers.flatten(), if they are in a column",
         )
     smallest, biggest = -((-answers).max().item()), answers.max().item()
-    if smallest < 0 or biggest > choices - 1:
+    if smallest < NOTHING or biggest > choices - 1:
         raise BadDataError(
-            f"answers must be choice numbers from 0 to {choices - 1}, "
-            f"but they go from {smallest:g} to {biggest:g}.",
+            f"answers must be choice numbers from 0 to {choices - 1} (or -1: nothing to "
+            f"guess), but they go from {smallest:g} to {biggest:g}.",
             try_this=f"the last layer needs one neuron per choice: {int(biggest) + 1} here",
         )
     backend = get_backend()
