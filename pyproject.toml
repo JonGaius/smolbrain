@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "JonGaius" }]
 keywords = ["deep-learning", "neural-networks", "llm", "education", "autograd"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Education",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
@@ -24,6 +24,7 @@ classifiers = [
 dependencies = ["numpy>=1.24"]
 
 [project.urls]
+Documentation = "https://jongaius.github.io/smolbrain/"
 Repository = "https://github.com/JonGaius/smolbrain"
 Issues = "https://github.com/JonGaius/smolbrain/issues"
 Changelog = "https://github.com/JonGaius/smolbrain/blob/main/CHANGELOG.md"

@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/public/logo-wordmark-dark.svg">
-    <img src="docs/public/logo-wordmark.svg" alt="smolbrain" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JonGaius/smolbrain/main/docs/public/logo-wordmark-dark.svg">
+    <img src="https://raw.githubusercontent.com/JonGaius/smolbrain/main/docs/public/logo-wordmark.svg" alt="smolbrain" width="420">
   </picture>
 </h1>
 
@@ -25,8 +25,12 @@ bro.prove_it(later)
 bro.keep("digits")   # sb.open("digits.smol") brings it back tomorrow
 ```
 
-> ⚠️ **Status: pre-alpha.** Everything above works today (chapters 1 to 17 of the book).
-> See the [roadmap](docs/project/roadmap.md) for what works today.
+```bash
+pip install smolbrain
+```
+
+> ⚠️ **Status: alpha.** Everything above works today (chapters 1 to 17 of the book), but names may still change.
+> See the [roadmap](https://github.com/JonGaius/smolbrain/blob/main/docs/project/roadmap.md).
 
 ## Why
 
@@ -43,11 +47,11 @@ bro.keep("digits")   # sb.open("digits.smol") brings it back tomorrow
 
 | | |
 |---|---|
-| [Dictionary (EN)](docs/reference/dictionary.md) | Every function, its serious alias, and what it really does |
-| [Dictionnaire (FR)](docs/fr/reference/dictionnaire.md) | La même chose, avec l'API française |
-| [Architecture](docs/project/architecture.md) | How the code is organized, and the rules that keep it that way |
-| [Decisions](docs/project/adr/) | Why things are the way they are |
-| [Roadmap](docs/project/roadmap.md) | What is built, what is next |
+| [Dictionary (EN)](https://github.com/JonGaius/smolbrain/blob/main/docs/reference/dictionary.md) | Every function, its serious alias, and what it really does |
+| [Dictionnaire (FR)](https://github.com/JonGaius/smolbrain/blob/main/docs/fr/reference/dictionnaire.md) | La même chose, avec l'API française |
+| [Architecture](https://github.com/JonGaius/smolbrain/blob/main/docs/project/architecture.md) | How the code is organized, and the rules that keep it that way |
+| [Decisions](https://github.com/JonGaius/smolbrain/blob/main/docs/project/adr/) | Why things are the way they are |
+| [Roadmap](https://github.com/JonGaius/smolbrain/blob/main/docs/project/roadmap.md) | What is built, what is next |
 
 ## Development
 
@@ -57,7 +61,7 @@ make check     # format check, lint, types, architecture rules, tests
 make docs      # the book, live at http://localhost:5173/smolbrain/
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](https://github.com/JonGaius/smolbrain/blob/main/CONTRIBUTING.md).
 
 ## License
 

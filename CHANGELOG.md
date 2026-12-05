@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
+First release on PyPI: `pip install smolbrain`. The book is complete (chapters 1 to 17).
+
 ### Added
 
 - Chapter 17, "Making things up": `sb.less_noise(steps=100)` (also `diffusion`) is an

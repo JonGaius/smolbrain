@@ -1,0 +1,48 @@
+name: Publish
+
+# Publishes to PyPI when a GitHub release is published (tag vX.Y.Z).
+# No token: PyPI trusts this workflow (Trusted Publishing, environment "pypi").
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    name: Build the package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check that the tag matches the version
+        run: |
+          version=$(python -c "exec(open('src/smolbrain/_version.py').read()); print(__version__)")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "the tag is ${GITHUB_REF_NAME}, but src/smolbrain/_version.py says ${version}"
+            exit 1
+          fi
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/smolbrain/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

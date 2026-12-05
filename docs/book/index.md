@@ -24,7 +24,13 @@ You can stop after step 2 and still use smolbrain. Step 3 is where you really le
 
 ## Setup
 
-smolbrain is not on PyPI yet. Install it from GitHub:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install smolbrain
+```
+
+To read and change its source while you follow the book, install it from GitHub instead:
 
 ```bash
 git clone https://github.com/JonGaius/smolbrain.git

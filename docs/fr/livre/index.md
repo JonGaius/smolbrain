@@ -28,7 +28,13 @@ L'API de smolbrain est en anglais (`find_who_to_blame()`, « trouver qui blâmer
 
 ## Installation
 
-smolbrain n'est pas encore sur PyPI. Installe-le depuis GitHub :
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install smolbrain
+```
+
+Pour lire et modifier son code pendant que tu suis le livre, installe-le plutôt depuis GitHub :
 
 ```bash
 git clone https://github.com/JonGaius/smolbrain.git
