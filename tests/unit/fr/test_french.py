@@ -266,7 +266,7 @@ def test_moliere(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     fakes = []
     for number in (1, 2, 3):
         source = tmp_path / f"tome{number}.txt"
-        source.write_text(BOOK, encoding="utf-8")
+        source.write_bytes(BOOK.encode("utf-8"))  # as downloaded: no newline translation
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         fakes.append(RemoteFile(f"moliere-{number}.txt", source.as_uri(), digest, "1 KB"))
     monkeypatch.setattr(datasets, "MOLIERE", fakes)
