@@ -106,9 +106,14 @@ bro.answers(sb.one_of(10))
 t = time.perf_counter()
 bro.be_wrong_less(train, times=EPOCHS, bite_size=BATCH, step=LR, quiet=True)
 train_s = time.perf_counter() - t
+acc = bro.prove_it(test, quiet=True).score
+extra = {"data_lives_in": type(train.inputs.data).__module__.split(".")[0]}  # "cupy": on the card
+if sb.engine() == "gpu":
+    import cupy
+    extra["gpu_mb"] = round(cupy.get_default_memory_pool().total_bytes() / 2**20)
+    extra["gpu"] = sb.backend.gpu.card_name()
 where = "gpu" if sb.engine() == "gpu" else "cpu (" + sb.engine() + ")"
-report("smolbrain", version=sb.__version__, device=where, train_s=train_s,
-       acc=bro.prove_it(test, quiet=True).score)
+report("smolbrain", version=sb.__version__, device=where, train_s=train_s, acc=acc, **extra)
 ''')
 
 code(r'''
@@ -241,7 +246,7 @@ def run(name, script, repeat=1, **env):
 
 def table():
     df = pd.DataFrame(results)
-    cols = [c for c in ["run", "batch", "train_s", "acc", "peak_ram_mb", "gpu_mb", "version", "device"] if c in df]
+    cols = [c for c in ["run", "batch", "train_s", "acc", "peak_ram_mb", "gpu_mb", "device", "data_lives_in", "version"] if c in df]
     out = df[cols].groupby(["run", "batch"], sort=False).agg(
         {c: ("median" if c in ("train_s", "acc", "peak_ram_mb", "gpu_mb") else "first") for c in cols[2:]})
     out["runs"] = df.groupby(["run", "batch"], sort=False).size()
