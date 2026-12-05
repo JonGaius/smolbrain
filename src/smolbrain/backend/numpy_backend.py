@@ -80,6 +80,18 @@ class NumpyBackend:
     def tanh(self, x: Array) -> Array:
         return np.tanh(x)
 
+    def power(self, x: Array, p: float) -> Array:
+        # np.power is slow: multiplying, or np.sqrt, is many times faster.
+        if p == 2:
+            return x * x
+        if p == 3:
+            return x * x * x
+        if p == 0.5:
+            return np.sqrt(x)
+        if p == 1:
+            return x.copy()
+        return np.power(x, p)
+
     def sum(self, x: Array, axis: tuple[int, ...] | None, keepdims: bool) -> Array:
         return np.sum(x, axis=axis, keepdims=keepdims)
 

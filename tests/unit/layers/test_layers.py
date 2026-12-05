@@ -53,7 +53,7 @@ def test_neurons_explain_wrong_input_sizes() -> None:
 
 def test_neurons_explain_images_without_flatten() -> None:
     with pytest.raises(sb.WrongShapeError) as error:
-        sb.neurons(3)(sb.ones(2, 28, 28))
+        sb.neurons(3)(sb.ones(2, 28, 28, 1))
     assert error.value.try_this is not None
     assert "flatten" in error.value.try_this
 

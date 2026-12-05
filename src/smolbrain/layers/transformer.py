@@ -34,12 +34,13 @@ __all__ = ["ThinkingBlock", "TransformerBlock", "thinking_block"]
 class ThinkingBlock(Layer):
     """Attention, then neurons on each word. Make one with ``sb.thinking_block()``."""
 
-    def __init__(self, heads: int = 1, *, wider: int = 4) -> None:
+    def __init__(self, heads: int = 1, *, wider: int = 4, only_looks_back: bool = False) -> None:
         _check_whole("thinking_block", heads=heads, wider=wider)
         self.heads = heads
         self.wider = wider
+        self.only_looks_back = only_looks_back
         self.steady_before_looking = KeepItSteady()
-        self.attention = PayAttention(heads)
+        self.attention = PayAttention(heads, only_looks_back=only_looks_back)
         self.steady_before_thinking = KeepItSteady()
         #: The neurons on each word: size -> wider x size -> size.
         self.wide_weights: Numbers | None = None
@@ -81,16 +82,20 @@ class ThinkingBlock(Layer):
     def __repr__(self) -> str:
         size = f", size={self.size}" if self.size is not None else ""
         wider = f", wider={self.wider}" if self.wider != 4 else ""
-        return f"thinking_block(heads={self.heads}{wider}{size})"
+        back = ", only_looks_back=True" if self.only_looks_back else ""
+        return f"thinking_block(heads={self.heads}{wider}{back}{size})"
 
 
-def thinking_block(heads: int = 1, *, wider: int = 4) -> ThinkingBlock:
+def thinking_block(
+    heads: int = 1, *, wider: int = 4, only_looks_back: bool = False
+) -> ThinkingBlock:
     """One transformer block: attention with ``heads`` heads, then neurons on each word.
 
     ``wider``: how many times more neurons than numbers per word, in the middle.
+    ``only_looks_back=True``: its attention never looks at the words after (chapter 11).
     Its output has the same shape as its input, so blocks can be stacked.
     """
-    return ThinkingBlock(heads, wider=wider)
+    return ThinkingBlock(heads, wider=wider, only_looks_back=only_looks_back)
 
 
 #: Serious alias of :class:`ThinkingBlock`.

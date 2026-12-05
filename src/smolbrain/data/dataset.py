@@ -11,11 +11,14 @@ Dictionary, section 4.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any, overload
 
 from smolbrain.backend import get_backend
 from smolbrain.core import Numbers
 from smolbrain.errors import BadDataError, NoDataError, WrongShapeError
+
+if TYPE_CHECKING:
+    from smolbrain.data.text import Text
 
 __all__ = ["Dataset", "from_lists", "shuffle", "split"]
 
@@ -165,19 +168,33 @@ def shuffle(data: Dataset) -> Dataset:
     return data.pick(get_backend().shuffled_order(len(data)))
 
 
-def split(data: Dataset, *, keep_for_later: float = 0.2) -> tuple[Dataset, Dataset]:
+@overload
+def split(data: Dataset, *, keep_for_later: float = 0.2) -> tuple[Dataset, Dataset]: ...
+@overload
+def split(data: Text, *, keep_for_later: float = 0.2) -> tuple[Text, Text]: ...
+
+
+def split(
+    data: Dataset | Text, *, keep_for_later: float = 0.2
+) -> tuple[Dataset, Dataset] | tuple[Text, Text]:
     """Shuffle, then put a share of the examples aside, to test the brain later.
 
     ``keep_for_later=0.2`` keeps 20% for later. Returns ``(learning, later)``.
 
     Why? A brain can learn its examples by heart. The only honest way to know if
     it really learned is to test it on examples it has never seen.
+
+    A text (``sb.from_text``) isn't shuffled: its end is kept for later.
     """
     if not 0 < keep_for_later < 1:
         raise BadDataError(
             f"keep_for_later is the share to put aside, between 0 and 1. got {keep_for_later}.",
             try_this="keep_for_later=0.2 keeps 20% of the examples for later",
         )
+    from smolbrain.data.text import Text, split_text
+
+    if isinstance(data, Text):
+        return split_text(data, keep_for_later)
     later = round(len(data) * keep_for_later)
     if later == 0 or later == len(data):
         raise NoDataError(

@@ -68,17 +68,18 @@ class Neurons(Layer):
         single = len(x.shape) == 1
         if single:  # one example on its own: treat it as a batch of one
             x = x.reshape(1, -1)
-        if len(x.shape) != 2:
+        if len(x.shape) not in (2, 3):
             raise WrongShapeError(
-                f"neurons() expect one example per row: shape (examples, inputs). "
-                f"got shape {x.shape}.",
+                f"neurons() expect one example per row, shape (examples, inputs), or one word "
+                f"per row, shape (examples, words, inputs). got shape {x.shape}.",
                 try_this="put sb.flatten() before this layer",
             )
+        # With words, the same neurons look at each word on its own.
         if self.weights is None or self.biases is None:
-            self._build(x.shape[1])
-        elif x.shape[1] != self.inputs:
+            self._build(x.shape[-1])
+        elif x.shape[-1] != self.inputs:
             raise WrongShapeError(
-                f"these neurons were built for {self.inputs} inputs, but got {x.shape[1]}.",
+                f"these neurons were built for {self.inputs} inputs, but got {x.shape[-1]}.",
                 try_this="check the layer before this one, or the shape of your data",
             )
         assert self.weights is not None

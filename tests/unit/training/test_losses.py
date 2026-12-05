@@ -80,3 +80,14 @@ def test_blame_matches_numerical_estimate(judge, guesses, answers) -> None:  # t
         f_down = judge(sb.numbers(down, dtype="float64"), a).item()
         expected[index] = (f_up - f_down) / (2 * eps)
     np.testing.assert_allclose(g.blame, expected, rtol=1e-5, atol=1e-8)
+
+
+def test_surprise_for_every_word() -> None:
+    scores = sb.random(2, 3, 4)
+    answers = sb.numbers([[0, 1, 2], [3, 0, 1]])
+    flat = sb.surprise(scores.reshape(6, 4), answers.reshape(6)).item()
+    assert sb.surprise(scores, answers).item() == pytest.approx(flat)
+    shares = sb.numbers(np.eye(4)[[0, 1, 2, 3, 0, 1]].reshape(2, 3, 4))
+    assert sb.surprise(scores, shares).item() == pytest.approx(flat, rel=1e-5)
+    with pytest.raises(sb.WrongShapeError, match="examples, choices"):
+        sb.surprise(scores, sb.numbers([0, 1]))

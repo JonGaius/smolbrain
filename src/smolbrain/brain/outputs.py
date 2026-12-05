@@ -1,4 +1,4 @@
-"""What a brain answers: ``one_of``, ``yes_or_no``, ``some_of``, ``a_number``.
+"""What a brain answers: ``one_of``, ``yes_or_no``, ``some_of``, ``a_number``, ``next_word``.
 
 Saying what the brain answers decides three things for you:
 
@@ -28,6 +28,7 @@ __all__ = [
     "a_number",
     "answers_from_data",
     "in_brain_words",
+    "next_word",
     "one_of",
     "some_of",
     "yes_or_no",
@@ -262,6 +263,76 @@ class ANumber(Answers):
 def a_number(count: int = 1) -> ANumber:
     """The brain answers a number (a price, a temperature). ``count`` numbers if more than 1."""
     return ANumber(count)
+
+
+# ---------------------------------------------------------------- the next word
+
+
+class NextWord(Answers):
+    """The next piece of text, after each piece. Judged by ``surprise``.
+
+    A brain that writes (chapter 11) guesses, after every piece it reads, the
+    piece that comes next: one choice among all the pieces it knows, for every
+    place of the text at once.
+    """
+
+    then = None  # surprise wants raw scores
+    judge = staticmethod(surprise)
+    fair_judges = (surprise,)
+
+    def __init__(self, pieces: Sequence[str]) -> None:
+        if len(pieces) < 2 or not all(isinstance(piece, str) for piece in pieces):
+            raise WrongThingError(
+                f"next_word() needs the pieces of text it chooses from, at least 2. "
+                f"got {list(pieces)[:5]!r}.",
+                try_this="sb.next_word(chopper.pieces), with a chopper from sb.make_chopper()",
+            )
+        #: Every piece it can answer, in order.
+        self.pieces = list(pieces)
+        self.neurons = len(self.pieces)
+        self.words = f"the next piece of text, among {len(self.pieces):,}"
+
+    def prepare(self, answers: object) -> Numbers:
+        found = _as_numbers(answers)
+        biggest = found.max().item()
+        if biggest > len(self.pieces) - 1:
+            raise BadDataError(
+                f"the answers go up to piece {biggest:g}, but this brain knows "
+                f"{len(self.pieces)} pieces (numbered 0 to {len(self.pieces) - 1}).",
+                try_this="cut the text with the same chopper as the brain",
+            )
+        return found
+
+    def read(self, outputs: Numbers) -> list[Any]:
+        """The piece most likely to come after the last one, for each example."""
+        return [self.pieces[row.index(max(row))] for row in _last_word(outputs).tolist()]
+
+    def read_answers(self, prepared: Numbers) -> list[Any]:
+        rows = prepared.reshape(prepared.shape[0], -1).tolist()
+        return [self.pieces[int(row[-1])] for row in rows]
+
+    def sureness(self, outputs: Numbers) -> list[HowSure]:
+        shares: list[list[float]] = into_percentages(_last_word(outputs)).tolist()
+        return [HowSure(zip(self.pieces, row, strict=True)) for row in shares]
+
+    @property
+    def choices(self) -> list[Any]:
+        return list(self.pieces)
+
+
+def next_word(pieces: Sequence[str]) -> NextWord:
+    """The brain answers the next piece of text, among ``pieces`` (a language model).
+
+    Usually not needed: ``sb.Blabber`` sets it up with the pieces of its chopper.
+    """
+    return NextWord(pieces)
+
+
+def _last_word(outputs: Numbers) -> Numbers:
+    """(examples, words, choices) -> (examples, choices): the scores after the last word."""
+    if len(outputs.shape) == 2:
+        return outputs
+    return outputs[:, -1]
 
 
 def in_brain_words(answers: object, dataset: Dataset | None) -> object:

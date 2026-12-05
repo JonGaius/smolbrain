@@ -8,6 +8,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 11, "Brains that write": `sb.Blabber(name, size="tiny" | "small" | "medium",
+  context=64, chopper=None)` (also `GPT`), a small decoder-only transformer built from
+  smolbrain's layers. `bro.here_is_stuff(text)` cuts a text into windows of `context`
+  pieces; `be_wrong_less(text, check_with=)`; `how_wrong(text)`;
+  `make_stuff_up(prompt, max_pieces=, weirdness=, stop_at=, live=)` (also `generate`,
+  with `max_tokens`, `temperature`, `stop`, `stream`); `guess(text)` and
+  `how_sure(text, count=5)` for the next piece; `chop`, `unchop`, `count_pieces`.
+  Blabbers are kept in `.smol` files with their chopper.
+- `sb.make_chopper(text, pieces=None)` (also `train_tokenizer`): one piece per letter,
+  or byte-pair encoding up to `pieces`, glued inside words only. `Chopper.chop`
+  (`tokenize`), `numbers` (`encode`), `unchop` (`detokenize`, `decode`), `count_pieces`
+  (`count_tokens`).
+- `sb.Text` and `sb.from_text(file)` (also `TextDataset`): a whole text; `sb.split`
+  keeps its end for later, without shuffling; `sb.peek` shows its first lines.
+  `sb.datasets.shakespeare()` (TinyShakespeare, 1.1 MB).
+- `only_looks_back=True` on `sb.pay_attention` and `sb.thinking_block`: causal attention.
+- `sb.next_word(pieces)`: answers the next piece of text after every piece.
+- `surprise` takes scores of shape `(examples, words, choices)` with answers
+  `(examples, words)`.
+- `sb.neurons` works on each word of `(examples, words, numbers)` blocks.
+- Faster `**` (`Backend.power`) and faster `@` of a block of words by a table.
+- `.smol` recipes name the kind of brain, so other kinds can be opened again.
 - Chapter 10, "Paying attention": layers for sentences, shape `(examples, words,
   numbers per word)`. `sb.word_to_numbers(size)` (also `Embedding`), `sb.mash()` (also
   `GlobalAveragePooling1D`), `sb.remembers_order(size, kind="gru" | "simple",

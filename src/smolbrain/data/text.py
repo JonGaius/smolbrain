@@ -1,4 +1,6 @@
-"""``from_sentences``: sentences become numbers a brain can read.
+"""Text: ``from_sentences`` (chapter 10) and ``from_text`` (chapter 11).
+
+``from_sentences``: sentences become numbers a brain can read.
 
 A brain only reads numbers. So each word gets a number: its place in a list of
 every word the data uses, the *vocabulary*. "the cat saw the dog" might become
@@ -12,18 +14,33 @@ Words are what's between spaces: ``"dog."`` and ``"dog"`` are two different
 words. That's crude, and chapter 11 does better (a *tokenizer*). For sentences you
 write yourself, put spaces around punctuation: ``"the dog , who was tired"``.
 
+``from_text``: a whole text, as it is, for a language model (chapter 11). It
+isn't cut into examples yet: the brain that learns from it does that.
+
 Dictionary, section 4.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
 
 from smolbrain.core import Numbers
 from smolbrain.data.dataset import Dataset
 from smolbrain.errors import BadDataError, TooMuchChoppingWarning, teach
 
-__all__ = ["NOTHING", "UNKNOWN", "TextVectorization", "from_sentences", "to_numbers", "to_words"]
+__all__ = [
+    "NOTHING",
+    "UNKNOWN",
+    "Text",
+    "TextDataset",
+    "TextVectorization",
+    "from_sentences",
+    "from_text",
+    "to_numbers",
+    "to_words",
+]
 
 #: The word used to pad short sentences (number 0).
 NOTHING = ""
@@ -135,3 +152,67 @@ def _check_length(length: int) -> int:
             try_this="length=20, or leave it out to use the longest sentence",
         )
     return length
+
+
+# ---------------------------------------------------------------- whole texts
+
+
+@dataclass(frozen=True)
+class Text:
+    """A whole text, to learn from. Make one with ``sb.from_text(file)``."""
+
+    #: The text itself.
+    text: str
+    #: Its name, for messages.
+    name: str = "text"
+
+    def __len__(self) -> int:
+        """How many characters."""
+        return len(self.text)
+
+    def __str__(self) -> str:
+        return self.text
+
+    def __repr__(self) -> str:
+        return f'Text("{self.name}": {len(self):,} characters)'
+
+
+def from_text(file: str | Path, *, name: str | None = None) -> Text:
+    """A text file, read whole (UTF-8), to learn from: a book, your notes, some code."""
+    path = Path(file).expanduser()
+    if not path.is_file():
+        raise BadDataError(
+            f'there is no file "{path}".',
+            try_this="check the name and folder of the file",
+        )
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise BadDataError(
+            f"\"{path}\" isn't text written in UTF-8: maybe it's an image, or a Word file.",
+            try_this="save it as plain text (.txt) first",
+        ) from error
+    if not text:
+        raise BadDataError(f'"{path}" is empty.', try_this="a file with some text in it")
+    return Text(text, name or path.stem)
+
+
+#: Serious alias of :func:`from_text`.
+TextDataset = from_text
+
+
+def split_text(data: Text, keep_for_later: float) -> tuple[Text, Text]:
+    """The start of the text to learn from, the end kept for later. Not shuffled:
+    letters in a random order aren't a text anymore."""
+    later = round(len(data) * keep_for_later)
+    return Text(data.text[: len(data) - later], data.name), Text(data.text[-later:], data.name)
+
+
+def peek_text(data: Text, count: int) -> str:
+    """The first ``count`` lines of a text."""
+    lines = data.text.split("\n")
+    shown = "\n".join(f"  {line}" for line in lines[:count])
+    words = len(data.text.split())
+    return (
+        f"{data.name}: {len(data):,} characters, {words:,} words, {len(lines):,} lines\n\n{shown}"
+    )

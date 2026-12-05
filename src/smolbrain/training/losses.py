@@ -56,11 +56,19 @@ def surprise(scores: Numbers, answers: Numbers) -> Numbers:
     ``answers`` are the right choice numbers (0, 1, 2...), one per example. They
     can also be shares for each choice, with the same shape as ``scores``.
 
+    For a choice per word (the next piece of text, chapter 11), scores can be
+    (examples, words, choices) and answers (examples, words): every word counts.
+
     If the brain gave the right answer 90%, its surprise is small (0.11). If it
     gave it 1%, its surprise is huge (4.6). Being confidently wrong costs the most.
     (Its serious name is *cross-entropy*: in information theory, it literally
     measures surprise.)
     """
+    if len(scores.shape) > 2 and answers.shape in (scores.shape, scores.shape[:-1]):
+        # One choice per word (chapter 11): every word of every example is one guess.
+        choices = scores.shape[-1]
+        flat = (-1, choices) if answers.shape == scores.shape else (-1,)
+        return surprise(scores.reshape(-1, choices), answers.reshape(*flat))
     if len(scores.shape) != 2:
         raise WrongShapeError(
             f"surprise() needs scores of shape (examples, choices), got {scores.shape}.",

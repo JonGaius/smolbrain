@@ -224,3 +224,33 @@ def test_thinking_block() -> None:
     with pytest.raises(sb.WrongShapeError, match="wider to be a whole number"):
         sb.thinking_block(wider=0)
     assert sb.TransformerBlock is sb.ThinkingBlock
+
+
+def test_attention_can_only_look_back() -> None:
+    layer = sb.pay_attention(2, only_looks_back=True)
+    x = sentences()
+    out = layer(x)
+    assert repr(layer) == "pay_attention(heads=2, only_looks_back=True, size=8)"
+    looks: Any = layer.last_looks
+    assert np.allclose(np.triu(looks[0, 0], k=1), 0.0)  # never a later word
+    assert looks[0, 0, 0, 0] == pytest.approx(1.0)  # the first word only sees itself
+    changed = x.data.copy()
+    changed[:, -1] += 5  # change the last word: the words before it don't see it
+    after = layer(sb.numbers(changed)).data
+    assert np.allclose(after[:, :-1], out.data[:, :-1], atol=1e-5)
+    assert not np.allclose(after[:, -1], out.data[:, -1])
+
+
+def test_thinking_block_can_only_look_back() -> None:
+    block = sb.thinking_block(2, only_looks_back=True)
+    assert block.attention.only_looks_back
+    assert repr(block) == "thinking_block(heads=2, only_looks_back=True)"
+    x = sentences()
+    out = block(x).data
+    changed = x.data.copy()
+    changed[:, -1] += 5
+    assert np.allclose(block(sb.numbers(changed)).data[:, :-1], out[:, :-1], atol=1e-5)
+
+
+def test_blame_through_attention_that_only_looks_back() -> None:
+    check_blame(sb.pay_attention(2, only_looks_back=True), sentences())

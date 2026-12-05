@@ -168,3 +168,21 @@ def test_looks_at_shortcut_errors() -> None:
     assert looks_at_from_data((1, 2, 3, 4)) is None
     with pytest.raises(sb.WrongThingError):
         as_looks_at((1, 2, 3, 4))
+
+
+def test_next_word() -> None:
+    answers = sb.next_word(["?", "a", "b"])
+    assert str(answers) == "the next piece of text, among 3"
+    assert answers.neurons == 3
+    assert answers.choices == ["?", "a", "b"]
+    assert answers.prepare([[1, 2], [2, 0]]).shape == (2, 2)
+    scores = sb.numbers([[[0, 5, 0], [0, 0, 5]], [[5, 0, 0], [0, 5, 0]]])
+    assert answers.read(scores) == ["b", "a"]  # after the last piece
+    assert answers.read(scores[:, -1]) == ["b", "a"]
+    assert answers.read_answers(sb.numbers([[1, 2], [2, 0]])) == ["b", "?"]
+    sure = answers.sureness(scores)
+    assert max(sure[0], key=sure[0].__getitem__) == "b"
+    with pytest.raises(sb.BadDataError, match="knows 3 pieces"):
+        answers.prepare([[3, 0]])
+    with pytest.raises(sb.WrongThingError, match="at least 2"):
+        sb.next_word(["a"])

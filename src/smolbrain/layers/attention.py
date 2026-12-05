@@ -19,6 +19,10 @@ get mostly "cat".
 With ``heads=4``, it does this 4 times side by side, each with its own questions,
 on a quarter of the numbers: 4 different things to look for at once.
 
+A brain that writes, word after word (chapter 11), must not peek at the words
+that come after: they aren't written yet. With ``only_looks_back=True``, each
+word only looks at itself and the words before it (*causal* attention).
+
 Attention looks at words, not at places: "the cat saw the dog" and "the dog saw
 the cat" are the same words. ``position_tag`` adds the place to each word first.
 
@@ -32,7 +36,7 @@ from __future__ import annotations
 
 import math
 
-from smolbrain.backend import Array
+from smolbrain.backend import Array, get_backend
 from smolbrain.core import Numbers, random, zeros
 from smolbrain.errors import WrongShapeError
 from smolbrain.layers.activations import into_percentages
@@ -52,9 +56,11 @@ __all__ = [
 class PayAttention(Layer):
     """Each word looks at every word. Make one with ``sb.pay_attention()``."""
 
-    def __init__(self, heads: int = 1) -> None:
+    def __init__(self, heads: int = 1, *, only_looks_back: bool = False) -> None:
         _check_whole("pay_attention", heads=heads)
         self.heads = heads
+        #: True: each word only looks at itself and the words before it.
+        self.only_looks_back = only_looks_back
         #: The questions, labels and contents tables: each (size, size).
         self.questions: Numbers | None = None
         self.labels: Numbers | None = None
@@ -111,6 +117,8 @@ class PayAttention(Layer):
         # Every question against every label: (examples, heads, words, words).
         # Divided by sqrt(each), so that longer lists don't give bigger scores.
         scores = questions @ labels.transpose(0, 1, 3, 2) / math.sqrt(each)
+        if self.only_looks_back:
+            scores = scores + _the_future(words, scores.dtype)
         looks = into_percentages(scores, axis=-1)
         if not is_learning():
             self.last_looks = looks.data
@@ -120,16 +128,32 @@ class PayAttention(Layer):
 
     def __repr__(self) -> str:
         size = f", size={self.size}" if self.size is not None else ""
-        return f"pay_attention(heads={self.heads}{size})"
+        back = ", only_looks_back=True" if self.only_looks_back else ""
+        return f"pay_attention(heads={self.heads}{back}{size})"
 
 
-def pay_attention(heads: int = 1) -> PayAttention:
+def pay_attention(heads: int = 1, *, only_looks_back: bool = False) -> PayAttention:
     """A layer where each word looks at every word, and takes what it needs.
 
     ``heads``: how many different things to look for at once. The numbers of each
     word are split between them, so it must divide them (16 numbers: 1, 2, 4...).
+
+    ``only_looks_back=True``: each word only looks at itself and the words before
+    it, never after. For brains that write (chapter 11).
     """
-    return PayAttention(heads)
+    return PayAttention(heads, only_looks_back=only_looks_back)
+
+
+#: Added to the score of every word that comes later: so low that its share is 0.
+NEVER = -1e9
+
+
+def _the_future(words: int, dtype: str) -> Numbers:
+    """(words, words): 0 where word i may look at word j (j <= i), NEVER after."""
+    backend = get_backend()
+    place = backend.arange(words, "int64")
+    later = backend.reshape(place, (1, words)) > backend.reshape(place, (words, 1))
+    return Numbers(backend.array(later, dtype) * NEVER, dtype=dtype)
 
 
 #: Serious alias of :class:`PayAttention` (as in Keras; PyTorch's has more knobs).

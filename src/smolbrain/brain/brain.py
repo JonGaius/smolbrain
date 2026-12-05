@@ -412,6 +412,10 @@ class Brain(Layer):
 
     # ------------------------------------------------------------ checks
 
+    def _own_recipe(self) -> dict[str, Any]:
+        """What a kind of brain adds to its recipe, to be built again (``sb.Blabber``...)."""
+        return {}
+
     def _guess_what_is_missing(
         self, inputs: Numbers, answers: object, dataset: Dataset | None, quiet: bool
     ) -> Answers:
@@ -672,6 +676,7 @@ def _inside(brain: Brain) -> str:
 
     # Push one example of zeros through, to build the layers and see what each gives.
     gives: list[str] = ["?"] * len(layers)
+    brain._knows_its_words()
     if shape is not None:
         x = zeros(1, *shape)
         with no_blame():

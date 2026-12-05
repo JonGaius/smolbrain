@@ -7,6 +7,7 @@
 | ``digits()`` | handwritten digits, 28 x 28 pixels | 60,000 | one of 10 digits |
 | ``clothes()`` | pictures of clothes, 28 x 28 pixels | 60,000 | one of 10 kinds |
 | ``who_did_it()`` | short sentences about animals | 10,000 | which animal did it |
+| ``shakespeare()`` | 40,000 lines of Shakespeare's plays | 1,115,394 characters | (a text) |
 
 ``flowers`` ships with smolbrain, and ``who_did_it`` is made up by smolbrain
 itself. The others are downloaded the first time.
@@ -18,6 +19,8 @@ Credits:
   the StatLib repository, in the version of A. Géron's *Hands-On Machine Learning*.
 - digits: MNIST, by Y. LeCun, C. Cortes and C. J. C. Burges (CC BY-SA 3.0).
 - clothes: Fashion-MNIST, by Zalando Research (MIT license).
+- shakespeare: TinyShakespeare, put together by A. Karpathy for char-rnn (the plays
+  themselves are in the public domain).
 """
 
 from __future__ import annotations
@@ -32,9 +35,9 @@ from smolbrain.core import Numbers
 from smolbrain.data.dataset import Dataset
 from smolbrain.data.datasets.registry import BUNDLED, RemoteFile, fetch
 from smolbrain.data.loaders import from_csv
-from smolbrain.data.text import from_sentences
+from smolbrain.data.text import Text, from_sentences
 
-__all__ = ["clothes", "digits", "flowers", "houses", "who_did_it"]
+__all__ = ["clothes", "digits", "flowers", "houses", "shakespeare", "who_did_it"]
 
 _MNIST = "https://storage.googleapis.com/cvdf-datasets/mnist/"
 _FASHION = "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/"
@@ -101,6 +104,13 @@ HOUSES = RemoteFile(
     "1.4 MB",
 )
 
+SHAKESPEARE = RemoteFile(
+    "shakespeare.txt",
+    "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt",
+    "86c4e6aa9db7c042ec79f339dcb96d42b0075e16b8fc2e86bf0ca57e2dc565ed",
+    "1.1 MB",
+)
+
 CLOTHES_NAMES = [
     "t-shirt", "trousers", "pullover", "dress", "coat",
     "sandal", "shirt", "sneaker", "bag", "ankle boot",
@@ -152,6 +162,16 @@ def clothes(*, test_set: bool = False) -> Dataset:
     """
     images, answers = _idx_pair(CLOTHES, "clothes", test_set)
     return Dataset(images, answers, name="clothes", choices=CLOTHES_NAMES)
+
+
+def shakespeare() -> Text:
+    """Shakespeare's plays, 1,115,394 characters of them: a text to learn to write from.
+
+    Not examples and answers: one long text. ``sb.Blabber`` cuts it into pieces
+    and learns to guess each next piece. (TinyShakespeare, by A. Karpathy.)
+    """
+    path = fetch(SHAKESPEARE, "shakespeare")
+    return Text(path.read_text(encoding="utf-8"), "shakespeare")
 
 
 #: The animals and what they do in ``who_did_it``: (it did it, it was done).

@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from smolbrain.data.dataset import Dataset
+from smolbrain.data.text import Text, peek_text
 
 __all__ = ["draw_image", "head", "peek", "side_by_side"]
 
@@ -16,12 +17,13 @@ __all__ = ["draw_image", "head", "peek", "side_by_side"]
 SHADES = " .:-=+*#%@"
 
 
-def peek(data: Dataset, count: int = 5) -> None:
+def peek(data: Dataset | Text, count: int = 5) -> None:
     """Print the first ``count`` examples, with their answers.
 
-    Tables are printed as tables. Gray images are drawn with characters.
+    Tables are printed as tables. Gray images are drawn with characters. A text
+    (``sb.from_text``) shows its first ``count`` lines.
     """
-    print(_peek(data, count))
+    print(peek_text(data, count) if isinstance(data, Text) else _peek(data, count))
 
 
 #: Serious alias of :func:`peek`.

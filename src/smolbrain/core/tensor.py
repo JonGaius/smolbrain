@@ -188,11 +188,15 @@ class Numbers:
     def __pow__(self, power: float | Numbers) -> Numbers:
         if isinstance(power, Numbers):
             raise TypeError("x ** y only works when y is a plain number (like 2 or 0.5), for now.")
-        out = Numbers._from_op(self.data**power, (self,), f"**{power}")
+        backend = get_backend()
+        out = Numbers._from_op(backend.power(self.data, power), (self,), f"**{power}")
 
         def backward(out: Numbers) -> None:
             # a ** p: the blame is scaled by p * a ** (p - 1). (The power rule.)
-            self._receive_blame(out.blame * power * self.data ** (power - 1))
+            if power == 0.5:  # a ** -0.5 is 1 / sqrt(a), and sqrt(a) is already there
+                self._receive_blame(out.blame * 0.5 / out.data)
+            else:
+                self._receive_blame(out.blame * power * backend.power(self.data, power - 1))
 
         out._backward = backward
         return out
@@ -206,6 +210,8 @@ class Numbers:
     def __matmul__(self, other: Numbers) -> Numbers:
         other = _as_numbers(other, like=self)
         _check_matmul(self, other)
+        if len(self.shape) > 2 and len(other.shape) == 2:
+            return self._words_at(other)
         out = Numbers._from_op(_combine(self, other, "@", lambda a, b: a @ b), (self, other), "@")
 
         def backward(out: Numbers) -> None:
@@ -215,6 +221,28 @@ class Numbers:
             # and a block reused for many (broadcast) gets all their blame, added up.
             self._receive_blame(_unbroadcast(out.blame @ _flipped(other.data), self.shape))
             other._receive_blame(_unbroadcast(_flipped(self.data) @ out.blame, other.shape))
+
+        out._backward = backward
+        return out
+
+    def _words_at(self, table: Numbers) -> Numbers:
+        """``(examples, words, inputs) @ (inputs, outputs)``, as one big multiplication.
+
+        Every row of every example meets the same table: stacking the rows into one
+        tall grid gives the same numbers, with one multiplication instead of one per
+        example (much faster).
+        """
+        backend = get_backend()
+        rows = backend.reshape(self.data, (-1, self.shape[-1]))
+        flat = rows @ table.data
+        out = Numbers._from_op(
+            backend.reshape(flat, (*self.shape[:-1], table.shape[1])), (self, table), "@"
+        )
+
+        def backward(out: Numbers) -> None:
+            blame = backend.reshape(out.blame, (-1, table.shape[1]))
+            self._receive_blame(backend.reshape(blame @ _flipped(table.data), self.shape))
+            table._receive_blame(_flipped(rows) @ blame)
 
         out._backward = backward
         return out

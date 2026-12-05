@@ -16,6 +16,7 @@ Dictionary, section 11.
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -26,10 +27,12 @@ from smolbrain.brain.inputs import LooksAt
 from smolbrain.brain.outputs import (
     Answers,
     ANumber,
+    NextWord,
     OneOf,
     SomeOf,
     YesOrNo,
     a_number,
+    next_word,
     one_of,
     some_of,
     yes_or_no,
@@ -66,6 +69,11 @@ __all__ = ["Weight", "keep", "keep_numbers", "open_brain", "open_numbers", "weig
 
 #: The version of the recipe. A file with a bigger number was made by a newer smolbrain.
 FORMAT = 1
+#: Kinds of brains other than a plain ``Brain``, by the name a file gives them, and
+#: how to make an empty one from its recipe. ``sb.Blabber`` adds itself here
+#: (chapter 11): this module can't know it, it lives in a layer above.
+BRAIN_KINDS: dict[str, Callable[[dict[str, Any]], Brain]] = {}
+
 #: The activations a file can name: the ones that come with smolbrain.
 ACTIVATIONS = {
     f.__name__: f
@@ -314,6 +322,7 @@ def _brain_recipe(bro: Brain) -> dict[str, Any]:
         learns_like = "smart_steps"
     return {
         "name": bro.name,
+        **bro._own_recipe(),
         "looks_at": None
         if bro.input is None
         else {
@@ -336,7 +345,16 @@ def _brain_recipe(bro: Brain) -> dict[str, Any]:
 def _rebuild(recipe: dict[str, Any]) -> Brain:
     from smolbrain.brain.brain import Brain
 
-    bro = Brain(recipe["name"])
+    kind = recipe.get("brain_kind", "brain")
+    if kind == "brain":
+        bro = Brain(recipe["name"])
+    elif kind in BRAIN_KINDS:
+        bro = BRAIN_KINDS[kind](recipe)
+    else:
+        raise BadFileError(
+            f'this file holds a brain of the kind "{kind}", which this smolbrain doesn\'t know.',
+            try_this="pip install --upgrade smolbrain",
+        )
     looks = recipe.get("looks_at")
     if looks is not None:
         vocabulary = looks.get("vocabulary")
@@ -397,7 +415,11 @@ def _layer_recipe(layer: Layer) -> dict[str, Any]:
             "every_step": layer.every_step,
         }
     if isinstance(layer, PayAttention):
-        return {"kind": "pay_attention", "heads": layer.heads}
+        return {
+            "kind": "pay_attention",
+            "heads": layer.heads,
+            "only_looks_back": layer.only_looks_back,
+        }
     if isinstance(layer, PositionTag):
         return {"kind": "position_tag"}
     if isinstance(layer, KeepItSteady):
@@ -405,7 +427,12 @@ def _layer_recipe(layer: Layer) -> dict[str, Any]:
     if isinstance(layer, Shortcut):
         return {"kind": "shortcut", "inside": [_layer_recipe(part) for part in layer.inside]}
     if isinstance(layer, ThinkingBlock):
-        return {"kind": "thinking_block", "heads": layer.heads, "wider": layer.wider}
+        return {
+            "kind": "thinking_block",
+            "heads": layer.heads,
+            "wider": layer.wider,
+            "only_looks_back": layer.only_looks_back,
+        }
     if isinstance(layer, Flatten):
         return {"kind": "flatten"}
     if isinstance(layer, ForgetOnPurpose):
@@ -452,7 +479,7 @@ def _layer_from(recipe: dict[str, Any]) -> Layer:
             recipe["size"], kind=recipe["memory"], every_step=recipe["every_step"]
         )
     if kind == "pay_attention":
-        return PayAttention(recipe["heads"])
+        return PayAttention(recipe["heads"], only_looks_back=recipe.get("only_looks_back", False))
     if kind == "position_tag":
         return PositionTag()
     if kind == "keep_it_steady":
@@ -460,7 +487,11 @@ def _layer_from(recipe: dict[str, Any]) -> Layer:
     if kind == "shortcut":
         return Shortcut(*(_layer_from(part) for part in recipe["inside"]))
     if kind == "thinking_block":
-        return ThinkingBlock(recipe["heads"], wider=recipe["wider"])
+        return ThinkingBlock(
+            recipe["heads"],
+            wider=recipe["wider"],
+            only_looks_back=recipe.get("only_looks_back", False),
+        )
     if kind == "flatten":
         return Flatten()
     if kind == "forget_on_purpose":
@@ -495,6 +526,8 @@ def _answers_recipe(output: Answers) -> dict[str, Any]:
         return {"kind": kind, "choices": output.names or [output.count]}
     if isinstance(output, ANumber):
         return {"kind": "a_number", "count": output.neurons}
+    if isinstance(output, NextWord):
+        return {"kind": "next_word", "pieces": output.pieces}
     raise WrongThingError(
         f"bro.keep() knows smolbrain's own kinds of answers, not {type(output).__name__}.",
         try_this="sb.keep_numbers(bro, file) keeps only the numbers",
@@ -511,6 +544,8 @@ def _answers_from(recipe: dict[str, Any]) -> Answers:
         return some_of(*recipe["choices"])
     if kind == "a_number":
         return a_number(recipe["count"])
+    if kind == "next_word":
+        return next_word(recipe["pieces"])
     raise BadFileError(
         f'this file has answers of the kind "{kind}", which this smolbrain doesn\'t know.',
         try_this="pip install --upgrade smolbrain",
