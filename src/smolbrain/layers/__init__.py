@@ -35,9 +35,20 @@ from smolbrain.layers.embedding import (
     mash,
     word_to_numbers,
 )
+from smolbrain.layers.fuzzy import FuzzyMiddle, Reparameterize, fuzzy_middle
+from smolbrain.layers.graph import AskTheNeighbors, GCNConv, GraphConv, ask_the_neighbors
 from smolbrain.layers.little_change import LittleChange
 from smolbrain.layers.normalization import KeepItSteady, LayerNorm, RMSNorm, keep_it_steady
-from smolbrain.layers.pooling import MaxPool2d, MaxPooling2D, Shrink, shrink
+from smolbrain.layers.pooling import (
+    MaxPool2d,
+    MaxPooling2D,
+    Shrink,
+    Unshrink,
+    Upsample,
+    UpSampling2D,
+    shrink,
+    unshrink,
+)
 from smolbrain.layers.recurrent import GRU, RNN, RemembersOrder, remembers_order
 from smolbrain.layers.scaling import MakeItFair, Normalization, make_it_fair
 from smolbrain.layers.structural import (
@@ -55,6 +66,7 @@ from smolbrain.layers.transformer import ThinkingBlock, TransformerBlock, thinki
 __all__ = [
     "GRU",
     "RNN",
+    "AskTheNeighbors",
     "Conv2D",
     "Conv2d",
     "Dense",
@@ -62,7 +74,10 @@ __all__ = [
     "Embedding",
     "Flatten",
     "ForgetOnPurpose",
+    "FuzzyMiddle",
+    "GCNConv",
     "GlobalAveragePooling1D",
+    "GraphConv",
     "KeepItSteady",
     "Layer",
     "LayerNorm",
@@ -83,15 +98,21 @@ __all__ = [
     "RMSNorm",
     "RandomAugment",
     "RemembersOrder",
+    "Reparameterize",
     "Residual",
     "Shortcut",
     "Shrink",
     "ThinkingBlock",
     "TransformerBlock",
+    "Unshrink",
+    "UpSampling2D",
+    "Upsample",
     "WordToNumbers",
+    "ask_the_neighbors",
     "augment",
     "flatten",
     "forget_on_purpose",
+    "fuzzy_middle",
     "gelu",
     "ignore_negatives",
     "into_percentages",
@@ -119,5 +140,6 @@ __all__ = [
     "swish",
     "tanh",
     "thinking_block",
+    "unshrink",
     "word_to_numbers",
 ]

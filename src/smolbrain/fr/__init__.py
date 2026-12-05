@@ -18,7 +18,7 @@ from typing import Any
 
 import smolbrain
 from smolbrain._version import __version__
-from smolbrain.brain import Brain
+from smolbrain.brain import Brain, ForgerAndDetective
 from smolbrain.core import Numbers
 from smolbrain.data import Dataset, Text
 from smolbrain.fr import datasets
@@ -50,7 +50,9 @@ from smolbrain.training import History
 
 # The French methods go on the English classes: a brain from sb.ouvrir() or
 # sb.invoquer() is an English brain, and it speaks French too.
-attach_methods([Numbers, Layer, Brain, Blabber, Dataset, Text, Chopper, History])
+attach_methods(
+    [Numbers, Layer, Brain, ForgerAndDetective, Blabber, Dataset, Text, Chopper, History]
+)
 
 
 class _Twin(type):

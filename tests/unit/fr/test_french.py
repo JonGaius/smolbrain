@@ -28,7 +28,16 @@ from smolbrain.fr.names import (
 )
 from smolbrain.fr.translation import attach_methods, en_francais, in_french, settings_in_english
 
-CLASSES_WITH_METHODS = [en.Numbers, en.Layer, en.Brain, en.Blabber, en.Dataset, en.Text, en.Chopper]
+CLASSES_WITH_METHODS = [
+    en.Numbers,
+    en.Layer,
+    en.Brain,
+    en.ForgerAndDetective,
+    en.Blabber,
+    en.Dataset,
+    en.Text,
+    en.Chopper,
+]
 
 
 # ---------------------------------------------------------------- the dictionary

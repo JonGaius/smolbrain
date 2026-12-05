@@ -23,9 +23,10 @@ from typing import Any
 from smolbrain.core import Numbers
 from smolbrain.errors import NotFoundError, WrongShapeError
 
-__all__ = ["Layer", "is_learning", "learning_mode"]
+__all__ = ["Layer", "also_wrong_by", "is_learning", "learning_mode", "taken_costs"]
 
 _learning = False
+_costs: list[Numbers] = []
 
 
 @contextmanager
@@ -46,6 +47,23 @@ def learning_mode() -> Iterator[None]:
 def is_learning() -> bool:
     """True inside :func:`learning_mode`."""
     return _learning
+
+
+def also_wrong_by(cost: Numbers) -> None:
+    """A layer adds a cost of its own to the judge's, while learning (chapter 15).
+
+    ``cost`` is one number for the whole bite, already averaged over its examples.
+    ``fuzzy_middle`` uses it to stay fuzzy. Outside learning, it does nothing.
+    """
+    if _learning:
+        _costs.append(cost)
+
+
+def taken_costs() -> list[Numbers]:
+    """The costs added with :func:`also_wrong_by` since the last call, and forget them."""
+    taken = list(_costs)
+    _costs.clear()
+    return taken
 
 
 class Layer:

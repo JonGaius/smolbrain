@@ -22,17 +22,26 @@ Dictionary, sections 2 and 5.
 from __future__ import annotations
 
 import re
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
 from smolbrain import layers
-from smolbrain.backend import get_backend
+from smolbrain.backend import Array, get_backend
 from smolbrain.brain import checking, keeping, resources
 from smolbrain.brain.inputs import LooksAt, as_looks_at, looks_at_from_data
 from smolbrain.brain.keeping import Weight, bytes_per_number, size_in_words
-from smolbrain.brain.outputs import Answers, a_number, answers_from_data, in_brain_words, one_of
-from smolbrain.core import Numbers, no_blame, zeros
+from smolbrain.brain.outputs import (
+    Answers,
+    LessNoise,
+    a_number,
+    answers_from_data,
+    in_brain_words,
+    one_of,
+)
+from smolbrain.core import Numbers, no_blame, ones, random, zeros
 from smolbrain.data import Dataset
+from smolbrain.data.graph import Points
 from smolbrain.data.text import to_numbers
 from smolbrain.efficiency import Budget, Squeezed
 from smolbrain.errors import (
@@ -43,7 +52,15 @@ from smolbrain.errors import (
     WrongShapeError,
     WrongThingError,
 )
-from smolbrain.layers import Layer, MakeItFair, Neurons, WordToNumbers, forget_on_purpose
+from smolbrain.layers import (
+    FuzzyMiddle,
+    Layer,
+    MakeItFair,
+    Neurons,
+    WordToNumbers,
+    forget_on_purpose,
+)
+from smolbrain.layers.graph import linked
 from smolbrain.observe import Confusion, Diary, Proof
 from smolbrain.training import History
 from smolbrain.training import be_wrong_less as train_layer
@@ -121,7 +138,7 @@ class Brain(Layer):
         from the answers it learns from.
         """
         self.output = _as_answers(what)
-        self.answer_layer = Neurons(self.output.neurons, then=self.output.then)
+        self.answer_layer = self.output.last_layer()
         self.diary.write("answers", f"it answers {self.output}: you said so.")
 
     # ------------------------------------------------------------ how it learns
@@ -236,20 +253,28 @@ class Brain(Layer):
             )
         x, y, dataset = self._data_for(inputs, answers, "be_wrong_less")
         output = self._guess_what_is_missing(x, y, dataset, quiet)
+        if output.copies_input:
+            y, dataset_words = x, None  # the right answer is the example itself
+        else:
+            dataset_words = dataset
         self._check_nothing_is_missing(x, dataset)
+        if isinstance(x, Points):
+            bite_size = x.shape[0]  # a graph is learned whole: neighbors can't be cut apart
         self._note_bites(x.shape[0], bite_size)
         if bite_size is None and x.shape[0] > AUTO_BITES_ABOVE:
             bite_size = AUTO_BITE_SIZE
         check = None
         if check_with is not None:
-            check = (
-                check_with.inputs,
-                output.prepare(in_brain_words(check_with.answers, check_with)),
+            check_answers = (
+                check_with.inputs
+                if output.copies_input
+                else in_brain_words(check_with.answers, check_with)
             )
+            check = (check_with.inputs, output.prepare(check_answers))
         history = train_layer(
             self,
             x,
-            output.prepare(in_brain_words(y, dataset)),
+            output.prepare(in_brain_words(y, dataset_words)),
             times=times,
             judged_by=self._fair_judge(output),
             learns_like=self._learns_like,
@@ -274,10 +299,11 @@ class Brain(Layer):
         """How wrong the brain is on some examples, without learning anything."""
         x, y, dataset = self._data_for(inputs, answers, "how_wrong")
         output = self._needs_answers()
+        right = x if output.copies_input else in_brain_words(y, dataset)
         return judge_layer(
             self,
             x,
-            output.prepare(in_brain_words(y, dataset)),
+            output.prepare(right),
             judged_by=self._fair_judge(output),
         )
 
@@ -288,7 +314,8 @@ class Brain(Layer):
         if not curious:
             return
         x = inputs
-        with no_blame():
+        graph = inputs.graph.mix if isinstance(inputs, Points) else None
+        with no_blame(), linked(graph) if graph is not None else nullcontext():
             for layer in chain[: curious[-1] + 1]:
                 layer.get_to_know(x)
                 x = layer(x)
@@ -302,16 +329,30 @@ class Brain(Layer):
     # ------------------------------------------------------------ using it
 
     def think(self, x: Numbers) -> Numbers:
-        self._needs_answers()
+        output = self._needs_answers()
         assert self.answer_layer is not None
         single = self._is_one_example(x)
         if single:
             x = x.reshape(1, *x.shape)
         self._check_examples(x)
+        output.sees(tuple(x.shape[1:]))
+        x = output.before_thinking(x)
         self._knows_its_words()
+        if isinstance(x, Points):
+            # Points of a graph (chapter 16): think about every point at once, so each
+            # one can hear from its neighbors, then keep the rows that were asked for.
+            graph, rows = x.graph, Numbers(x.rows, dtype="int64")
+            with linked(graph.mix):
+                everyone = self._through_layers(graph.points)
+            return everyone[rows]
+        x = self._through_layers(x)
+        return x.reshape(*x.shape[1:]) if single else x
+
+    def _through_layers(self, x: Numbers) -> Numbers:
+        assert self.answer_layer is not None
         for layer in [*self.layers, self.answer_layer]:
             x = layer(x)
-        return x.reshape(*x.shape[1:]) if single else x
+        return x
 
     def guess(self, x: object) -> Any:
         """The brain's answer for one example, or a list of answers for many.
@@ -329,6 +370,144 @@ class Brain(Layer):
 
     #: Serious alias of :meth:`guess`.
     predict = guess
+
+    def copies_of(self, data: Dataset) -> Dataset:
+        """The brain's copy of each example of ``data``, with the same answers (chapter 15).
+
+        For a brain that answers ``sb.itself()``. Returns a dataset, to ``sb.peek()`` at
+        next to the original.
+        """
+        output = self._needs_answers()
+        if not output.copies_input:
+            raise WrongThingError(
+                f"copies_of() is for a brain that copies itself, but this one answers {output}.",
+                try_this="bro.answers(sb.itself()), or bro.guess(data) for its answers",
+            )
+        if not isinstance(data, Dataset):
+            raise WrongThingError(
+                f"copies_of() needs a dataset, got {type(data).__name__}.",
+                try_this="bro.copies_of(data.pick(range(4))): the first 4 examples",
+            )
+        with no_blame():
+            copies = self(data.inputs)
+        return Dataset(
+            copies,
+            data.answers,
+            name=f"copies of {data.name}",
+            columns=data.columns,
+            answer_name=data.answer_name,
+            choices=data.choices,
+            answers_are_numbers=data.answers_are_numbers,
+        )
+
+    #: Serious alias of :meth:`copies_of`.
+    reconstruct = copies_of
+
+    def dream(self, count: int = 8, *, every: int | None = None) -> Dataset:
+        """``count`` new examples, invented: nobody showed them to the brain.
+
+        Two kinds of brains can dream. With a ``sb.fuzzy_middle()`` (chapter 15),
+        random points of its middle go through the layers after it. With
+        ``sb.less_noise()`` (chapter 17), it starts from pure noise and cleans it,
+        one level of noise at a time; ``every=25`` also gives the dreams every 25
+        steps along the way, to watch them appear. Returns a dataset, to
+        ``sb.peek()`` at.
+        """
+        if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+            raise WrongShapeError(
+                f"dream() needs how many examples to invent, at least 1. got {count!r}.",
+                try_this="bro.dream(8)",
+            )
+        if isinstance(self.output, LessNoise):
+            return self._dream_by_cleaning(self.output, count, every)
+        if every is not None:
+            raise WrongThingError(
+                "dream(every=...) shows the steps of a brain that takes noise away, but "
+                f'brain "{self.name}" dreams in one step.',
+                try_this="bro.dream(8), without every=",
+            )
+        middle = next(
+            (i for i, layer in enumerate(self.layers) if isinstance(layer, FuzzyMiddle)), None
+        )
+        if middle is None:
+            raise WrongThingError(
+                f'brain "{self.name}" has no fuzzy middle to dream from. a plain middle has '
+                "holes between the examples it saw: random numbers there give mush.",
+                try_this="build it with one: bro.thinks_with(..., sb.fuzzy_middle(8), ...), "
+                "and bro.answers(sb.itself()). or bro.answers(sb.less_noise())",
+            )
+        fuzzy = self.layers[middle]
+        assert isinstance(fuzzy, FuzzyMiddle)
+        if fuzzy.average.weights is None or self.answer_layer is None:
+            raise NoDataError(
+                f'brain "{self.name}" has never learned: its dreams would be noise.',
+                try_this="bro.be_wrong_less(data) first",
+            )
+        x = fuzzy.dream(count)
+        with no_blame():
+            for layer in [*self.layers[middle + 1 :], self.answer_layer]:
+                x = layer(x)
+        self.diary.write(
+            "dream",
+            f"it dreamed {count} example{'s' * (count != 1)}: random points of its fuzzy "
+            f"middle ({fuzzy.size} numbers), through the layers after it.",
+        )
+        return Dataset(x, zeros(count), name="dreams", choices=["dream"])
+
+    def _dream_by_cleaning(self, output: LessNoise, count: int, every: int | None) -> Dataset:
+        """Start from pure noise; at each level, guess the clean image, and step towards it."""
+        if output.shape is None or self.answer_layer is None or self.answer_layer.weights is None:
+            raise NoDataError(
+                f'brain "{self.name}" has never learned: it can\'t take noise away yet.',
+                try_this="bro.be_wrong_less(data) first",
+            )
+        if every is not None and (
+            not isinstance(every, int) or isinstance(every, bool) or every < 1
+        ):
+            raise WrongShapeError(
+                f"every= is a number of steps, at least 1. got {every!r}.",
+                try_this=f"bro.dream({count}, every={max(1, output.steps // 4)})",
+            )
+        backend = get_backend()
+        x = random(count, *output.shape).data  # pure noise, between about -2 and 2
+        kept: list[Array] = []
+        names: list[str] = []
+        with no_blame():
+            for done, level in enumerate(reversed(range(output.steps))):
+                if every is not None and done % every == 0:
+                    kept.append((backend.where(x < -1, -1.0, backend.where(x > 1, 1.0, x)) + 1) / 2)
+                    names.append(f"{done} steps")
+                guess = self._through_layers(output.with_levels(Numbers(x), [level] * count))
+                clean = guess.data * 2 - 1  # its guess of the clean image, from -1 to 1
+                added, left = output.added[level], output.left[level]
+                before = output.left[level - 1] if level > 0 else 1.0
+                # One step back: part of the way from the noisy image to its guess.
+                x = (before**0.5 * added / (1 - left)) * clean + (
+                    (1 - added) ** 0.5 * (1 - before) / (1 - left)
+                ) * x
+                if level > 0:
+                    spread = ((1 - before) / (1 - left) * added) ** 0.5
+                    x = x + spread * random(count, *output.shape).data
+        final = (backend.where(x < -1, -1.0, backend.where(x > 1, 1.0, x)) + 1) / 2
+        kept.append(final)
+        names.append(f"{output.steps} steps")
+        self.diary.write(
+            "dream",
+            f"it dreamed {count} example{'s' * (count != 1)}: from pure noise, taking a bit "
+            f"of it away {output.steps} times.",
+        )
+        if every is None:
+            return Dataset(Numbers(final), zeros(count), name="dreams", choices=["dream"])
+        steps = [i for i in range(len(kept)) for _ in range(count)]
+        return Dataset(
+            Numbers(backend.join(kept, 0)),
+            Numbers(steps),
+            name="dreams, step by step",
+            choices=names,
+        )
+
+    #: Serious alias of :meth:`dream`.
+    sample = dream
 
     # ------------------------------------------------------------ checking it
 
@@ -473,7 +652,7 @@ class Brain(Layer):
                 self.diary.write("looks", f"it looks at {self.input}: {why}.")
         if self.output is None:
             self.output = _answers_of(dataset) if dataset else answers_from_data(answers)
-            self.answer_layer = Neurons(self.output.neurons, then=self.output.then)
+            self.answer_layer = self.output.last_layer()
             guessed.append(f"answers {self.output}")
             self.diary.write("answers", f"it answers {self.output}: {why}.")
         if guessed and not quiet:
@@ -493,6 +672,8 @@ class Brain(Layer):
                 f"{method}... with what? the brain has no data.",
                 try_this=f"bro.here_is_stuff(data) first, or bro.{method}(inputs, answers)",
             )
+        if answers is None and self.output is not None and self.output.copies_input:
+            return _as_numbers(inputs), inputs, None  # the answers are the examples
         if answers is None:
             raise NoDataError(
                 f"{method}() got examples, but not their right answers.",
@@ -735,7 +916,11 @@ def _inside(brain: Brain) -> str:
     brain._knows_its_words()
     if shape is not None:
         x = zeros(1, *shape)
-        with no_blame():
+        if brain.output is not None:
+            brain.output.sees(tuple(shape))
+            x = brain.output.before_thinking(x)
+        # One lonely point, if it's a graph brain: its own only neighbor.
+        with no_blame(), linked(ones(1, 1)):
             for i, layer in enumerate(layers):
                 x = layer(x)
                 gives[i] = " x ".join(str(size) for size in x.shape[1:])

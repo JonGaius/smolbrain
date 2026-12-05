@@ -58,12 +58,22 @@ COMPARE_WITH = 10_000
 
 def prove_it(bro: Brain, data: Dataset, *, quiet: bool = False) -> Proof:
     """Test the brain on ``data``: how often it's right, or how far off it is."""
+    _not_for_copies(bro, "prove_it")
     proof = _proof(bro, data)
     bro.diary.write("proof", f"on {proof.examples:,} examples, {_short_proof(proof)}.")
     if not quiet:
         print(proof)
     _warn_if_memorized(bro, data, proof)
     return proof
+
+
+def _not_for_copies(bro: Brain, method: str) -> None:
+    if bro.output is not None and bro.output.copies_input:
+        raise WrongThingError(
+            f"{method}() compares guesses with right answers, but this brain copies what it "
+            "looks at: no copy is right or wrong, only more or less close.",
+            try_this="bro.how_wrong(data) says how far its copies are, on average",
+        )
 
 
 def how_sure(bro: Brain, x: Any) -> Any:
@@ -96,6 +106,7 @@ def worst_guesses(bro: Brain, data: Dataset, count: int = 5, *, quiet: bool = Fa
     guesses furthest from the right answer.
     """
     output = bro._needs_answers()
+    _not_for_copies(bro, "worst_guesses")
     guesses, right = bro.guess(data), _right_answers(bro, data)
     if output.is_number:
         badness = [_distance(g, r) for g, r in zip(guesses, right, strict=True)]
@@ -293,7 +304,8 @@ def why(bro: Brain) -> str:
         then = getattr(bro.output.then, "__name__", None)
         bro.diary.write(
             "last layer",
-            f"its last layer has {bro.output.neurons} neuron{'s' * (bro.output.neurons != 1)}"
+            f"its last layer has {bro.answer_layer.count} neuron"
+            f"{'s' * (bro.answer_layer.count != 1)}"
             + (f" with {then}" if then else " without activation")
             + f": that's what {bro.output} needs.",
         )

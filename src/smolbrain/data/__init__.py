@@ -2,6 +2,7 @@
 
 from smolbrain.data import datasets
 from smolbrain.data.dataset import Dataset, from_lists, shuffle, split
+from smolbrain.data.graph import Graph, GraphData, from_graph
 from smolbrain.data.loaders import (
     ImageFolder,
     from_csv,
@@ -15,6 +16,8 @@ from smolbrain.data.text import Text, TextDataset, TextVectorization, from_sente
 
 __all__ = [
     "Dataset",
+    "Graph",
+    "GraphData",
     "ImageFolder",
     "Text",
     "TextDataset",
@@ -22,6 +25,7 @@ __all__ = [
     "datasets",
     "from_csv",
     "from_folder",
+    "from_graph",
     "from_lists",
     "from_sentences",
     "from_text",

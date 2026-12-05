@@ -7,11 +7,12 @@
 | ``digits()`` | handwritten digits, 28 x 28 pixels | 60,000 | one of 10 digits |
 | ``clothes()`` | pictures of clothes, 28 x 28 pixels | 60,000 | one of 10 kinds |
 | ``who_did_it()`` | short sentences about animals | 10,000 | which animal did it |
+| ``school()`` | pupils, what they like, and who's friends with whom | 400 (a graph) | their club |
 | ``shakespeare()`` | 40,000 lines of Shakespeare's plays | 1,115,394 characters | (a text) |
 | ``moliere()`` | 23 of Molière's plays, in French | 1,390,146 characters | (a text) |
 
-``flowers`` ships with smolbrain, and ``who_did_it`` is made up by smolbrain
-itself. The others are downloaded the first time.
+``flowers`` ships with smolbrain, and ``who_did_it`` and ``school`` are made up by
+smolbrain itself. The others are downloaded the first time.
 
 Credits:
 
@@ -39,10 +40,20 @@ from smolbrain.backend import Array, get_backend
 from smolbrain.core import Numbers
 from smolbrain.data.dataset import Dataset
 from smolbrain.data.datasets.registry import BUNDLED, RemoteFile, fetch
+from smolbrain.data.graph import GraphData, from_graph
 from smolbrain.data.loaders import from_csv
 from smolbrain.data.text import Text, from_sentences
 
-__all__ = ["clothes", "digits", "flowers", "houses", "moliere", "shakespeare", "who_did_it"]
+__all__ = [
+    "clothes",
+    "digits",
+    "flowers",
+    "houses",
+    "moliere",
+    "school",
+    "shakespeare",
+    "who_did_it",
+]
 
 _MNIST = "https://storage.googleapis.com/cvdf-datasets/mnist/"
 _FASHION = "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/"
@@ -306,3 +317,54 @@ def _read_idx(path: Path) -> Array:
     dimensions = raw[3]
     shape = struct.unpack(f">{dimensions}I", raw[4 : 4 + 4 * dimensions])
     return get_backend().from_bytes(raw[4 + 4 * dimensions :], tuple(shape), "float32")
+
+
+# ---------------------------------------------------------------- a school (chapter 16)
+
+CLUBS = {
+    "chess": ("puzzles", "maths", "quiet"),
+    "drama": ("singing", "costumes", "stories"),
+    "football": ("running", "outdoors", "teams"),
+    "robots": ("coding", "building", "science"),
+}
+
+
+def school(count: int = 400, *, friends: int = 3, same_club: float = 0.8) -> GraphData:
+    """Pupils of a school: what each one likes, who's friends with whom, and their club.
+
+    Each pupil says yes or no to 12 things (puzzles, singing, running, coding...).
+    A pupil likes the 3 things of their club a bit more often than the others, but
+    not much: the likes alone hardly tell the club. Each pupil also makes
+    ``friends`` friends, from their own club ``same_club`` of the time. Friends
+    tell a lot more.
+
+    Made up by smolbrain, the same every time. A graph: ``sb.from_graph``.
+    """
+    if not isinstance(count, int) or isinstance(count, bool) or count < 8:
+        from smolbrain.errors import BadDataError
+
+        raise BadDataError(
+            f"school() makes a number of pupils, from 8. got {count!r}.",
+            try_this="sb.datasets.school(400)",
+        )
+    luck = random.Random(16)  # its own luck, like who_did_it
+    names = list(CLUBS)
+    things = [thing for liked in CLUBS.values() for thing in liked]
+    clubs = [names[i % len(names)] for i in range(count)]
+    luck.shuffle(clubs)
+    likes = [
+        [
+            1.0 if luck.random() < (0.55 if thing in CLUBS[club] else 0.35) else 0.0
+            for thing in things
+        ]
+        for club in clubs
+    ]
+    members = {name: [i for i, club in enumerate(clubs) if club == name] for name in names}
+    links = []
+    for pupil, club in enumerate(clubs):
+        for _ in range(friends):
+            pool = members[club] if luck.random() < same_club else range(count)
+            friend = luck.choice(list(pool))
+            if friend != pupil:
+                links.append((pupil, friend))
+    return from_graph(likes, links, clubs, name="school", columns=things)

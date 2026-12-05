@@ -24,6 +24,9 @@ FONCTIONS: dict[str, str] = {
     "plusieurs_parmi": "some_of",
     "un_nombre": "a_number",
     "mot_suivant": "next_word",
+    "lui_meme": "itself",
+    "moins_de_bruit": "less_noise",
+    "faussaire_et_detective": "forger_and_detective",
     # 3. layers
     "neurones": "neurons",
     "chercheur_de_motifs": "pattern_finder",
@@ -40,6 +43,9 @@ FONCTIONS: dict[str, str] = {
     "garder_stable": "keep_it_steady",
     "raccourci": "shortcut",
     "bloc_de_reflexion": "thinking_block",
+    "agrandir": "unshrink",
+    "milieu_flou": "fuzzy_middle",
+    "demander_aux_voisins": "ask_the_neighbors",
     # 3. activations
     "ignorer_negatifs": "ignore_negatives",
     "ignorer_negatifs_en_douceur": "smooth_ignore_negatives",
@@ -48,6 +54,7 @@ FONCTIONS: dict[str, str] = {
     "en_pourcentages": "into_percentages",
     "swish": "swish",
     # 4. data
+    "depuis_un_graphe": "from_graph",
     "depuis_listes": "from_lists",
     "depuis_csv": "from_csv",
     "depuis_dossier": "from_folder",
@@ -100,6 +107,7 @@ DATASETS: dict[str, str] = {
     "qui_l_a_fait": "who_did_it",
     "shakespeare": "shakespeare",
     "moliere": "moliere",
+    "ecole": "school",
 }
 
 #: ``bro.<français>()`` -> ``bro.<english>()``, on every class that has the English one.
@@ -136,6 +144,8 @@ METHODES: dict[str, str] = {
     "budget": "budget",
     "serrer": "squeeze",
     "tenir_dans": "fit_in",
+    "copies_de": "copies_of",
+    "rever": "dream",
     # a brain that writes
     "utilise_le_decoupeur": "uses_chopper",
     "decouper": "chop",
@@ -247,6 +257,14 @@ MOTS_CLES: dict[str, str] = {
     "verifier_avec": "check_with",
     "silencieux": "quiet",
     "moteur": "engine",
+    "colonnes": "columns",
+    "liens": "links",
+    "amis": "friends",
+    "meme_club": "same_club",
+    "etapes": "steps",
+    "tous_les": "every",
+    "idees": "ideas",
+    "faussaire": "forger",
     "juge_par": "judged_by",
     "apprend_comme": "learns_like",
     "faire_semblant_de_grosses_bouchees": "pretend_bigger_bites",
@@ -300,7 +318,7 @@ DIRECT: frozenset[str] = frozenset(
 
 #: Settings whose name is the same in French: nothing to translate.
 MEMES_MOTS_CLES: frozenset[str] = frozenset(
-    {"x", "dtype", "patience", "zoom", "prompt", "pad", "design", "places"}
+    {"x", "dtype", "patience", "zoom", "prompt", "pad", "design", "places", "points", "detective"}
 )
 
 #: ``taille="minuscule"`` -> ``size="tiny"``: values that are words.

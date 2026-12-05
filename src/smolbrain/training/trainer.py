@@ -29,6 +29,7 @@ from smolbrain.errors import (
     teach,
 )
 from smolbrain.layers import Layer, learning_mode
+from smolbrain.layers.base import taken_costs
 from smolbrain.training.callbacks import calm_down as calm_blame_down
 from smolbrain.training.history import History
 from smolbrain.training.losses import Judge, find_judge
@@ -123,8 +124,9 @@ def be_wrong_less(
             for rows in group:
                 x, y = _rows(inputs, rows), _rows(answers, rows)
                 # quiet_overflow: GaveUpError explains it better than NumPy's warnings.
+                taken_costs()  # nothing left over from an earlier call
                 with learning_mode(), get_backend().quiet_overflow():
-                    loss = judge(brain(x), y)
+                    loss = _with_costs(judge(brain(x), y), y)
                 value = loss.item()
                 if not math.isfinite(value):
                     raise GaveUpError(
@@ -223,6 +225,9 @@ def _loss_on(brain: Layer, judge: Judge, inputs: Numbers, answers: Numbers) -> f
     """The loss on some data, without learning, a slice at a time to save memory."""
     count, total = inputs.shape[0], 0.0
     backend = get_backend()
+    if count <= CHECK_SLICE:  # all at once (the points of a graph must stay together)
+        with no_blame(), backend.quiet_overflow():
+            return judge(brain(inputs), answers).item()
     with no_blame(), backend.quiet_overflow():
         for start in range(0, count, CHECK_SLICE):
             rows = backend.arange(min(CHECK_SLICE, count - start), "int64") + start
@@ -233,6 +238,22 @@ def _loss_on(brain: Layer, judge: Judge, inputs: Numbers, answers: Numbers) -> f
 
 #: How many examples ``check_with`` measures at once.
 CHECK_SLICE = 4096
+
+
+def _with_costs(loss: Numbers, answers: Numbers) -> Numbers:
+    """The judge's loss, plus the costs layers added while thinking (``fuzzy_middle``).
+
+    Judges average over every number of the answers; a layer's cost is per example.
+    To add them fairly, the cost is shared among the numbers of one answer: for a
+    VAE, that's the usual balance between copying well and staying fuzzy.
+    """
+    costs = taken_costs()
+    if not costs:
+        return loss
+    per_answer = max(1, answers.size // max(1, answers.shape[0]))
+    for cost in costs:
+        loss = loss + cost * (1.0 / per_answer)
+    return loss
 
 
 def _check_pretend(times: int) -> None:
@@ -282,6 +303,10 @@ def _bites(count: int, bite_size: int | None) -> Iterator[Array | None]:
 def _rows(data: Numbers, rows: Array | None) -> Numbers:
     if rows is None:
         return data
+    picker = getattr(data, "pick_rows", None)  # points of a graph keep their graph
+    if picker is not None:
+        picked: Numbers = picker(rows)
+        return picked
     return Numbers(get_backend().take(data.data, rows), dtype=data.dtype)
 
 

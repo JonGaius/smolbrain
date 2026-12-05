@@ -15,19 +15,27 @@ import difflib
 from collections.abc import Sequence
 from typing import Any
 
+from smolbrain.backend import get_backend
 from smolbrain.core import Numbers
 from smolbrain.data import Dataset
 from smolbrain.errors import BadDataError, NoAnswerError, WrongShapeError, WrongThingError
 from smolbrain.layers import into_percentages, squash01
-from smolbrain.layers.dense import Activation
+from smolbrain.layers.dense import Activation, Neurons
 from smolbrain.observe import HowSure
 from smolbrain.training.losses import Judge, squared_error, surprise, yes_no_surprise
 
 __all__ = [
     "Answers",
+    "Drawing",
+    "Itself",
+    "LessNoise",
     "a_number",
     "answers_from_data",
+    "autoencoder",
+    "diffusion",
     "in_brain_words",
+    "itself",
+    "less_noise",
     "next_word",
     "one_of",
     "some_of",
@@ -48,6 +56,20 @@ class Answers:
     judge: Judge
     #: The judges that make sense for this kind of answer.
     fair_judges: tuple[Judge, ...]
+
+    #: True if the right answer of each example is the example itself (``itself``).
+    copies_input = False
+
+    def last_layer(self) -> Neurons:
+        """The brain's last layer: the right number of neurons, and the activation."""
+        return Neurons(self.neurons, then=self.then)
+
+    def sees(self, example: tuple[int, ...]) -> None:
+        """The shape of one example, each time the brain thinks. Most answers don't care."""
+
+    def before_thinking(self, x: Numbers) -> Numbers:
+        """What the layers get, from the examples. The examples themselves, mostly."""
+        return x
 
     def prepare(self, answers: object) -> Numbers:
         """Turn the right answers into numbers the judge understands."""
@@ -326,6 +348,229 @@ def next_word(pieces: Sequence[str]) -> NextWord:
     Usually not needed: ``sb.Blabber`` sets it up with the pieces of its chopper.
     """
     return NextWord(pieces)
+
+
+# ---------------------------------------------------------------- itself (chapter 15)
+
+
+class Itself(Answers):
+    """The example itself: the brain learns to copy what it looks at. Judged by ``squared_error``.
+
+    The last layer gives as many numbers as one example has, in its shape. If the
+    examples are all between 0 and 1 (pixels), the last layer squashes its numbers
+    between 0 and 1 too.
+    """
+
+    words = "itself: a copy of what it looks at"
+    copies_input = True
+    judge = staticmethod(squared_error)
+    fair_judges = (squared_error, yes_no_surprise)
+
+    def __init__(self) -> None:
+        #: The shape of one example: known the first time the brain thinks.
+        self.shape: tuple[int, ...] | None = None
+        self.neurons = 0
+        self.then: Activation | None = None
+        #: How the last layer makes the copy: pixel by pixel, from maps of the image's
+        #: size (True), or all at once, from one line of numbers (False).
+        self.per_pixel: bool | None = None
+        self._decided = False
+
+    def last_layer(self) -> Neurons:
+        return Rebuild(self)
+
+    def sees(self, example: tuple[int, ...]) -> None:
+        if self.shape is None:
+            self.shape = example
+            self.neurons = _count(example)
+        elif example != self.shape:
+            raise WrongShapeError(
+                f"this brain copies examples of shape {self.shape}, but got {example}.",
+                try_this="copy examples of the same shape as the ones it learned from",
+            )
+
+    def prepare(self, answers: object) -> Numbers:
+        found = _as_numbers(answers)
+        if not self._decided:
+            smallest, biggest = -((-found).max().item()), found.max().item()
+            self.then = squash01 if smallest >= 0 and biggest <= 1 else None
+            self._decided = True
+        return found
+
+    def read(self, outputs: Numbers) -> list[Any]:
+        copies: list[Any] = outputs.tolist()
+        return copies
+
+
+def itself() -> Itself:
+    """The brain answers the example itself: it learns to copy what it looks at.
+
+    With a narrow middle (``bro.thinks_with(..., 16, ...)``), it can't copy every
+    number: it has to find the few that matter. That's an *autoencoder*. With a
+    ``sb.fuzzy_middle()``, it can even invent new examples: ``bro.dream()``.
+    """
+    return Itself()
+
+
+#: Serious alias of :func:`itself`.
+autoencoder = itself
+
+
+class LessNoise(Itself):
+    """A cleaner version of the example: the brain learns to take noise away (chapter 17).
+
+    Before each think, every example gets a random amount of noise, from almost none
+    to nothing but noise, out of ``steps`` levels. The layers see the noisy image,
+    plus one more row of pixels, all equal to the noise level. They answer the clean
+    image. Then ``bro.dream()`` starts from pure noise, and cleans it ``steps`` times.
+    """
+
+    words = "less noise: the clean version of what it looks at"
+
+    def __init__(self, steps: int = 100) -> None:
+        if not isinstance(steps, int) or isinstance(steps, bool) or steps < 2:
+            raise WrongShapeError(
+                f"less_noise() needs how many levels of noise, at least 2. got {steps!r}.",
+                try_this="sb.less_noise(100)",
+            )
+        super().__init__()
+        self.steps = steps
+        #: How much noise each step adds: a little at first, more at the end.
+        last = min(20 / steps, 0.9)  # 0.2 for 100 steps; never all of it
+        self.added = [1e-4 + (last - 1e-4) * i / (steps - 1) for i in range(steps)]
+        #: How much of the clean image is left after each step (``alpha bar``).
+        self.left: list[float] = []
+        kept = 1.0
+        for added in self.added:
+            kept *= 1 - added
+            self.left.append(kept)
+
+    def prepare(self, answers: object) -> Numbers:
+        found = _as_numbers(answers)
+        smallest, biggest = -((-found).max().item()), found.max().item()
+        if smallest < 0 or biggest > 1:
+            raise BadDataError(
+                f"less_noise() cleans pictures with pixels between 0 and 1, but these go "
+                f"from {smallest:g} to {biggest:g}.",
+                try_this="divide the pixels by their biggest value first",
+            )
+        self.then = squash01
+        self._decided = True
+        return found
+
+    def before_thinking(self, x: Numbers) -> Numbers:
+        backend = get_backend()
+        examples = x.shape[0]
+        levels = [
+            min(int(c * self.steps), self.steps - 1)
+            for c in backend.to_python(backend.chance((examples,), "float32"))
+        ]
+        return self.noisy(x, levels)
+
+    def noisy(self, x: Numbers, levels: list[int]) -> Numbers:
+        """The examples with noise up to these levels (one per example), and the level row."""
+        backend = get_backend()
+        shape = (len(levels),) + (1,) * (len(x.shape) - 1)
+        clean = backend.array([self.left[t] ** 0.5 for t in levels], "float32")
+        noise = backend.array([(1 - self.left[t]) ** 0.5 for t in levels], "float32")
+        mixed = (x.data * 2 - 1) * backend.reshape(clean, shape) + backend.random(
+            tuple(x.shape), "float32"
+        ) * backend.reshape(noise, shape)
+        return self.with_levels(Numbers(mixed), levels)
+
+    def with_levels(self, x: Numbers, levels: list[int]) -> Numbers:
+        """``x``, with one more row of pixels that says each example's noise level."""
+        backend = get_backend()
+        row_shape = (x.shape[0], 1, *x.shape[2:])
+        level = backend.array([t / self.steps for t in levels], "float32")
+        shape = (len(levels),) + (1,) * (len(x.shape) - 1)
+        row = backend.broadcast_to(backend.reshape(level, shape), row_shape)
+        return Numbers(backend.join([x.data, row], 1))
+
+
+def less_noise(steps: int = 100) -> LessNoise:
+    """The brain answers a clean version of a noisy example: it learns to take noise away.
+
+    Then ``bro.dream(8)`` invents 8 new examples, starting from pure noise and
+    taking a bit of it away, ``steps`` times. That's a *diffusion model*.
+    """
+    return LessNoise(steps)
+
+
+#: Serious alias of :func:`less_noise`.
+diffusion = less_noise
+
+
+class Drawing(Itself):
+    """A picture of a given shape, from any numbers: what a forger answers (chapter 17)."""
+
+    words = "a drawing"
+
+    def __init__(self, shape: tuple[int, ...]) -> None:
+        super().__init__()
+        self.shape = shape
+        self.neurons = _count(shape)
+        self.then = squash01
+        self.per_pixel = False
+        self._decided = True
+
+    def sees(self, example: tuple[int, ...]) -> None:
+        """A forger looks at random ideas, not at pictures: their shape doesn't matter."""
+
+
+class Rebuild(Neurons):
+    """The last layer of a brain that copies itself: neurons, then the shape of an example.
+
+    From maps of the example's size (after ``unshrink`` and ``pattern_finder``), it
+    works pixel by pixel: a few neurons that turn each pixel's maps into its colors.
+    From one line of numbers per example, it gives every number of the copy at once.
+    """
+
+    def __init__(self, itself: Itself) -> None:
+        self._itself = itself
+        self.count = 1
+        self.then = None  # itself.then comes after the reshape
+        self.weights: Numbers | None = None
+        self.biases: Numbers | None = None
+        if itself.shape is not None and itself.per_pixel is not None:
+            self.count = _colors(itself.shape) if itself.per_pixel else _count(itself.shape)
+
+    def think(self, x: Numbers) -> Numbers:
+        shape = self._itself.shape
+        if shape is None:
+            raise WrongShapeError(
+                "this brain doesn't know yet what its examples look like.",
+                try_this="let it learn first: bro.be_wrong_less(data)",
+            )
+        examples = x.shape[0]
+        if self._itself.per_pixel is None:
+            self._itself.per_pixel = (
+                len(shape) >= 2 and len(x.shape) in (3, 4) and (tuple(x.shape[1:3]) == shape[:2])
+            )
+            self.count = _colors(shape) if self._itself.per_pixel else _count(shape)
+        if self._itself.per_pixel:
+            maps = x.shape[3] if len(x.shape) == 4 else 1
+            out = Neurons.think(self, x.reshape(-1, maps))
+        else:
+            out = Neurons.think(self, x.reshape(examples, -1))
+        out = out.reshape(examples, *shape)
+        then = self._itself.then
+        return then(out) if then is not None else out
+
+    def __repr__(self) -> str:
+        shape = self._itself.shape
+        return "copy(?)" if shape is None else "copy(" + " x ".join(map(str, shape)) + ")"
+
+
+def _count(shape: tuple[int, ...]) -> int:
+    total = 1
+    for size in shape:
+        total *= size
+    return total
+
+
+def _colors(shape: tuple[int, ...]) -> int:
+    return shape[2] if len(shape) == 3 else 1
 
 
 def _last_word(outputs: Numbers) -> Numbers:

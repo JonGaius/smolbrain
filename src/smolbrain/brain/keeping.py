@@ -27,11 +27,15 @@ from smolbrain.brain.inputs import LooksAt
 from smolbrain.brain.outputs import (
     Answers,
     ANumber,
+    Itself,
+    LessNoise,
     NextWord,
     OneOf,
     SomeOf,
     YesOrNo,
     a_number,
+    itself,
+    less_noise,
     next_word,
     one_of,
     some_of,
@@ -41,6 +45,8 @@ from smolbrain.core import Numbers
 from smolbrain.efficiency import Squeezed
 from smolbrain.errors import BadFileError, NotKeptWarning, WrongThingError, teach
 from smolbrain.layers import (
+    AskTheNeighbors,
+    FuzzyMiddle,
     KeepItSteady,
     Layer,
     LittleChange,
@@ -55,6 +61,7 @@ from smolbrain.layers import (
     Shortcut,
     Shrink,
     ThinkingBlock,
+    Unshrink,
     WordToNumbers,
     activations,
 )
@@ -374,7 +381,7 @@ def _rebuild(recipe: dict[str, Any]) -> Brain:
     bro.layers = [_layer_from(part) for part in recipe.get("layers", [])]
     if recipe.get("answers") is not None:
         bro.output = _answers_from(recipe["answers"])
-        bro.answer_layer = Neurons(bro.output.neurons, then=bro.output.then)
+        bro.answer_layer = bro.output.last_layer()
     if recipe.get("judge") is not None:
         bro._judge = JUDGES[recipe["judge"]]
     bro._learns_like = recipe.get("learns_like", "smart_steps")
@@ -456,6 +463,16 @@ def _layer_recipe(layer: Layer) -> dict[str, Any]:
         return {"kind": "forget_on_purpose", "share": layer.share}
     if isinstance(layer, MakeItFair):
         return {"kind": "make_it_fair", "fill_missing": layer.fill_missing}
+    if isinstance(layer, Unshrink):
+        return {"kind": "unshrink", "size": layer.size}
+    if isinstance(layer, FuzzyMiddle):
+        return {"kind": "fuzzy_middle", "size": layer.size}
+    if isinstance(layer, AskTheNeighbors):
+        return {
+            "kind": "ask_the_neighbors",
+            "count": layer.count,
+            "then": _activation_name(layer.neurons),
+        }
     name = type(layer).__name__
     raise WrongThingError(
         f"bro.keep() knows smolbrain's own layers, not {name}: a file holds numbers and "
@@ -523,6 +540,13 @@ def _layer_from(recipe: dict[str, Any]) -> Layer:
         return ForgetOnPurpose(recipe["share"])
     if kind == "make_it_fair":
         return MakeItFair(fill_missing=recipe["fill_missing"])
+    if kind == "unshrink":
+        return Unshrink(recipe["size"])
+    if kind == "fuzzy_middle":
+        return FuzzyMiddle(recipe["size"])
+    if kind == "ask_the_neighbors":
+        then = recipe["then"]
+        return AskTheNeighbors(recipe["count"], then=None if then is None else ACTIVATIONS[then])
     raise BadFileError(
         f'this file has a layer of the kind "{kind}", which this smolbrain doesn\'t know.',
         try_this="pip install --upgrade smolbrain",
@@ -591,6 +615,19 @@ def _answers_recipe(output: Answers) -> dict[str, Any]:
         return {"kind": "a_number", "count": output.neurons}
     if isinstance(output, NextWord):
         return {"kind": "next_word", "pieces": output.pieces}
+    if isinstance(output, LessNoise):
+        return {
+            "kind": "less_noise",
+            "steps": output.steps,
+            "shape": None if output.shape is None else list(output.shape),
+        }
+    if isinstance(output, Itself):
+        return {
+            "kind": "itself",
+            "shape": None if output.shape is None else list(output.shape),
+            "then": None if output.then is None else "squash01",
+            "per_pixel": output.per_pixel,
+        }
     raise WrongThingError(
         f"bro.keep() knows smolbrain's own kinds of answers, not {type(output).__name__}.",
         try_this="sb.keep_numbers(bro, file) keeps only the numbers",
@@ -609,6 +646,21 @@ def _answers_from(recipe: dict[str, Any]) -> Answers:
         return a_number(recipe["count"])
     if kind == "next_word":
         return next_word(recipe["pieces"])
+    if kind == "less_noise":
+        cleaner = less_noise(recipe["steps"])
+        if recipe.get("shape") is not None:
+            cleaner.sees(tuple(recipe["shape"]))
+            cleaner.then = activations.squash01
+            cleaner._decided = True
+        return cleaner
+    if kind == "itself":
+        copy = itself()
+        if recipe.get("shape") is not None:
+            copy.sees(tuple(recipe["shape"]))
+        copy.then = activations.squash01 if recipe.get("then") == "squash01" else None
+        copy.per_pixel = recipe.get("per_pixel")
+        copy._decided = recipe.get("shape") is not None
+        return copy
     raise BadFileError(
         f'this file has answers of the kind "{kind}", which this smolbrain doesn\'t know.',
         try_this="pip install --upgrade smolbrain",
