@@ -29,7 +29,12 @@ bro.keep("digits")   # sb.open("digits.smol") brings it back tomorrow
 pip install smolbrain
 ```
 
-> ⚠️ **Status: alpha.** Everything above works today (chapters 1 to 17 of the book), but names may still change.
+> ⚠️ **Made to learn, not for serious projects.** smolbrain is here to understand how deep learning works,
+> by reading and running every piece. For a real project, use [PyTorch](https://pytorch.org): faster, bigger,
+> kept by thousands of people. The book ends with
+> [the bridge from smolbrain to PyTorch](https://jongaius.github.io/smolbrain/book/to-pytorch).
+>
+> **Status: alpha.** Everything above works today (chapters 1 to 17 of the book), but names may still change.
 > See the [roadmap](https://github.com/JonGaius/smolbrain/blob/main/docs/project/roadmap.md).
 
 ## Why

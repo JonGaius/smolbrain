@@ -4,7 +4,7 @@ layout: home
 hero:
   name: smo\Bra!n
   text: Le deep learning qui se lit comme un livre.
-  tagline: Une petite librairie pour comprendre comment l'IA marche vraiment, et la faire tourner sur de petites machines.
+  tagline: Une petite librairie pour comprendre comment l'IA marche vraiment. Faite pour apprendre, pas pour les projets sérieux ; pour eux, PyTorch.
   image:
     light: /logo.svg
     dark: /logo.svg
@@ -16,6 +16,9 @@ hero:
     - theme: alt
       text: Dictionnaire
       link: /fr/reference/dictionnaire
+    - theme: alt
+      text: Ensuite, PyTorch
+      link: /fr/livre/vers-pytorch
     - theme: alt
       text: GitHub
       link: https://github.com/JonGaius/smolbrain

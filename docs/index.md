@@ -4,7 +4,7 @@ layout: home
 hero:
   name: smo\Bra!n
   text: Deep learning that reads like a book.
-  tagline: A tiny library to learn how AI really works, and to run it on small machines.
+  tagline: A tiny library to learn how AI really works. Made to learn, not for serious projects; for those, PyTorch.
   image:
     light: /logo.svg
     dark: /logo.svg
@@ -16,6 +16,9 @@ hero:
     - theme: alt
       text: Dictionary
       link: /reference/dictionary
+    - theme: alt
+      text: Then, PyTorch
+      link: /book/to-pytorch
     - theme: alt
       text: GitHub
       link: https://github.com/JonGaius/smolbrain

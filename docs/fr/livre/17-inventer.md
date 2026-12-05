@@ -405,3 +405,5 @@ En partie, si. Mais pour deviner l'image propre, il doit savoir à quel point se
 - `bro.dream(4, every=25)` montre les rêves en chemin : les grandes formes sont décidées tôt, sous le bruit ; les détails arrivent à la fin.
 
 **C'est la fin du livre.** Tu as construit chaque pièce : des nombres qui savent qui blâmer, des neurones, un cerveau, des données, vérifier son travail, le garder, voir, économiser, l'attention, un cerveau qui écrit, un vrai modèle de langage, en français, plus vite, et maintenant des cerveaux qui se recopient, qui apprennent de leurs amis, et qui inventent. Chacun tient en quelques centaines de lignes de Python que tu peux lire. Va les lire, et fais les tiens.
+
+**Ensuite :** pour un vrai projet, PyTorch. [Après le livre](./vers-pytorch) montre le même cerveau dans les deux, et comment emmener le tien.

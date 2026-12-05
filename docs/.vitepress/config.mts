@@ -74,6 +74,10 @@ export default defineConfig({
               ],
             },
             {
+              text: 'After the book',
+              items: [{ text: 'From smolbrain to PyTorch', link: '/book/to-pytorch' }],
+            },
+            {
               text: 'Coming next',
               items: [{ text: 'Roadmap', link: '/project/roadmap' }],
             },
@@ -137,6 +141,10 @@ export default defineConfig({
                 { text: '16. Qui connaît qui (GNN)', link: '/fr/livre/16-qui-connait-qui' },
                 { text: '17. Inventer (GAN, diffusion)', link: '/fr/livre/17-inventer' },
               ],
+            },
+            {
+              text: 'Après le livre',
+              items: [{ text: 'De smolbrain à PyTorch', link: '/fr/livre/vers-pytorch' }],
             },
             {
               text: 'Référence',

@@ -405,3 +405,5 @@ Partly, yes. But to guess the clean picture, it has to know how much to trust wh
 - `bro.dream(4, every=25)` shows the dreams along the way: the big shapes are decided early, under the noise; the details come at the end.
 
 **That's the end of the book.** You built every piece: numbers that know who to blame, neurons, a brain, data, checking its work, keeping it, seeing, saving resources, attention, a brain that writes, a real language model, in French, faster, and now brains that copy, learn from friends, and invent. Every one of them is a few hundred lines of Python you can read. Go and read them, and make your own.
+
+**Next:** for a real project, PyTorch. [After the book](./to-pytorch) shows the same brain in both, and how to take yours along.

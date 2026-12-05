@@ -8,6 +8,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- "After the book: from smolbrain to PyTorch", in English and in French: the same brain in
+  both, the names side by side, the traps, moving a smolbrain brain into PyTorch (same
+  score, 97.78 %), and Hugging Face for language models. The README, the home page and the
+  book say clearly that smolbrain is made to learn, and PyTorch is for serious projects.
+
 - A graphics card engine: `sb.run_on("gpu")` (also `"cuda"`, in French
   `sb.tourner_sur("carte_graphique")`) computes on an NVIDIA card through CuPy. It is an
   extra: `pip install smolbrain[gpu]` (CuPy 14 with the CUDA libraries, `cupy-cuda12x[ctk]`;

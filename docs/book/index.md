@@ -4,6 +4,10 @@ This book builds a deep learning library from scratch, one chapter at a time, an
 
 By the end, you will know what happens inside a neural network, why it learns, and how a language model writes text. Not as magic: as code you have read and run yourself.
 
+::: warning Made to learn, not for serious projects
+smolbrain is here to understand how deep learning works, by reading and running every piece. For a real project (a product, research, a model others depend on), use **PyTorch**: faster, bigger, kept by thousands of people. When you're done with the book, [After the book: from smolbrain to PyTorch](/book/to-pytorch) is the bridge.
+:::
+
 ## Who it is for
 
 Anyone who knows a bit of Python: variables, functions, loops, lists. That's all.
@@ -73,6 +77,8 @@ print(sb.__version__)
 | 15 | [Copying itself: autoencoders, and a first dream](./15-copying-itself) | ✅ Ready |
 | 16 | [Who knows whom: learning from a graph](./16-who-knows-whom) | ✅ Ready |
 | 17 | [Making things up: a forger, a detective, and a cleaner](./17-making-things-up) | ✅ Ready |
+
+**After the book:** [from smolbrain to PyTorch](./to-pytorch), for real projects. The same brain in both, the names side by side, the traps, and how to take your brain along.
 
 The full plan is on the [roadmap](/project/roadmap).
 

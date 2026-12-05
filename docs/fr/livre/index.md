@@ -4,6 +4,10 @@ Ce livre construit une librairie de deep learning à partir de zéro, un chapitr
 
 À la fin, tu sauras ce qui se passe dans un réseau de neurones, pourquoi il apprend, et comment un modèle de langage écrit du texte. Pas comme de la magie : comme du code que tu as lu et lancé toi-même.
 
+::: warning Fait pour apprendre, pas pour les projets sérieux
+smolbrain est là pour comprendre comment marche le deep learning, en lisant et en lançant chaque pièce. Pour un vrai projet (un produit, de la recherche, un modèle dont d'autres dépendent), prends **PyTorch** : plus rapide, plus grand, entretenu par des milliers de personnes. Quand tu as fini le livre, [Après le livre : de smolbrain à PyTorch](/fr/livre/vers-pytorch) est le pont.
+:::
+
 ## Pour qui
 
 Toute personne qui connaît un peu Python : variables, fonctions, boucles, listes. C'est tout.
@@ -77,6 +81,8 @@ print(sb.__version__)
 | 15 | [Se recopier : autoencodeurs, et un premier rêve](./15-se-recopier) | ✅ Prêt |
 | 16 | [Qui connaît qui : apprendre d'un graphe](./16-qui-connait-qui) | ✅ Prêt |
 | 17 | [Inventer : un faussaire, un détective, et un nettoyeur](./17-inventer) | ✅ Prêt |
+
+**Après le livre :** [de smolbrain à PyTorch](./vers-pytorch), pour les vrais projets. Le même cerveau dans les deux, les noms côte à côte, les pièges, et comment emmener ton cerveau.
 
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 
