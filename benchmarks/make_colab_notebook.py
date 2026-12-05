@@ -146,7 +146,7 @@ report("pytorch", version=torch.__version__, device=dev.type, train_s=train_s, a
 
 code(r'''
 %%writefile b_tinygrad.py
-# the device comes from the environment: CPU=1 or CUDA=1
+# the device comes from the environment: DEV=CPU or DEV=CUDA (CPU=1, CUDA=1 before tinygrad 0.12)
 import time
 from common import *
 import tinygrad
@@ -260,9 +260,9 @@ if gpu:
 run("pytorch · cpu", "b_torch.py", REPEAT, DEVICE="cpu")
 if gpu:
     run("pytorch · gpu", "b_torch.py", REPEAT, DEVICE="cuda")
-run("tinygrad · cpu", "b_tinygrad.py", 1, CPU=1)
+run("tinygrad · cpu", "b_tinygrad.py", 1, DEV="CPU")
 if gpu:
-    run("tinygrad · gpu", "b_tinygrad.py", REPEAT, CUDA=1)
+    run("tinygrad · gpu", "b_tinygrad.py", REPEAT, DEV="CUDA")
 run("micrograd (extrapolated)", "b_micrograd.py", 1, N=5)
 table()
 ''')
@@ -280,7 +280,7 @@ for b in (512,):
     if gpu:
         run("smolbrain · gpu", "b_smolbrain.py", 1, ENGINE="gpu", BATCH=b)
         run("pytorch · gpu", "b_torch.py", 1, DEVICE="cuda", BATCH=b)
-        run("tinygrad · gpu", "b_tinygrad.py", 1, CUDA=1, BATCH=b)
+        run("tinygrad · gpu", "b_tinygrad.py", 1, DEV="CUDA", BATCH=b)
 table()
 ''')
 
