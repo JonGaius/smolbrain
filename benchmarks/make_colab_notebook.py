@@ -33,8 +33,7 @@ code(r"""
 
 md("## 1. Install")
 code(r"""
-# smolbrain from GitHub: the graphics card engine is newer than the version on PyPI.
-!pip install -q "smolbrain @ git+https://github.com/JonGaius/smolbrain" tinygrad micrograd
+!pip install -q "smolbrain>=0.2" tinygrad micrograd  # 0.2: the graphics card engine
 
 # CuPy: one only (two break each other). Keep Colab's own (cupy-cuda13x today),
 # and add the CUDA libraries it needs from PyPI ([ctk]).
