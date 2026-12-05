@@ -1,5 +1,7 @@
 # 11. Des cerveaux qui écrivent
 
+**Noms sérieux :** **grand modèle de langage (LLM)**, décodeur type GPT, tokenizer (BPE), génération de texte, échantillonnage.
+
 Le chapitre 10 s'est terminé sur un transformer qui lisait une phrase et répondait « quel animal ». Un modèle de langage, celui qu'il y a derrière chaque chatbot, c'est la même chose avec un seul changement à la fin : il répond **quel morceau de texte vient ensuite**. Puis il ajoute ce morceau au texte, et répond encore. Et encore. C'est tout ce qu'il fait, et c'est comme ça qu'il écrit.
 
 Ce chapitre en construit un, assez petit pour apprendre sur ton ordinateur en quelques minutes, et lui apprend à écrire comme Shakespeare. Mal, au début.

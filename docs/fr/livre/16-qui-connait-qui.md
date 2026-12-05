@@ -2,6 +2,8 @@
 
 *Un chapitre bonus : d'autres sortes de cerveaux.*
 
+**Noms sérieux :** **réseau de neurones sur graphe (GNN)**, **réseau convolutif sur graphe (GCN)**, classification de nœuds.
+
 Jusqu'ici, chaque exemple était seul. Un chiffre est un chiffre, quel que soit le chiffre d'à côté dans les données. Une fleur ne connaît pas les autres fleurs.
 
 Mais beaucoup de données parlent de liens : des gens et qui est ami avec qui, des pages web et les pages vers lesquelles elles pointent, des atomes et leurs liaisons, des routes et des carrefours. Là, un exemple seul dit peu de choses, et ses voisins en disent beaucoup. On devine beaucoup de choses sur quelqu'un à partir de ses amis.

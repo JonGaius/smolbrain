@@ -2,6 +2,8 @@
 
 *A bonus chapter: other kinds of brains.*
 
+**Serious names:** **autoencoder**, **variational autoencoder (VAE)**, latent space, anomaly detection, upsampling.
+
 Every brain so far learned from examples *and their answers*: this digit is a 7, this house costs that much, after "To be or not to" comes "be". Someone had to write the answers.
 
 In this chapter, the answer is the example itself. A brain learns to copy what it sees. That sounds useless, until you make it copy through a narrow passage: then it has to find, on its own, the few numbers that say what matters. Nobody tells it what a 7 is, and it finds out anyway. And with one small change in the middle, it starts inventing digits nobody ever drew.

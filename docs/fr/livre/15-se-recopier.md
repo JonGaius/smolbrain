@@ -2,6 +2,8 @@
 
 *Un chapitre bonus : d'autres sortes de cerveaux.*
 
+**Noms sérieux :** **autoencodeur**, **autoencodeur variationnel (VAE)**, espace latent, détection d'anomalies, suréchantillonnage (upsampling).
+
 Jusqu'ici, chaque cerveau a appris avec des exemples *et leurs réponses* : ce chiffre est un 7, cette maison coûte tant, après « To be or not to » vient « be ». Quelqu'un a dû écrire les réponses.
 
 Dans ce chapitre, la réponse, c'est l'exemple lui-même. Un cerveau apprend à recopier ce qu'il voit. Ça a l'air inutile, jusqu'à ce qu'on le fasse recopier à travers un passage étroit : alors il doit trouver, tout seul, les quelques nombres qui disent ce qui compte. Personne ne lui dit ce qu'est un 7, et il le découvre quand même. Et avec un petit changement au milieu, il se met à inventer des chiffres que personne n'a jamais dessinés.

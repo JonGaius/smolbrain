@@ -1,5 +1,7 @@
 # 4. Building a brain
 
+**Serious names:** model, `nn.Module` / Keras `Sequential`, MLP classifier.
+
 In chapter 3, a brain was a class you wrote yourself: an `__init__` with its layers, a `think` that runs them, and a last layer you had to get right. How many neurons? Which activation? Which judge? Get one wrong, and the brain learns badly or not at all.
 
 `sb.Brain` gets the details right for you. Most of the time, you only have to say one thing: what the brain **thinks with**.

@@ -1,5 +1,7 @@
 # 1. Ton cerveau n'est que des nombres
 
+**Noms sérieux :** tenseurs, différentiation automatique (autograd), rétropropagation (backpropagation).
+
 Vu de l'extérieur, un réseau de neurones ressemble à de la magie. Vu de l'intérieur, c'est un tas de nombres, plus une astuce pour les améliorer. Ce chapitre couvre les deux.
 
 **Tu vas apprendre :**

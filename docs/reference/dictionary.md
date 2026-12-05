@@ -101,6 +101,23 @@ class Doubler(sb.Layer):
 > ✅ **Depuis le chapitre 12**, ce qu'ajoutent les vrais LLM : `sb.keep_it_steady(center=False)` (`RMSNorm`), `sb.pay_attention(heads, share_labels=3, spins=True, spin_speed=10_000, biases=False)` (attention à requêtes groupées, *GQA*, et positions tournantes, *RoPE*), `sb.thinking_block(..., middle=1536, gated=True, center=False, biases=False)` (neurones à porte, *SwiGLU*), l'activation `sb.swish` (`silu`), et `sb.LittleChange` (LoRA). Voir le [chapitre 12](/book/12-learning-a-bit-more).
 > ✅ **Depuis les chapitres 15 à 17** (des chapitres bonus) : `sb.unshrink(size=2)` (`Upsample`, `UpSampling2D`), `sb.fuzzy_middle(size)` (`Reparameterize`), `sb.ask_the_neighbors(count, then=sb.ignore_negatives)` (`GCNConv`, `GraphConv`), et les cerveaux qui se recopient, qui apprennent d'un graphe et qui inventent (ci-dessous). Toute couche peut ajouter son propre coût pendant l'apprentissage avec `self.also_wrong_by(cout)`. Voir les chapitres [15](/book/15-copying-itself), [16](/book/16-who-knows-whom) et [17](/book/17-making-things-up).
 
+### Les types de réseaux
+
+Où trouver chaque architecture connue, et ce qui la construit dans smolbrain.
+
+| Architecture | Dans smolbrain | Chapitre |
+|---|---|---|
+| Réseau de neurones simple, **perceptron multicouche (MLP)** | `sb.neurons`, `bro.thinks_with(64, 64)` | [2](/book/02-neurons), [4](/book/04-building-a-brain) |
+| **Réseau convolutif (CNN)** | `sb.pattern_finder` (`Conv2d`), `sb.shrink` (`MaxPool2d`) | [8](/book/08-seeing-things) |
+| **Réseau récurrent (RNN)**, **GRU** | `sb.remembers_order` (`GRU`, `RNN`) | [10](/book/10-paying-attention) |
+| **Attention**, **transformer** | `sb.pay_attention` (`MultiHeadAttention`), `sb.thinking_block` (`TransformerBlock`) | [10](/book/10-paying-attention) |
+| **Grand modèle de langage (LLM)**, type GPT, tokenizer BPE | `sb.Blabber`, `sb.make_chopper` | [11](/book/11-brains-that-write) |
+| LLM pré-entraîné, fine-tuning, **LoRA**, **QLoRA** | `sb.summon`, `bro.learn_a_bit_more` | [12](/book/12-learning-a-bit-more) |
+| **Autoencodeur**, **autoencodeur variationnel (VAE)** | `sb.itself` (`autoencoder`), `sb.fuzzy_middle` (`Reparameterize`) | [15](/book/15-copying-itself) |
+| **Réseau sur graphe (GNN)**, **GCN** | `sb.from_graph`, `sb.ask_the_neighbors` (`GCNConv`) | [16](/book/16-who-knows-whom) |
+| **Réseau antagoniste génératif (GAN)** | `sb.forger_and_detective` (`GAN`) | [17](/book/17-making-things-up) |
+| **Modèle de diffusion** (DDPM) | `sb.less_noise` (`diffusion`), `bro.dream` | [17](/book/17-making-things-up) |
+
 ### Couches
 
 | Fonction | Alias | Ce que ça fait vraiment |

@@ -1,5 +1,7 @@
 # 9. Doing more with less
 
+**Serious names:** quantization (8 and 4 bits), mixed precision, memory budget.
+
 smolbrain is made for computers like yours: no big graphics card, a few gigabytes of memory, other programs open at the same time. Until now, we never asked how much a brain costs. The digits brains of chapter 8 learned without trouble. A bigger brain, or bigger images, and the computer starts to struggle, then gives up.
 
 This chapter is about the bill: how much memory a brain needs, **before** it starts learning, and how to make it smaller.

@@ -1,5 +1,7 @@
 # 12. Learning a bit more
 
+**Serious names:** pretrained models, chat, fine-tuning, **LoRA**, **QLoRA**, RMSNorm, RoPE, GQA, SwiGLU.
+
 Our bard from chapter 11 learned in a few minutes, from a million letters, with 31,618 numbers. It writes words that look like English, and mean nothing. The language models you know learned for weeks, on thousands of computers, from trillions of pieces of text. Nobody does that at home.
 
 But once it's done, a brain is just its numbers, in a file. Anyone can download them. In this chapter, we bring a real one home: SmolLM2, made by Hugging Face, small enough for a laptop. We look inside (surprise: you know almost every part), we talk with it, and we teach it something it doesn't know, without the memory it would take to teach it everything again.

@@ -1,5 +1,7 @@
 # 9. Faire plus avec moins
 
+**Noms sérieux :** quantification (8 et 4 bits), précision mixte, budget mémoire.
+
 smolbrain est fait pour des ordinateurs comme le tien : pas de grosse carte graphique, quelques gigaoctets de mémoire, d'autres programmes ouverts en même temps. Jusqu'ici, on ne s'est jamais demandé combien coûte un cerveau. Les cerveaux des chiffres du chapitre 8 ont appris sans problème. Un cerveau plus gros, ou des images plus grandes, et l'ordinateur commence à peiner, puis abandonne.
 
 Ce chapitre parle de la facture : combien de mémoire il faut à un cerveau, **avant** qu'il commence à apprendre, et comment le rendre plus petit.

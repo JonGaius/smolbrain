@@ -1,5 +1,7 @@
 # 3. Se tromper moins
 
+**Noms sérieux :** fonction de perte (loss), descente de gradient, optimiseurs (SGD, Adam), boucle d'entraînement.
+
 Au chapitre 2, apprendre le XOR demandait une boucle de 8 lignes : calculer la loss, trouver qui blâmer, faire un pas avec chaque nombre, oublier le blâme, recommencer. Tous les cerveaux que tu entraîneras feront tourner cette même boucle. Alors smolbrain la fait tourner pour toi.
 
 **Tu vas apprendre :**

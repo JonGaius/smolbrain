@@ -2,6 +2,8 @@
 
 *A bonus chapter: other kinds of brains.*
 
+**Serious names:** **generative adversarial network (GAN)**, **diffusion model** (DDPM), generative models.
+
 At the end of chapter 15, a brain dreamed up digits nobody drew. They were digits, but blurry: the dreamer was judged pixel by pixel, and when it wasn't sure whether a stroke went here or a bit to the left, the safest answer was a bit of both. A grey smudge is never very wrong.
 
 The pictures that brains make today aren't blurry. Two ideas got them there, and this chapter tries both on our digits:

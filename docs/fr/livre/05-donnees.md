@@ -1,5 +1,7 @@
 # 5. Ce dont le cerveau apprend
 
+**Noms sérieux :** jeux de données (datasets), chargeurs (data loaders), séparation entraînement/test, normalisation.
+
 Jusqu'ici, chaque exemple était tapé à la main : 4 lignes pour le XOR, quelques dizaines de points pour les zones. Les vrais cerveaux apprennent avec des milliers d'exemples, parfois des millions, et ils viennent de fichiers : des tableaux, des images, du texte.
 
 Ce chapitre parle des données : où les trouver, comment les regarder, et comment les donner à un cerveau sans se tromper soi-même.

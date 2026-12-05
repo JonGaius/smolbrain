@@ -1,5 +1,7 @@
 # 4. Construire un cerveau
 
+**Noms sérieux :** modèle, `nn.Module` / `Sequential` de Keras, classifieur MLP.
+
 Au chapitre 3, un cerveau était une classe que tu écrivais toi-même : un `__init__` avec ses couches, un `think` qui les fait tourner, et une dernière couche qu'il fallait bien choisir. Combien de neurones ? Quelle activation ? Quel juge ? Une seule erreur, et le cerveau apprend mal, ou pas du tout.
 
 `sb.Brain` règle les détails pour toi. La plupart du temps, tu n'as qu'une chose à dire : avec quoi le cerveau **réfléchit**.

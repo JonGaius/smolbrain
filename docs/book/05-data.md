@@ -1,5 +1,7 @@
 # 5. What the brain learns from
 
+**Serious names:** datasets, data loaders, train/test split, normalization.
+
 Until now, every example was typed by hand: 4 lines for XOR, a few dozen points for the zones. Real brains learn from thousands of examples, sometimes millions, and they come from files: tables, images, text.
 
 This chapter is about data: where to get it, how to look at it, and how to give it to a brain without fooling yourself.

@@ -1,5 +1,7 @@
 # 14. Faster
 
+**Serious names:** native kernels (C), backends, CPU inference speed.
+
 Chapter 12 ended on a slow note: a brain squeezed to 4 bits took 14 seconds to answer one question. Every chapter since chapter 1 has run on NumPy, and NumPy has been good to us. Here, for the first time, it isn't enough.
 
 In this chapter we find out exactly where the time goes, and we fix it the way real libraries do: with a few lines of C, for that one spot and nothing else. Then we check that the answers haven't changed, to the last word.

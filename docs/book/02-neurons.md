@@ -1,5 +1,7 @@
 # 2. The building blocks: neurons and layers
 
+**Serious names:** neural network, **multilayer perceptron (MLP)**, dense (fully connected) layers, activation functions (ReLU, sigmoid).
+
 In chapter 1, a single number learned to give the right answer. Real brains are made of thousands of those numbers, organized into **neurons**, stacked into **layers**. This chapter builds them.
 
 **You will learn:**

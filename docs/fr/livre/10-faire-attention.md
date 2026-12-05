@@ -1,5 +1,7 @@
 # 10. Faire attention
 
+**Noms sérieux :** plongements (embeddings), **réseau récurrent (RNN)**, **GRU**, **attention**, **transformer**.
+
 Jusqu'ici, les cerveaux regardaient des choses où l'ordre compte peu : les 4 mesures d'une fleur, ou les pixels d'une image, tous là d'un coup. Les phrases, c'est autre chose. « The cat saw the dog » (le chat a vu le chien) et « the dog saw the cat » ont exactement les mêmes mots. Seul leur **ordre** dit qui a fait quoi.
 
 Ce chapitre apprend à un cerveau à lire. D'abord de la façon la plus simple, mot après mot, comme toi. Puis comme le font tous les grands modèles de langage : chaque mot **fait attention** aux autres.

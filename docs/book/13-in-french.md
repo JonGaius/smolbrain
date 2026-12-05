@@ -1,5 +1,7 @@
 # 13. In French
 
+**Serious names:** internationalization (a French API).
+
 smolbrain has two dictionaries: one in English, and one in French, where `be_wrong_less` is `se_tromper_moins` and a brain is a `Cerveau`. Until now, the French one was a plan. In this chapter it becomes real: the whole library, in another language, without writing it twice.
 
 It's also a chapter about a trick that's useful far beyond French: how to give a library a second set of names, so that both always do exactly the same thing. And at the end, our bard from chapter 11 gets a French cousin, who learned from Molière.

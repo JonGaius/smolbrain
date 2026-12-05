@@ -1,5 +1,7 @@
 # 14. Plus vite
 
+**Noms sérieux :** noyaux natifs (C), backends, vitesse d'inférence sur CPU.
+
 Le chapitre 12 s'est fini sur une note lente : un cerveau serré en 4 bits mettait 14 secondes pour répondre à une question. Depuis le chapitre 1, tout tourne avec NumPy, et NumPy nous a bien servis. Ici, pour la première fois, ça ne suffit plus.
 
 Dans ce chapitre, on trouve exactement où part le temps, et on le répare comme le font les vraies bibliothèques : avec quelques lignes de C, pour cet endroit-là et rien d'autre. Puis on vérifie que les réponses n'ont pas changé, au mot près.

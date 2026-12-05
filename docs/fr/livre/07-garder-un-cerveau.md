@@ -1,5 +1,7 @@
 # 7. Garder un cerveau
 
+**Noms sérieux :** sauvegarder et charger un modèle, checkpoints.
+
 Le cerveau des chiffres met une vingtaine de secondes à s'entraîner. Ferme Python, et il disparaît : les 101 770 nombres qu'il a trouvés, les tours, tout. La prochaine fois, tu repars de nombres au hasard.
 
 Pour un petit cerveau, c'est embêtant. Pour un gros, c'est impensable : les cerveaux derrière les chatbots s'entraînent pendant des mois, sur des milliers d'ordinateurs. Personne ne les réentraîne chaque matin. On les entraîne une fois, on les **garde** dans un fichier, et ce fichier est rouvert encore et encore, par des millions de gens.

@@ -1,5 +1,7 @@
 # 10. Paying attention
 
+**Serious names:** embeddings, **recurrent neural network (RNN)**, **GRU**, **attention**, **transformer**.
+
 Until now, brains looked at things where order doesn't matter much: the 4 measures of a flower, or the pixels of an image, all there at once. Sentences are different. "The cat saw the dog" and "the dog saw the cat" have exactly the same words. Only their **order** says who did what.
 
 This chapter teaches a brain to read. First the simplest way, word by word, like you do. Then the way every big language model does it: each word **pays attention** to the others.

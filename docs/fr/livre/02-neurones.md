@@ -1,5 +1,7 @@
 # 2. Les briques : neurones et couches
 
+**Noms sérieux :** réseau de neurones, **perceptron multicouche (MLP)**, couches denses (fully connected), fonctions d'activation (ReLU, sigmoïde).
+
 Au chapitre 1, un seul nombre a appris à donner la bonne réponse. Un vrai cerveau est fait de milliers de ces nombres, organisés en **neurones**, empilés en **couches**. Ce chapitre les construit.
 
 **Tu vas apprendre :**

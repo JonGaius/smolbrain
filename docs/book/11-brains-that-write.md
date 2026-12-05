@@ -1,5 +1,7 @@
 # 11. Brains that write
 
+**Serious names:** **large language model (LLM)**, GPT-like decoder, tokenizer (BPE), text generation, sampling.
+
 Chapter 10 ended with a transformer that read a sentence and answered "which animal". A language model, the kind behind every chatbot, is the same thing with one change at the end: it answers **which piece of text comes next**. Then it adds that piece to the text, and answers again. And again. That's all it ever does, and that's how it writes.
 
 This chapter builds one, small enough to learn on your laptop in a few minutes, and teaches it to write like Shakespeare. Badly, at first.

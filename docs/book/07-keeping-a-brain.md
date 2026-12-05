@@ -1,5 +1,7 @@
 # 7. Keeping a brain around
 
+**Serious names:** saving and loading models, checkpoints.
+
 The digits brain takes about 20 seconds to train. Close Python, and it's gone: the 101,770 numbers it found, the rounds, everything. Next time, you start again from random numbers.
 
 For a small brain, that's annoying. For a big one, it's unthinkable: the brains behind chatbots train for months, on thousands of computers. Nobody trains them again each morning. They're trained once, **kept** in a file, and that file is opened again and again, by millions of people.

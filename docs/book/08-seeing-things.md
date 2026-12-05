@@ -1,5 +1,7 @@
 # 8. Seeing things
 
+**Serious names:** **convolutional neural network (CNN)**, convolution, pooling, data augmentation.
+
 The digits brain of chapter 6 is right 95.4% of the time. Yet it has never seen a digit. `sb.flatten()` turns each image into a line of 784 numbers, and from then on, the brain has no idea that pixel 300 is right next to pixel 301, or right above pixel 328. For it, an image is a list, like a row of a table.
 
 You can feel the problem by moving a digit a few pixels to the left. For you, it's the same digit. For the brain, it's a completely different list of numbers.

@@ -1,5 +1,7 @@
 # 8. Voir des choses
 
+**Noms sérieux :** **réseau de neurones convolutif (CNN)**, convolution, pooling, augmentation de données.
+
 Le cerveau des chiffres du chapitre 6 a raison 95,4 % du temps. Pourtant, il n'a jamais vu un chiffre. `sb.flatten()` transforme chaque image en une ligne de 784 nombres, et à partir de là, le cerveau ne sait pas que le pixel 300 est juste à côté du pixel 301, ni juste au-dessus du pixel 328. Pour lui, une image est une liste, comme une ligne de tableau.
 
 On sent le problème en déplaçant un chiffre de quelques pixels vers la gauche. Pour toi, c'est le même chiffre. Pour le cerveau, c'est une liste de nombres complètement différente.

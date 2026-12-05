@@ -1,5 +1,7 @@
 # 1. Your brain is just numbers
 
+**Serious names:** tensors, automatic differentiation (autograd), backpropagation.
+
 A neural network looks like magic from the outside. From the inside, it is a pile of numbers, and one trick to improve them. This chapter covers both.
 
 **You will learn:**

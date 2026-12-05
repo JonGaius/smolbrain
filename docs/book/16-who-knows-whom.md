@@ -2,6 +2,8 @@
 
 *A bonus chapter: other kinds of brains.*
 
+**Serious names:** **graph neural network (GNN)**, **graph convolutional network (GCN)**, node classification.
+
 Every example so far stood alone. A digit is a digit, whatever the digit next to it in the dataset. A flower doesn't know the other flowers.
 
 But a lot of data is about links: people and who's friends with whom, web pages and the pages they point to, atoms and their bonds, roads and crossings. There, an example alone says little, and its neighbors say a lot. You can guess a lot about someone from their friends.

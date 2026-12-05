@@ -1,5 +1,7 @@
 # 6. A-t-il vraiment appris ?
 
+**Noms sérieux :** évaluation, précision (accuracy), matrice de confusion, surapprentissage (overfitting).
+
 À la fin du chapitre 5, le cerveau des chiffres trouvait 95,4 % des chiffres qu'il n'avait jamais vus. C'est un seul nombre. Il ne dit pas quels chiffres il rate, à quel point il était sûr, ce qu'il regarde, ni s'il ferait mieux avec plus de tours ou moins.
 
 Un cerveau, c'est un tas de nombres que personne n'a écrits à la main. On ne peut pas les lire. Mais on peut l'**interroger**, comme un prof qui vérifie le travail d'un élève. Ce chapitre parle de ces questions.

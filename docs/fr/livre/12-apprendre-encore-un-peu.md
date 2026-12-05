@@ -1,5 +1,7 @@
 # 12. Apprendre encore un peu
 
+**Noms sérieux :** modèles pré-entraînés, chat, fine-tuning, **LoRA**, **QLoRA**, RMSNorm, RoPE, GQA, SwiGLU.
+
 Notre barde du chapitre 11 a appris en quelques minutes, à partir d'un million de lettres, avec 31 618 nombres. Il écrit des mots qui ressemblent à de l'anglais, et qui ne veulent rien dire. Les modèles de langage que tu connais ont appris pendant des semaines, sur des milliers d'ordinateurs, à partir de milliers de milliards de morceaux de texte. Personne ne fait ça chez soi.
 
 Mais une fois que c'est fait, un cerveau, ce n'est que ses nombres, dans un fichier. N'importe qui peut les télécharger. Dans ce chapitre, on en ramène un vrai à la maison : SmolLM2, fait par Hugging Face, assez petit pour un ordinateur portable. On regarde dedans (surprise : tu en connais presque chaque pièce), on discute avec lui, et on lui apprend quelque chose qu'il ne sait pas, sans la mémoire qu'il faudrait pour tout lui réapprendre.

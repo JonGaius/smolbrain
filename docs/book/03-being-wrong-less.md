@@ -1,5 +1,7 @@
 # 3. Being wrong less
 
+**Serious names:** loss function, gradient descent, optimizers (SGD, Adam), training loop.
+
 In chapter 2, learning XOR took a loop of 8 lines: compute the loss, find who to blame, step every number, forget the blame, repeat. Every brain you'll ever train runs that same loop. So smolbrain runs it for you.
 
 **You will learn:**

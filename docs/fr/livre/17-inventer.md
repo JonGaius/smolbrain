@@ -2,6 +2,8 @@
 
 *Un chapitre bonus : d'autres sortes de cerveaux.*
 
+**Noms sérieux :** **réseau antagoniste génératif (GAN)**, **modèle de diffusion** (DDPM), modèles génératifs.
+
 À la fin du chapitre 15, un cerveau a rêvé des chiffres que personne n'avait dessinés. C'étaient des chiffres, mais flous : le rêveur était jugé pixel par pixel, et quand il ne savait pas si un trait passait ici ou un peu à gauche, la réponse la plus sûre était un peu des deux. Une tache grise n'est jamais très fausse.
 
 Les images que font les cerveaux aujourd'hui ne sont pas floues. Deux idées les ont amenées là, et ce chapitre essaie les deux sur nos chiffres :

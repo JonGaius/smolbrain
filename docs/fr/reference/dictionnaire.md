@@ -100,6 +100,23 @@ class Doubleur(sb.Couche):
 > ✅ **En anglais depuis le chapitre 12** : `keep_it_steady(center=False)`, `pay_attention(share_labels=, spins=, biases=)`, `thinking_block(middle=, gated=)` et `sb.swish`. Voir le [chapitre 12](/fr/livre/12-apprendre-encore-un-peu).
 > ✅ **Depuis les chapitres 15 à 17** (des chapitres bonus) : `sb.agrandir`, `sb.milieu_flou`, `sb.demander_aux_voisins`, et les cerveaux qui se recopient, qui apprennent d'un graphe et qui inventent (ci-dessous). Voir les chapitres [15](/fr/livre/15-se-recopier), [16](/fr/livre/16-qui-connait-qui) et [17](/fr/livre/17-inventer).
 
+### Les types de réseaux
+
+Où trouver chaque architecture connue, et ce qui la construit dans smolbrain.
+
+| Architecture | Dans smolbrain | Chapitre |
+|---|---|---|
+| Réseau de neurones simple, **perceptron multicouche (MLP)** | `sb.neurones`, `cerveau.reflechit_avec(64, 64)` | [2](/fr/livre/02-neurones), [4](/fr/livre/04-construire-un-cerveau) |
+| **Réseau convolutif (CNN)** | `sb.chercheur_de_motifs`, `sb.retrecir` | [8](/fr/livre/08-voir-des-choses) |
+| **Réseau récurrent (RNN)**, **GRU** | `sb.retient_l_ordre` | [10](/fr/livre/10-faire-attention) |
+| **Attention**, **transformer** | `sb.faire_attention`, `sb.bloc_de_reflexion` | [10](/fr/livre/10-faire-attention) |
+| **Grand modèle de langage (LLM)**, type GPT, tokenizer BPE | `sb.Bavard`, `sb.Decoupeur` | [11](/fr/livre/11-des-cerveaux-qui-ecrivent) |
+| LLM pré-entraîné, fine-tuning, **LoRA**, **QLoRA** | `sb.invoquer`, `cerveau.apprendre_encore_un_peu` | [12](/fr/livre/12-apprendre-encore-un-peu) |
+| **Autoencodeur**, **autoencodeur variationnel (VAE)** | `sb.lui_meme`, `sb.milieu_flou` | [15](/fr/livre/15-se-recopier) |
+| **Réseau sur graphe (GNN)**, **GCN** | `sb.depuis_un_graphe`, `sb.demander_aux_voisins` | [16](/fr/livre/16-qui-connait-qui) |
+| **Réseau antagoniste génératif (GAN)** | `sb.faussaire_et_detective` | [17](/fr/livre/17-inventer) |
+| **Modèle de diffusion** (DDPM) | `sb.moins_de_bruit`, `cerveau.rever` | [17](/fr/livre/17-inventer) |
+
 ### Couches
 
 | Fonction | Anglais | Ce que ça fait vraiment |

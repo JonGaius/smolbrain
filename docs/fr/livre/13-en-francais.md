@@ -1,5 +1,7 @@
 # 13. En français
 
+**Noms sérieux :** internationalisation (une API en français).
+
 Depuis le début de ce livre, le code est en anglais : `be_wrong_less`, `thinks_with`, `make_stuff_up`. smolbrain a pourtant deux dictionnaires, et dans le français, `be_wrong_less` s'appelle `se_tromper_moins` et un cerveau est un `Cerveau`. Jusqu'ici, c'était un plan. Dans ce chapitre, il devient vrai : toute la bibliothèque, dans ta langue, sans l'écrire deux fois.
 
 C'est aussi un chapitre sur une astuce utile bien au-delà du français : comment donner à une bibliothèque un deuxième jeu de noms, pour que les deux fassent toujours exactement la même chose. Et à la fin, notre barde du chapitre 11 a un cousin français, qui a appris avec Molière.

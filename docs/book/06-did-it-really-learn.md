@@ -1,5 +1,7 @@
 # 6. Did it really learn?
 
+**Serious names:** evaluation, accuracy, confusion matrix, overfitting.
+
 At the end of chapter 5, the digits brain got 95.4% of new digits right. That's one number. It doesn't say which digits it gets wrong, how sure it was, what it looks at, or whether it would do better with more rounds or fewer.
 
 A brain is a pile of numbers nobody wrote by hand. You can't read them. But you can **question** it, like a teacher checking a student's work. This chapter is about those questions.
