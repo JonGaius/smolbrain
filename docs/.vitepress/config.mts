@@ -66,6 +66,14 @@ export default defineConfig({
               ],
             },
             {
+              text: 'Bonus chapters',
+              items: [
+                { text: '15. Copying itself', link: '/book/15-copying-itself' },
+                { text: '16. Who knows whom', link: '/book/16-who-knows-whom' },
+                { text: '17. Making things up', link: '/book/17-making-things-up' },
+              ],
+            },
+            {
               text: 'Coming next',
               items: [{ text: 'Roadmap', link: '/project/roadmap' }],
             },
@@ -120,6 +128,14 @@ export default defineConfig({
                 { text: '12. Apprendre encore un peu', link: '/fr/livre/12-apprendre-encore-un-peu' },
                 { text: '13. En français', link: '/fr/livre/13-en-francais' },
                 { text: '14. Plus vite', link: '/fr/livre/14-plus-vite' },
+              ],
+            },
+            {
+              text: 'Chapitres bonus',
+              items: [
+                { text: '15. Se recopier', link: '/fr/livre/15-se-recopier' },
+                { text: '16. Qui connaît qui', link: '/fr/livre/16-qui-connait-qui' },
+                { text: '17. Inventer', link: '/fr/livre/17-inventer' },
               ],
             },
             {

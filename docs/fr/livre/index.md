@@ -64,6 +64,14 @@ print(sb.__version__)
 | 13 | [En français : la même bibliothèque, dans ta langue](./13-en-francais) | ✅ Prêt |
 | 14 | [Plus vite : quelques lignes de C](./14-plus-vite) | ✅ Prêt |
 
+**Chapitres bonus :** d'autres sortes de cerveaux.
+
+| # | Chapitre | État |
+|---|---|---|
+| 15 | [Se recopier : autoencodeurs, et un premier rêve](./15-se-recopier) | ✅ Prêt |
+| 16 | [Qui connaît qui : apprendre d'un graphe](./16-qui-connait-qui) | ✅ Prêt |
+| 17 | [Inventer : un faussaire, un détective, et un nettoyeur](./17-inventer) | ✅ Prêt |
+
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 
 ::: tip Chaque nom a un jumeau sérieux

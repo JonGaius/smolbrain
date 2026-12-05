@@ -99,6 +99,7 @@ class Doubler(sb.Layer):
 > ✅ **Disponible depuis le chapitre 10**, pour les phrases (forme `(exemples, mots, nombres par mot)`) : `sb.word_to_numbers(size, words=None)` (`Embedding`), `sb.mash()` (`GlobalAveragePooling1D`), `sb.remembers_order(size, kind="gru", every_step=False)` (`GRU`, et `sb.RNN` pour `kind="simple"`), `sb.pay_attention(heads=1)` (`MultiHeadAttention`, sans masque), `sb.position_tag()` (`PositionalEmbedding`, appris), `sb.keep_it_steady()` (`LayerNorm` ; pas de `BatchNorm`), `sb.shortcut(*layers)` (`Residual`), `sb.thinking_block(heads=1, wider=4)` (`TransformerBlock`, pre-norm). Voir le [chapitre 10](/book/10-paying-attention).
 > ✅ **Depuis le chapitre 11** : `only_looks_back=True` sur `pay_attention` et `thinking_block` (attention *causale* : chaque mot ne regarde que lui-même et les mots d'avant), et `sb.neurons` marche sur chaque mot d'un bloc `(exemples, mots, nombres)`.
 > ✅ **Depuis le chapitre 12**, ce qu'ajoutent les vrais LLM : `sb.keep_it_steady(center=False)` (`RMSNorm`), `sb.pay_attention(heads, share_labels=3, spins=True, spin_speed=10_000, biases=False)` (attention à requêtes groupées, *GQA*, et positions tournantes, *RoPE*), `sb.thinking_block(..., middle=1536, gated=True, center=False, biases=False)` (neurones à porte, *SwiGLU*), l'activation `sb.swish` (`silu`), et `sb.LittleChange` (LoRA). Voir le [chapitre 12](/book/12-learning-a-bit-more).
+> ✅ **Depuis les chapitres 15 à 17** (des chapitres bonus) : `sb.unshrink(size=2)` (`Upsample`, `UpSampling2D`), `sb.fuzzy_middle(size)` (`Reparameterize`), `sb.ask_the_neighbors(count, then=sb.ignore_negatives)` (`GCNConv`, `GraphConv`), et les cerveaux qui se recopient, qui apprennent d'un graphe et qui inventent (ci-dessous). Toute couche peut ajouter son propre coût pendant l'apprentissage avec `self.also_wrong_by(cout)`. Voir les chapitres [15](/book/15-copying-itself), [16](/book/16-who-knows-whom) et [17](/book/17-making-things-up).
 
 ### Couches
 
@@ -126,19 +127,21 @@ class Doubler(sb.Layer):
 | `sb.shortcut(*layers)` | `Residual` | Ajoute ce qui entre à ce que donnent ses couches. Aide les réseaux profonds |
 | `sb.thinking_block(heads=4)` | `TransformerBlock` | Un bloc de transformer : attention puis neurones sur chaque mot, avec `keep_it_steady` et des raccourcis |
 | `sb.thinking_block(4, only_looks_back=True)` | masque causal | Pareil, mais chaque mot ne regarde jamais les mots d'après : pour un cerveau qui écrit *(chapitre 11)* |
-| `sb.unshrink(2)` | `Upsample` | Le contraire de `shrink` : chaque pixel devient un carré de 2 x 2 *(chapitre 15)* |
-| `sb.fuzzy_middle(8)` | `VAE` (reparameterization) | Au milieu d'un autoencodeur : 8 nombres un peu flous, pour pouvoir en inventer de nouveaux *(chapitre 15)* |
-| `sb.ask_the_neighbors(64)` | `GCNConv` / `GraphConv` | Chaque point d'un graphe mélange ce qu'il sait avec ce que savent ses voisins *(chapitre 16)* |
+| `sb.unshrink(2)` | `Upsample` / `UpSampling2D` | Le contraire de `shrink` : chaque pixel devient un carré de 2 x 2 *(chapitre 15)* |
+| `sb.fuzzy_middle(8)` | `Reparameterize` (VAE) | Au milieu d'un autoencodeur : 8 nombres un peu flous (une moyenne et un étalement, appris), pour pouvoir en inventer de nouveaux. Ajoute son propre coût : rester près de 0, étalé de 1 *(chapitre 15)* |
+| `sb.ask_the_neighbors(64)` | `GCNConv` / `GraphConv` | Chaque point d'un graphe fait la moyenne de lui-même et de ses voisins, puis 64 neurones réfléchissent. Deux couches : les voisins des voisins *(chapitre 16)* |
 
 ### D'autres sortes de cerveaux (chapitres bonus)
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `bro.answers(sb.itself())` | `autoencoder` | La réponse est l'exemple lui-même : le cerveau apprend à se recopier à travers un passage étroit *(chapitre 15)* |
-| `sb.from_graph(points, links)` | `Graph` / `Data` (PyG) | Des données en graphe : des points, et qui est relié à qui *(chapitre 16)* |
-| `sb.forger_and_detective(forger, detective)` | `GAN` | Un faussaire apprend à tromper un détective, qui apprend à ne pas se faire avoir *(chapitre 17)* |
-| `bro.answers(sb.less_noise())` | `diffusion` | Le cerveau apprend à enlever un peu de bruit d'une image *(chapitre 17)* |
-| `bro.dream(10)` | `sample()` / `generate()` | Invente 10 nouveaux exemples (autoencodeur flou, GAN ou diffusion) *(chapitres 15 et 17)* |
+| `bro.answers(sb.itself())` | `autoencoder` | La réponse est l'exemple lui-même : le cerveau apprend à se recopier à travers un passage étroit. Pas besoin des réponses des données *(chapitre 15)* |
+| `bro.copies_of(data)` | `reconstruct()` | Les copies du cerveau, comme un dataset, avec les réponses des originaux *(chapitre 15)* |
+| `sb.from_graph(points, links, answers)` | `Data` (PyG) | Des données en graphe : des points avec leurs nombres, et qui est relié à qui. `None` pour les réponses inconnues ; `split` cache des réponses, sans couper le graphe *(chapitre 16)* |
+| `sb.forger_and_detective(forger, detective, ideas=16)` | `GAN` | Un faussaire transforme 16 nombres au hasard en image, un détective dit « vraie ou fausse ? ». Ils apprennent l'un contre l'autre avec `be_wrong_less(data)` *(chapitre 17)* |
+| `bro.answers(sb.less_noise(steps=100))` | `diffusion` | Le cerveau apprend à retrouver l'image propre sous du bruit, de presque rien à que du bruit, en 100 niveaux *(chapitre 17)* |
+| `bro.dream(10)` | `sample()` | Invente 10 nouveaux exemples : un milieu flou, un faussaire, ou du bruit nettoyé 100 fois *(chapitres 15 et 17)* |
+| `bro.dream(4, every=25)` | | Pareil pour un cerveau `less_noise`, avec les images tous les 25 pas : on les voit sortir du bruit *(chapitre 17)* |
 
 ### Activations
 
@@ -186,6 +189,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `sb.datasets.who_did_it()` | | 10 000 petites phrases sur deux animaux : lequel l'a fait ? Seul l'ordre des mots le dit. Fabriqué par smolbrain *(chapitre 10)* |
 | `sb.datasets.shakespeare()` | `TinyShakespeare` | Les pièces de Shakespeare, 1,1 million de caractères : du texte pour entraîner un mini LLM *(chapitre 11)* |
 | `sb.datasets.moliere()` | | 23 pièces de Molière, en français, 1,4 million de caractères (Project Gutenberg, sans les notes de l'éditeur) *(chapitre 13)* |
+| `sb.datasets.school()` | | Un graphe : 400 élèves, leurs goûts, leurs amitiés, et leur club parmi 4. Fabriqué par smolbrain *(chapitre 16)* |
 
 ### Préparer
 

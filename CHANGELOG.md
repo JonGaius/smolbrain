@@ -8,6 +8,30 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 17, "Making things up": `sb.less_noise(steps=100)` (also `diffusion`) is an
+  answer for brains that learn to take noise away. While learning, each picture gets a
+  random amount of noise, and its level as one more row of pixels; the brain answers the
+  clean picture. `bro.dream(count)` then starts from pure noise and cleans it `steps`
+  times; `bro.dream(count, every=25)` also gives the pictures along the way.
+  `sb.forger_and_detective(forger, detective, ideas=16, step=0.0002)` (also `GAN`) makes
+  two brains learn against each other: `duel.be_wrong_less(data)`, then `duel.dream(8)`.
+  The detective learns to say "real" at 90% at most. French: `sb.moins_de_bruit`,
+  `sb.faussaire_et_detective`, `cerveau.rever(4, tous_les=25)`.
+
+- Chapter 16, "Who knows whom": `sb.from_graph(points, links, answers)` makes a dataset
+  of a graph (`GraphData`); `None` marks the answers nobody knows, and `split` hides
+  answers without cutting the graph. `sb.ask_the_neighbors(count)` (also `GCNConv`,
+  `GraphConv`) averages each point with its neighbors, then thinks with neurons. A graph
+  is learned whole, in one bite. `sb.datasets.school()`: 400 pupils, their likes, their
+  friendships and their club, made up by smolbrain (`same_club=`, `friends=`).
+
+- Chapter 15, "Copying itself": `bro.answers(sb.itself())` (also `autoencoder`) makes a
+  brain whose answer is its own input: no answers needed. `bro.copies_of(data)` (also
+  `reconstruct`). `sb.fuzzy_middle(size)` (also `Reparameterize`) gives a VAE, and
+  `bro.dream(count)` (also `sample`) invents new examples from it. `sb.unshrink(2)`
+  (also `Upsample`, `UpSampling2D`) is the opposite of `shrink`. Any layer can add its
+  own cost while learning with `self.also_wrong_by(cost)`.
+
 - Chapter 14, "Faster": a native engine. `sb.run_on("auto" | "native" | "numpy")` (also
   `set_backend`) chooses what does the math, and `sb.engine()` says which one runs.
   `native` compiles `backend/kernels.c` (plain C99, no library) once with the machine's

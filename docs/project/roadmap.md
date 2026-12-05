@@ -28,9 +28,9 @@ and each one reuses what the book already built.
 
 | # | Chapter | Package | Status |
 |---|---|---|---|
-| 15 | Copying itself: autoencoders and VAE (`sb.itself()`, `sb.unshrink`) | `layers`, `brain` | ⏳ Next |
-| 16 | Who knows whom: graph networks (GNN) (`sb.from_graph`, `sb.ask_the_neighbors`) | `data`, `layers` | |
-| 17 | Making things up: GAN and diffusion (`sb.forger_and_detective`, `bro.dream`) | `brain`, `training` | |
+| 15 | Copying itself: autoencoders and VAE (`sb.itself()`, `sb.unshrink`, `sb.fuzzy_middle`) | `layers`, `brain` | ✅ Done |
+| 16 | Who knows whom: graph networks (GNN) (`sb.from_graph`, `sb.ask_the_neighbors`) | `data`, `layers` | ✅ Done |
+| 17 | Making things up: GAN and diffusion (`sb.forger_and_detective`, `sb.less_noise`, `bro.dream`) | `brain` | ✅ Done |
 
 ## Later
 

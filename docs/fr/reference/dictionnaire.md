@@ -98,6 +98,7 @@ class Doubleur(sb.Couche):
 > ✅ **Depuis le chapitre 10**, avec les noms anglais : `sb.word_to_numbers`, `sb.mash`, `sb.remembers_order` (GRU, ou `kind="simple"`), `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut` et `sb.thinking_block`. Voir le [chapitre 10](/fr/livre/10-faire-attention).
 > ✅ **Depuis le chapitre 11** : `only_looks_back=True` sur `pay_attention` et `thinking_block` (chaque mot ne regarde jamais les mots d'après). Voir le [chapitre 11](/fr/livre/11-des-cerveaux-qui-ecrivent).
 > ✅ **En anglais depuis le chapitre 12** : `keep_it_steady(center=False)`, `pay_attention(share_labels=, spins=, biases=)`, `thinking_block(middle=, gated=)` et `sb.swish`. Voir le [chapitre 12](/fr/livre/12-apprendre-encore-un-peu).
+> ✅ **Depuis les chapitres 15 à 17** (des chapitres bonus) : `sb.agrandir`, `sb.milieu_flou`, `sb.demander_aux_voisins`, et les cerveaux qui se recopient, qui apprennent d'un graphe et qui inventent (ci-dessous). Voir les chapitres [15](/fr/livre/15-se-recopier), [16](/fr/livre/16-qui-connait-qui) et [17](/fr/livre/17-inventer).
 
 ### Couches
 
@@ -128,11 +129,13 @@ class Doubleur(sb.Couche):
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
-| `cerveau.repond(sb.lui_meme())` | `itself()` | La réponse est l'exemple lui-même : le cerveau apprend à se recopier *(chapitre 15)* |
-| `sb.depuis_un_graphe(points, liens)` | `from_graph()` | Des données en graphe : des points, et qui est relié à qui *(chapitre 16)* |
-| `sb.faussaire_et_detective(f, d)` | `forger_and_detective()` | Un faussaire apprend à tromper un détective *(chapitre 17)* |
-| `cerveau.repond(sb.moins_de_bruit())` | `less_noise()` | Le cerveau apprend à enlever un peu de bruit d'une image *(chapitre 17)* |
+| `cerveau.repond(sb.lui_meme())` | `itself()` | La réponse est l'exemple lui-même : le cerveau apprend à se recopier à travers un passage étroit *(chapitre 15)* |
+| `cerveau.copies_de(donnees)` | `copies_of()` | Les copies du cerveau, comme des données, avec les réponses des originaux *(chapitre 15)* |
+| `sb.depuis_un_graphe(points, liens, reponses)` | `from_graph()` | Des données en graphe : des points, et qui est relié à qui. `None` pour les réponses inconnues *(chapitre 16)* |
+| `sb.faussaire_et_detective(faussaire, detective, idees=16)` | `forger_and_detective()` | Un faussaire transforme 16 nombres au hasard en image, un détective dit « vraie ou fausse ? ». Ils apprennent l'un contre l'autre *(chapitre 17)* |
+| `cerveau.repond(sb.moins_de_bruit(etapes=100))` | `less_noise()` | Le cerveau apprend à retrouver l'image propre sous du bruit, en 100 niveaux *(chapitre 17)* |
 | `cerveau.rever(10)` | `dream()` | Invente 10 nouveaux exemples *(chapitres 15 et 17)* |
+| `cerveau.rever(4, tous_les=25)` | `dream(every=25)` | Pareil pour un cerveau `moins_de_bruit`, avec les images tous les 25 pas *(chapitre 17)* |
 
 ### Activations
 
@@ -178,6 +181,7 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 | `sb.datasets.qui_l_a_fait()` | `who_did_it()` | 10 000 petites phrases sur deux animaux : lequel l'a fait ? *(chapitre 10)* |
 | `sb.datasets.shakespeare()` | `shakespeare()` | Les pièces de Shakespeare, en anglais : de quoi entraîner un mini LLM *(chapitre 11)* |
 | `sb.datasets.moliere()` | `moliere()` | 23 pièces de Molière, 1,4 million de caractères, sans les notes de l'éditeur. Bonus de la version FR, aussi en anglais *(chapitre 13)* |
+| `sb.datasets.ecole()` | `school()` | Un graphe : 400 élèves, leurs goûts, leurs amitiés, et leur club parmi 4 *(chapitre 16)* |
 
 ### Préparer
 

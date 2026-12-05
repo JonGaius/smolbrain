@@ -60,6 +60,14 @@ print(sb.__version__)
 | 13 | [In French: the same library, another language](./13-in-french) | ✅ Ready |
 | 14 | [Faster: a few lines of C](./14-faster) | ✅ Ready |
 
+**Bonus chapters:** other kinds of brains.
+
+| # | Chapter | Status |
+|---|---|---|
+| 15 | [Copying itself: autoencoders, and a first dream](./15-copying-itself) | ✅ Ready |
+| 16 | [Who knows whom: learning from a graph](./16-who-knows-whom) | ✅ Ready |
+| 17 | [Making things up: a forger, a detective, and a cleaner](./17-making-things-up) | ✅ Ready |
+
 The full plan is on the [roadmap](/project/roadmap).
 
 ::: tip Every name has a serious twin
