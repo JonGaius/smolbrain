@@ -230,7 +230,8 @@ def _idx_pair(files: dict[str, RemoteFile], name: str, test_set: bool) -> tuple[
     prefix = "test " if test_set else ""
     images = _read_idx(fetch(files[prefix + "images"], name))
     answers = _read_idx(fetch(files[prefix + "answers"], name))
-    return Numbers(images, dtype="float32") / 255, Numbers(answers, dtype="float32")
+    # scale the raw pixels: np.power(255, -1) is not exact on every machine
+    return Numbers(images * (1 / 255), dtype="float32"), Numbers(answers, dtype="float32")
 
 
 def _read_idx(path: Path) -> Array:

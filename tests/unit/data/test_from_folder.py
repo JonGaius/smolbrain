@@ -268,7 +268,7 @@ def test_to_folder_and_back(tmp_path: Path) -> None:
     images = [[[0.0, 1.0], [0.5, 0.2]], [[1.0, 1.0], [0.0, 0.0]], [[0.0, 0.0], [1.0, 0.0]]]
     data = sb.from_lists(images, ["b/c", "a", ".hidden"], name="tiny")
     folder = sb.to_folder(data, tmp_path / "tiny")
-    assert sorted(str(p.relative_to(folder)) for p in folder.rglob("*.png")) == [
+    assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*.png")) == [
         "a/1.png", "b-c/0.png", "hidden/2.png",
     ]  # fmt: skip
     again = sb.from_folder(folder)

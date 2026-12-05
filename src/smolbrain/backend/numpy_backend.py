@@ -93,10 +93,10 @@ class NumpyBackend:
         return np.power(x, p)
 
     def sum(self, x: Array, axis: tuple[int, ...] | None, keepdims: bool) -> Array:
-        return np.sum(x, axis=axis, keepdims=keepdims)
+        return x.sum(axis=axis, keepdims=keepdims)
 
     def max(self, x: Array, axis: tuple[int, ...] | None, keepdims: bool) -> Array:
-        return np.max(x, axis=axis, keepdims=keepdims)
+        return x.max(axis=axis, keepdims=keepdims)
 
     # --- moving numbers around
     def reshape(self, x: Array, shape: Shape) -> Array:
@@ -122,7 +122,7 @@ class NumpyBackend:
     def windows(self, x: Array, size: int, step: int, pad: int) -> Array:
         if pad:
             x = np.pad(x, ((0, 0), (pad, pad), (pad, pad), (0, 0)))
-        view = np.lib.stride_tricks.sliding_window_view(x, (size, size), axis=(1, 2))  # type: ignore[call-overload]
+        view = np.lib.stride_tricks.sliding_window_view(x, (size, size), axis=(1, 2))  # type: ignore[call-overload, unused-ignore]
         # The view is (examples, rows, cols, maps, size, size): put the maps last.
         return np.ascontiguousarray(view[:, ::step, ::step].transpose(0, 1, 2, 4, 5, 3))
 

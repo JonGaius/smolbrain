@@ -183,7 +183,8 @@ def from_folder(
         resized(with_colors(picture, count), height, width).pixels for picture in pictures
     )
     shape = (len(files), height, width) + ((3,) if count == 3 else ())
-    images = Numbers(get_backend().from_bytes(pixels, shape, "float32"), dtype="float32") / 255
+    raw = get_backend().from_bytes(pixels, shape, "float32")
+    images = Numbers(raw * (1 / 255), dtype="float32")  # not / 255: np.power varies
     return Dataset(
         images,
         Numbers([answers.index(answer) for answer, _ in files]),
