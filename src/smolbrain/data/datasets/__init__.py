@@ -8,6 +8,7 @@
 | ``clothes()`` | pictures of clothes, 28 x 28 pixels | 60,000 | one of 10 kinds |
 | ``who_did_it()`` | short sentences about animals | 10,000 | which animal did it |
 | ``shakespeare()`` | 40,000 lines of Shakespeare's plays | 1,115,394 characters | (a text) |
+| ``moliere()`` | 23 of Molière's plays, in French | 1,390,146 characters | (a text) |
 
 ``flowers`` ships with smolbrain, and ``who_did_it`` is made up by smolbrain
 itself. The others are downloaded the first time.
@@ -21,12 +22,16 @@ Credits:
 - clothes: Fashion-MNIST, by Zalando Research (MIT license).
 - shakespeare: TinyShakespeare, put together by A. Karpathy for char-rnn (the plays
   themselves are in the public domain).
+- moliere: Molière, *Œuvres complètes*, tomes 1 to 3 (Calmann Lévy, 1888, edited by
+  Philarète Chasles), from Project Gutenberg (eBooks 40086, 43535 and 50173). Public
+  domain. smolbrain keeps only the plays, without the editor's notes.
 """
 
 from __future__ import annotations
 
 import gzip
 import random
+import re
 import struct
 from pathlib import Path
 
@@ -37,7 +42,7 @@ from smolbrain.data.datasets.registry import BUNDLED, RemoteFile, fetch
 from smolbrain.data.loaders import from_csv
 from smolbrain.data.text import Text, from_sentences
 
-__all__ = ["clothes", "digits", "flowers", "houses", "shakespeare", "who_did_it"]
+__all__ = ["clothes", "digits", "flowers", "houses", "moliere", "shakespeare", "who_did_it"]
 
 _MNIST = "https://storage.googleapis.com/cvdf-datasets/mnist/"
 _FASHION = "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/"
@@ -111,6 +116,29 @@ SHAKESPEARE = RemoteFile(
     "1.1 MB",
 )
 
+_GUTENBERG = "https://www.gutenberg.org/cache/epub/"
+
+MOLIERE = [
+    RemoteFile(
+        "moliere-1.txt",
+        _GUTENBERG + "40086/pg40086.txt",
+        "5b88ad614467d92d0c6ccbd903df769b051df0da8ffeb4204a767d84ac211a9e",
+        "628 KB",
+    ),
+    RemoteFile(
+        "moliere-2.txt",
+        _GUTENBERG + "43535/pg43535.txt",
+        "d0bc0876c2127e733d090748e320fefdb60a8b2a710729c9f43ad6dea128bd49",
+        "580 KB",
+    ),
+    RemoteFile(
+        "moliere-3.txt",
+        _GUTENBERG + "50173/pg50173.txt",
+        "ef52506ae7db71b0c47f817eed5cd6945e8e2bf656a3847e2c8ea4a5d726fa06",
+        "653 KB",
+    ),
+]
+
 CLOTHES_NAMES = [
     "t-shirt", "trousers", "pullover", "dress", "coat",
     "sandal", "shirt", "sneaker", "bag", "ankle boot",
@@ -172,6 +200,44 @@ def shakespeare() -> Text:
     """
     path = fetch(SHAKESPEARE, "shakespeare")
     return Text(path.read_text(encoding="utf-8"), "shakespeare")
+
+
+def moliere() -> Text:
+    """23 of Molière's plays, in French, 1,390,146 characters: Shakespeare's French cousin.
+
+    From his complete works (1888 edition, Project Gutenberg), keeping only the
+    plays: from each list of characters to its "FIN", without the editor's notes.
+    The spelling is the 17th century's: "auroit" for "aurait".
+    """
+    plays: list[str] = []
+    for file in MOLIERE:
+        plays += _plays(fetch(file, "moliere").read_text(encoding="utf-8"))
+    return Text("\n\n\n".join(plays) + "\n", "moliere")
+
+
+_FOOTNOTE = re.compile(r"\n *\[\d+\][^\n]*(?:\n(?! *\n)[^\n]*)*")
+
+
+def _plays(book: str) -> list[str]:
+    """Each play of a book, from its list of characters to its "FIN", notes removed."""
+    found: list[str] = []
+    play: list[str] | None = None
+    for line in book.replace("\r\n", "\n").split("\n"):
+        if play is None and line.strip().startswith("PERSONNAGES"):
+            play = []
+        if play is not None:
+            play.append(line)
+            if re.match(r"\s*FIN D", line):
+                found.append(_without_notes("\n".join(play)))
+                play = None
+    return found
+
+
+def _without_notes(play: str) -> str:
+    play = _FOOTNOTE.sub("", play)
+    play = re.sub(r"\[\d+\]", "", play).replace("_", "")
+    play = re.sub(r"[ \t]+\n", "\n", play)
+    return re.sub(r"\n{3,}", "\n\n", play).strip()
 
 
 #: The animals and what they do in ``who_did_it``: (it did it, it was done).

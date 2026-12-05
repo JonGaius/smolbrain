@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from smolbrain.errors import (
     BadDataError,
+    BadFileError,
     GaveUpError,
     MemorizedItWarning,
     NoAnswerError,
@@ -17,6 +18,7 @@ from smolbrain.errors import (
     NoGpuError,
     NotFoundError,
     NothingToBlameError,
+    NotKeptWarning,
     NotLearningWarning,
     TooBigError,
     TooMuchChoppingWarning,
@@ -31,11 +33,13 @@ __all__ = [
     "AlerteDonneesInjustes",
     "AlerteParCoeur",
     "AlertePasDeProgres",
+    "AlertePasGarde",
     "AlerteTropLent",
     "AlerteTropLong",
     "ErreurAbandon",
     "ErreurDonneesPourries",
     "ErreurIntrouvable",
+    "ErreurMauvaisFichier",
     "ErreurMauvaisJuge",
     "ErreurMauvaiseChose",
     "ErreurMauvaiseForme",
@@ -93,11 +97,19 @@ class ErreurMauvaiseChose(WrongThingError):
     """Une fonction a reçu la mauvaise sorte de chose : un nombre au lieu d'une couche, etc."""
 
 
+class ErreurMauvaisFichier(BadFileError):
+    """Un fichier qui n'est pas un ``.smol``, abîmé, ou trop récent."""
+
+
 # ---------------------------------------------------------------- alertes
 
 
 class AlerteParCoeur(MemorizedItWarning):
     """Overfitting : appris par cœur au lieu de comprendre."""
+
+
+class AlertePasGarde(NotKeptWarning):
+    """Quelque chose ne peut pas aller dans un ``.smol`` (ta propre fonction...)."""
 
 
 class AlertePasDeProgres(NotLearningWarning):
@@ -114,3 +126,16 @@ class AlerteDonneesInjustes(UnfairDataWarning):
 
 class AlerteTropLong(TooMuchChoppingWarning):
     """Le prompt dépasse la mémoire du modèle de langage."""
+
+
+#: Each English error or warning, and its French twin.
+TWINS: dict[type, type] = {
+    cls.__mro__[1]: cls
+    for cls in [
+        ErreurMauvaiseForme, ErreurTropGros, ErreurAbandon, ErreurPasDeDonnees,
+        ErreurDonneesPourries, ErreurPasDeReponse, ErreurMauvaisJuge, ErreurPasDeGpu,
+        ErreurIntrouvable, ErreurRienABlamer, ErreurMauvaiseChose, ErreurMauvaisFichier,
+        AlerteParCoeur, AlertePasGarde, AlertePasDeProgres, AlerteTropLent,
+        AlerteDonneesInjustes, AlerteTropLong,
+    ]
+}  # fmt: skip
