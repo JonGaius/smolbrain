@@ -8,6 +8,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 12, "Learning a bit more": `sb.summon("smollm2-135m")` (also
+  `from_pretrained`) downloads SmolLM2-135M-Instruct (Hugging Face, Apache 2.0) and puts
+  its numbers in smolbrain's own layers; any Llama-like model can be summoned from a
+  folder with `config.json`, `tokenizer.json` and `model.safetensors` (bfloat16 is read).
+- Conversations: `bro.talk_with(conversation)`, `bro.talk()` in the terminal,
+  `chat_with()` (`chat`), `act_like(role)` (`system_prompt`), `remember_up_to(pieces)`
+  (`context_length`). The ChatML chat template; the brain stops at its end piece.
+- LoRA: `bro.learn_a_bit_more(text | folder | (question, answer) pairs, times=, rank=8,
+  where=("questions", "contents"), window=, fit_in=)` (also `finetune`); QLoRA with
+  `fit_in=`; `merge_what_it_learned()` (`merge_lora`); `sb.LittleChange`. From pairs, only
+  the answers are learned.
+- `bro.dont_touch(*layers)` (`freeze`) and `bro.touch_again()` (`unfreeze`).
+- `bro.squeeze(4)`: 4-bit weights with a scale per group of 32; `fit_in` tries it last.
+- What real models add, as layer options: `keep_it_steady(center=False)` (`RMSNorm`),
+  `pay_attention(share_labels=, spins=, spin_speed=, biases=)` (GQA, RoPE),
+  `thinking_block(middle=, gated=, center=, biases=)` (SwiGLU), and `sb.swish` (`silu`).
+- Writing with a brain that spins keeps the labels and contents already read (KV cache).
+- Choppers can start from bytes, with special pieces (GPT-2 style byte-level BPE).
+- `surprise` ignores answers of `-1` ("nothing to guess").
+
+### Fixed
+
+- Pixels are scaled the same way on every machine (the CI failed on macOS), test paths
+  work on Windows, and the NumPy backend type-checks with NumPy 2.5.
+
 - Chapter 11, "Brains that write": `sb.Blabber(name, size="tiny" | "small" | "medium",
   context=64, chopper=None)` (also `GPT`), a small decoder-only transformer built from
   smolbrain's layers. `bro.here_is_stuff(text)` cuts a text into windows of `context`

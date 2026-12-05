@@ -56,6 +56,7 @@ print(sb.__version__)
 | 9 | [Doing more with less: budget and squeezing](./09-doing-more-with-less) | ✅ Ready |
 | 10 | [Paying attention: reading words in order](./10-paying-attention) | ✅ Ready |
 | 11 | [Brains that write: a small language model](./11-brains-that-write) | ✅ Ready |
+| 12 | [Learning a bit more: a real language model, talking, LoRA](./12-learning-a-bit-more) | ✅ Ready |
 
 The full plan is on the [roadmap](/project/roadmap).
 

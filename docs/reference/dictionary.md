@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, the layers for sentences (`sb.word_to_numbers`, `sb.mash`, `sb.remembers_order`, `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut`, `sb.thinking_block`), `sb.Layer` and the activations, and in section 10 `sb.Blabber`, `sb.make_chopper` and `make_stuff_up`. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, the layers for sentences (`sb.word_to_numbers`, `sb.mash`, `sb.remembers_order`, `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut`, `sb.thinking_block`), `sb.Layer` and the activations, in section 9 `dont_touch` and `touch_again`, and in section 10 `sb.Blabber`, `sb.make_chopper`, `make_stuff_up`, and since chapter 12 `sb.summon`, `talk`, `talk_with`, `act_like`, `remember_up_to`, `learn_a_bit_more` and `merge_what_it_learned`. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -98,6 +98,7 @@ class Doubler(sb.Layer):
 
 > ✅ **Disponible depuis le chapitre 10**, pour les phrases (forme `(exemples, mots, nombres par mot)`) : `sb.word_to_numbers(size, words=None)` (`Embedding`), `sb.mash()` (`GlobalAveragePooling1D`), `sb.remembers_order(size, kind="gru", every_step=False)` (`GRU`, et `sb.RNN` pour `kind="simple"`), `sb.pay_attention(heads=1)` (`MultiHeadAttention`, sans masque), `sb.position_tag()` (`PositionalEmbedding`, appris), `sb.keep_it_steady()` (`LayerNorm` ; pas de `BatchNorm`), `sb.shortcut(*layers)` (`Residual`), `sb.thinking_block(heads=1, wider=4)` (`TransformerBlock`, pre-norm). Voir le [chapitre 10](/book/10-paying-attention).
 > ✅ **Depuis le chapitre 11** : `only_looks_back=True` sur `pay_attention` et `thinking_block` (attention *causale* : chaque mot ne regarde que lui-même et les mots d'avant), et `sb.neurons` marche sur chaque mot d'un bloc `(exemples, mots, nombres)`.
+> ✅ **Depuis le chapitre 12**, ce qu'ajoutent les vrais LLM : `sb.keep_it_steady(center=False)` (`RMSNorm`), `sb.pay_attention(heads, share_labels=3, spins=True, spin_speed=10_000, biases=False)` (attention à requêtes groupées, *GQA*, et positions tournantes, *RoPE*), `sb.thinking_block(..., middle=1536, gated=True, center=False, biases=False)` (neurones à porte, *SwiGLU*), l'activation `sb.swish` (`silu`), et `sb.LittleChange` (LoRA). Voir le [chapitre 12](/book/12-learning-a-bit-more).
 
 ### Couches
 
@@ -118,6 +119,10 @@ class Doubler(sb.Layer):
 | `sb.pay_attention(heads=4)` | `MultiHeadAttention` | Chaque mot pose une question, la compare avec l'étiquette de chaque mot, et prend leurs contenus |
 | `sb.position_tag()` | `PositionalEmbedding` | Ajoute à chaque mot une liste de nombres pour sa place, apprise. Sans elle, l'attention ne voit pas l'ordre |
 | `sb.keep_it_steady()` | `LayerNorm` | Donne aux nombres de chaque mot une moyenne de 0 et un écart de 1 |
+| `sb.keep_it_steady(center=False)` | `RMSNorm` | Divise seulement les nombres par leur taille, sans enlever la moyenne : moins cher, aussi bien *(chapitre 12)* |
+| `sb.pay_attention(9, share_labels=3)` | GQA | Les 9 têtes se partagent 3 jeux d'étiquettes et de contenus : moins à garder en mémoire en écrivant *(chapitre 12)* |
+| `sb.pay_attention(4, spins=True)` | RoPE | La place de chaque mot fait tourner ses questions et étiquettes : le score dépend de la distance entre deux mots, plus besoin de `position_tag` *(chapitre 12)* |
+| `sb.thinking_block(9, middle=1536, gated=True)` | SwiGLU | Une moitié des neurones du milieu ouvre ou ferme une porte sur l'autre *(chapitre 12)* |
 | `sb.shortcut(*layers)` | `Residual` | Ajoute ce qui entre à ce que donnent ses couches. Aide les réseaux profonds |
 | `sb.thinking_block(heads=4)` | `TransformerBlock` | Un bloc de transformer : attention puis neurones sur chaque mot, avec `keep_it_steady` et des raccourcis |
 | `sb.thinking_block(4, only_looks_back=True)` | masque causal | Pareil, mais chaque mot ne regarde jamais les mots d'après : pour un cerveau qui écrit *(chapitre 11)* |
@@ -144,6 +149,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 |---|---|---|
 | `sb.ignore_negatives` | `relu` | Remplace les nombres négatifs par 0. C'est tout. |
 | `sb.smooth_ignore_negatives` | `gelu` | Pareil, mais en douceur (utilisé dans les LLM) |
+| `sb.swish` | `silu` | Chaque nombre fois `squash01` de lui-même : presque la même courbe, moins chère (Llama, SmolLM) *(chapitre 12)* |
 | `sb.squash01` | `sigmoid` | Écrase tout entre 0 et 1 |
 | `sb.squash_both_ways` | `tanh` | Écrase tout entre -1 et 1 |
 | `sb.into_percentages` | `softmax` | Transforme des scores en pourcentages qui font 100 % |
@@ -235,7 +241,7 @@ Le cœur de smolbrain.
 | `bro.squeeze(8)` | `quantize()` | Range chaque poids en 8 bits (un entier de -127 à 127 et une échelle par neurone) ou en 16 bits (`float16`) : 4 ou 2 fois plus petit. Le cerveau répond, mais n'apprend plus. Gardé serré dans le `.smol` |
 | `bro.fit_in("150KB")` | | Serre juste assez (16 bits, sinon 8) pour tenir dans cette mémoire. `TooBigError` si même 8 bits ne suffit pas |
 | `bro.use_smaller_numbers()` | `mixed_precision` | Calcule en 16 bits au lieu de 32 : deux fois moins de mémoire *(chapitre 14 : sur processeur avec NumPy, les `float16` sont des centaines de fois plus lents)* |
-| `bro.squeeze(4)` | `quantize(4)` | 4 bits par poids *(chapitre 12, avec QLoRA)* |
+| `bro.squeeze(4)` | `quantize(4)` | 4 bits par poids (de -7 à 7, deux par octet), une échelle pour chaque groupe de 32 poids d'un neurone : environ 7 fois plus petit. `fit_in` l'essaie après 8 bits *(chapitre 12, avec QLoRA)* |
 | `bro.trade_speed_for_memory()` | `gradient_checkpointing` | Recalcule au lieu de stocker : plus lent, mais beaucoup moins de mémoire |
 | `bro.load_only_when_needed()` | `mmap` / `lazy_load` | Lit les poids sur le disque au lieu de tout mettre en RAM |
 | `bro.trim_useless(0.3)` | `prune()` | Supprime les 30 % de connexions les moins utiles |
@@ -279,9 +285,11 @@ Le cœur de smolbrain.
 
 ## 9. Réutiliser un cerveau existant (transfer learning)
 
+> ✅ **Depuis le chapitre 12** : `bro.dont_touch(*layers)` (`freeze`, tout le cerveau si rien n'est donné) et `bro.touch_again()` (`unfreeze`), gardés dans le `.smol`. `new_answers` et les cerveaux d'images pré-entraînés restent le plan. Voir le [chapitre 12](/book/12-learning-a-bit-more).
+
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `sb.summon("image-brain-small")` | `from_pretrained()` | Charge un modèle **déjà entraîné** par quelqu'un d'autre |
+| `sb.summon("smollm2-135m")` | `from_pretrained()` | Charge un modèle **déjà entraîné** par quelqu'un d'autre (pour l'instant, des LLM : section 10) |
 | `bro.dont_touch(bro.layers[:-1])` | `freeze()` | Ces couches n'apprennent plus |
 | `bro.touch_again()` | `unfreeze()` | Elles réapprennent |
 | `bro.new_answers(sb.one_of(3))` | `replace_head()` | Remplace la sortie pour une nouvelle tâche |
@@ -290,13 +298,15 @@ Le cœur de smolbrain.
 
 ## 10. Les LLM
 
-> ✅ **Disponible depuis le chapitre 11** : `sb.Blabber(name, size="tiny" | "small" | "medium", context=64, chopper=None)` (`GPT`), `here_is_stuff(text)`, `be_wrong_less(text, times=1, check_with=)`, `how_wrong(text)`, `make_stuff_up(prompt, max_pieces=200, weirdness=1.0, stop_at=None, live=False)` (`generate`, avec `max_tokens`, `temperature`, `stop`, `stream`), `guess(text)` et `how_sure(text, count=5)` pour le morceau suivant, `chop`, `unchop`, `count_pieces`, et `sb.make_chopper(text, pieces=None)` (`train_tokenizer`) : une lettre par morceau, ou du BPE jusqu'à `pieces`. Un Blabber se garde dans un `.smol` avec son découpeur. `max_words` est devenu `max_pieces` : on compte des morceaux, pas des mots. Plus tard (chapitre 12) : `summon`, `act_like`, `talk`, `talk_with`, `remember_up_to`, `learn_a_bit_more`. Voir le [chapitre 11](/book/11-brains-that-write).
+> ✅ **Disponible depuis le chapitre 11** : `sb.Blabber(name, size="tiny" | "small" | "medium", context=64, chopper=None)` (`GPT`), `here_is_stuff(text)`, `be_wrong_less(text, times=1, check_with=)`, `how_wrong(text)`, `make_stuff_up(prompt, max_pieces=200, weirdness=1.0, stop_at=None, live=False)` (`generate`, avec `max_tokens`, `temperature`, `stop`, `stream`), `guess(text)` et `how_sure(text, count=5)` pour le morceau suivant, `chop`, `unchop`, `count_pieces`, et `sb.make_chopper(text, pieces=None)` (`train_tokenizer`) : une lettre par morceau, ou du BPE jusqu'à `pieces`. Un Blabber se garde dans un `.smol` avec son découpeur. `max_words` est devenu `max_pieces` : on compte des morceaux, pas des mots. Voir le [chapitre 11](/book/11-brains-that-write).
+
+> ✅ **Depuis le chapitre 12** : `sb.summon("smollm2-135m")` (`from_pretrained`, SmolLM2-135M-Instruct de Hugging Face, ou un dossier avec `config.json`, `tokenizer.json` et `model.safetensors` d'un modèle bâti comme Llama), `talk_with(conversation)`, `talk()`, `chat_with()` (`chat`), `act_like(role)` (`system_prompt`), `remember_up_to(pieces)` (`context_length`), `learn_a_bit_more(text | dossier | paires, times=1, rank=8, where=("questions", "contents"), fit_in=None)` (`finetune`, LoRA ; QLoRA avec `fit_in`) et `merge_what_it_learned()` (`merge_lora`). Un cerveau qui tourne (`spins`) garde ce qu'il a lu en écrivant (*KV cache*). Une réponse de `-1` veut dire « rien à deviner » pour `surprise`. Voir le [chapitre 12](/book/12-learning-a-bit-more).
 
 ### Utiliser
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `sb.summon("tiny-llm-1B")` | `from_pretrained()` | Charge un LLM existant |
+| `sb.summon("smollm2-135m")` | `from_pretrained()` | Charge un LLM existant : SmolLM2-135M-Instruct, 135 millions de nombres, qui sait discuter |
 | `llm.fit_in("4GB")` | `quantize()` | Compresse le modèle pour qu'il tienne en mémoire |
 | `llm.make_stuff_up("prompt")` | `generate()` | Génère du texte. Littéralement ce que fait un LLM |
 | `llm.make_stuff_up("...", weirdness=0.8)` | `temperature=` | Plus c'est haut, plus c'est créatif (et faux) |
@@ -307,7 +317,7 @@ Le cœur de smolbrain.
 | `llm.make_stuff_up("...", live=True)` | `stream=True` | Affiche les mots au fur et à mesure |
 | `llm.act_like("a grumpy librarian")` | `system_prompt` | Donne un rôle au modèle |
 | `llm.talk()` | `chat()` | Lance une conversation dans le terminal |
-| `llm.talk_with(history)` | `chat(messages)` | Continue une conversation existante |
+| `llm.talk_with(history)` | `chat(messages)` | Continue une conversation existante : une question, une liste de messages, ou des `{"role": ..., "content": ...}` |
 | `llm.remember_up_to(2048)` | `context_length` | Taille de la mémoire de conversation (en tokens) |
 
 ### Les tokens
@@ -328,15 +338,15 @@ Le cœur de smolbrain.
 | `llm.here_is_stuff(text)` | | Le texte à apprendre, coupé en fenêtres de `context` morceaux |
 | `llm.be_wrong_less(times=3, check_with=later)` | `fit()` | Apprend à deviner le morceau suivant, 3 fois tout le texte |
 | `llm.how_wrong(later)` | `perplexity` (son log) | La surprise moyenne devant chaque morceau d'un texte |
-| `llm.learn_a_bit_more("my_notes/")` | `finetune()` | Fine-tuning léger (LoRA en coulisses) |
-| `llm.learn_a_bit_more("...", fit_in="6GB")` | `QLoRA` | Fine-tuning sur un modèle compressé, pour les petites machines |
+| `llm.learn_a_bit_more("my_notes/")` | `finetune()` | Fine-tuning léger (LoRA en coulisses) : un texte, un dossier de `.txt`/`.md`, ou des paires `(question, réponse)` dont il n'apprend que les réponses |
+| `llm.learn_a_bit_more("...", fit_in="100MB")` | `QLoRA` | Fine-tuning sur un modèle compressé, pour les petites machines |
 | `llm.merge_what_it_learned()` | `merge_lora()` | Fusionne le fine-tuning dans le modèle |
 
 ---
 
 ## 11. Sauvegarder, charger, exporter
 
-> ✅ **Disponible depuis le chapitre 7** : `bro.keep(file)` (`save`), `sb.open(file)` (`load`), `bro.weigh()` (`size`). En plus, pour tes propres couches : `sb.keep_numbers(layer, file)` (`save_weights`), `sb.open_numbers(layer, file)` (`load_weights`), `layer.what_it_knows()` (`state_dict`) et `layer.remember(numbers)` (`load_state_dict`). Un `.smol` est un fichier **safetensors** : jamais de pickle, l'ouvrir ne lance jamais de code. `sb.open` et `sb.load` ne sont pas dans `__all__`, pour que `from smolbrain import *` ne cache pas le `open` de Python. `sb.summon` viendra avec les modèles pré-entraînés (sections 9 et 10), `pack_for` plus tard. Voir le [chapitre 7](/book/07-keeping-a-brain).
+> ✅ **Disponible depuis le chapitre 7** : `bro.keep(file)` (`save`), `sb.open(file)` (`load`), `bro.weigh()` (`size`). En plus, pour tes propres couches : `sb.keep_numbers(layer, file)` (`save_weights`), `sb.open_numbers(layer, file)` (`load_weights`), `layer.what_it_knows()` (`state_dict`) et `layer.remember(numbers)` (`load_state_dict`). Un `.smol` est un fichier **safetensors** : jamais de pickle, l'ouvrir ne lance jamais de code. `sb.open` et `sb.load` ne sont pas dans `__all__`, pour que `from smolbrain import *` ne cache pas le `open` de Python. `sb.summon` est arrivé au chapitre 12 (section 10), `pack_for` plus tard. Voir le [chapitre 7](/book/07-keeping-a-brain).
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
@@ -433,7 +443,7 @@ bro.guess(my_house)
 ### Réutiliser un cerveau existant
 
 ```python
-bro = sb.summon("image-brain-small")
+bro = sb.summon("image-brain-small")  # plus tard : pas encore de cerveau d'images à invoquer
 bro.dont_touch(bro.layers[:-1])
 bro.new_answers(sb.one_of(2))
 
@@ -459,13 +469,14 @@ llm.make_stuff_up("ROMEO:", live=True)
 ### Fine-tuner un LLM sur une petite machine
 
 ```python
-llm = sb.summon("tiny-llm-1B")
-llm.learn_a_bit_more("my_notes/", fit_in="6GB")
+llm = sb.summon("smollm2-135m")
+llm.learn_a_bit_more("my_notes/", fit_in="100MB")
 llm.act_like("a patient teacher")
 llm.talk()
 
 llm.why()
-# went int4 + LoRA to fit in 6GB. you lose a bit of quality, you keep your RAM.
+# its weights were squeezed to 4 bits: 621.3 MB became 87.6 MB...
+# it learns a bit more with 60 little changes of rank 8 (LoRA)...
 ```
 
 ### L'étage du bas : autograd à la main

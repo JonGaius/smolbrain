@@ -15,11 +15,11 @@ Everything on the top floor is built *only* from the bottom floor. No shortcuts.
 src/smolbrain/
 │
 ├── fr/            French translation layer                  ── top
-├── llm/           Blabber, tokenizer, generation, LoRA
+├── llm/           Blabber, tokenizer, generation, summon, chat, LoRA
 ├── brain/         Brain: the API that reads like a book
 ├── training/      be_wrong_less, losses, optimizers, callbacks
 ├── observe/       prove_it, why, show_progress
-├── storage/       keep, open, summon, pack_for
+├── storage/       the .smol file (safetensors)
 ├── efficiency/    budget, fit_in, use_smaller_numbers, ...
 ├── layers/        neurons, pattern_finder, pay_attention, ...
 ├── data/          datasets, loaders, augmentation

@@ -60,6 +60,7 @@ export default defineConfig({
                 { text: '9. Doing more with less', link: '/book/09-doing-more-with-less' },
                 { text: '10. Paying attention', link: '/book/10-paying-attention' },
                 { text: '11. Brains that write', link: '/book/11-brains-that-write' },
+                { text: '12. Learning a bit more', link: '/book/12-learning-a-bit-more' },
               ],
             },
             {
@@ -114,6 +115,7 @@ export default defineConfig({
                 { text: '9. Faire plus avec moins', link: '/fr/livre/09-faire-plus-avec-moins' },
                 { text: '10. Faire attention', link: '/fr/livre/10-faire-attention' },
                 { text: '11. Des cerveaux qui écrivent', link: '/fr/livre/11-des-cerveaux-qui-ecrivent' },
+                { text: '12. Apprendre encore un peu', link: '/fr/livre/12-apprendre-encore-un-peu' },
               ],
             },
             {
