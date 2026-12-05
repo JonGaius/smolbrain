@@ -421,4 +421,4 @@ Attention's numbers don't depend on the length of the sentences. But its work do
 - `bro.who_looks_at_whom(sentence)` shows who looked at whom.
 - `sb.thinking_block()` is a **transformer block**: attention, then neurons on each word, with `keep_it_steady` and shortcuts. Stack them.
 
-**Next:** in chapter 11, a brain **talks**. The same transformer, but at the end, it guesses the next word, then the next, then the next. Meet Blabber.
+**Next:** in chapter 11, a brain **writes**. The same transformer, but at the end, it guesses the next word, then the next, then the next. Meet Blabber.

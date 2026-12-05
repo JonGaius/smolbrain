@@ -16,8 +16,8 @@ dictionary entries and book page (English and French) all exist.
 | 8 | Seeing things: convolutions and pooling | `layers` | ✅ Done |
 | 9 | Doing more with less: budget, mixed precision, quantization | `efficiency` | ✅ Done |
 | 10 | Paying attention: embeddings, remembering order (RNN, GRU), attention, transformer blocks | `layers` | ✅ Done |
-| 11 | Brains that talk: Blabber, tokenizer, generation | `llm` | ⏳ Next |
-| 12 | Learning a bit more: LoRA, QLoRA | `llm` | |
+| 11 | Brains that write: Blabber, chopper (tokenizer), generation | `llm` | ✅ Done |
+| 12 | Learning a bit more: pretrained brains (`summon`), talking (`talk`, `act_like`), LoRA, QLoRA | `llm` | ⏳ Next |
 | 13 | En français | `fr` | |
 | 14 | Faster: native backend | `backend` | |
 

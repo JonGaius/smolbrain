@@ -59,6 +59,7 @@ export default defineConfig({
                 { text: '8. Seeing things', link: '/book/08-seeing-things' },
                 { text: '9. Doing more with less', link: '/book/09-doing-more-with-less' },
                 { text: '10. Paying attention', link: '/book/10-paying-attention' },
+                { text: '11. Brains that write', link: '/book/11-brains-that-write' },
               ],
             },
             {
@@ -112,6 +113,7 @@ export default defineConfig({
                 { text: '8. Voir des choses', link: '/fr/livre/08-voir-des-choses' },
                 { text: '9. Faire plus avec moins', link: '/fr/livre/09-faire-plus-avec-moins' },
                 { text: '10. Faire attention', link: '/fr/livre/10-faire-attention' },
+                { text: '11. Des cerveaux qui écrivent', link: '/fr/livre/11-des-cerveaux-qui-ecrivent' },
               ],
             },
             {

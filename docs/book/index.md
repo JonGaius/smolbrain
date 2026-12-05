@@ -55,6 +55,7 @@ print(sb.__version__)
 | 8 | [Seeing things: pattern finders and shrinking](./08-seeing-things) | ✅ Ready |
 | 9 | [Doing more with less: budget and squeezing](./09-doing-more-with-less) | ✅ Ready |
 | 10 | [Paying attention: reading words in order](./10-paying-attention) | ✅ Ready |
+| 11 | [Brains that write: a small language model](./11-brains-that-write) | ✅ Ready |
 
 The full plan is on the [roadmap](/project/roadmap).
 

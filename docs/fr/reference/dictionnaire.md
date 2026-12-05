@@ -65,13 +65,12 @@ import smolbrain.fr as sb
 | `sb.Cerveau("nom")` | `Brain` | Crée un modèle vide |
 | `cerveau.regarde(sb.image(28, 28))` | `looks_at()` | Définit la forme des entrées |
 | `cerveau.regarde(sb.colonnes(8))` | `looks_at(sb.columns())` | Entrée = 8 colonnes de chiffres (tableau, CSV) |
-| `cerveau.regarde(sb.texte())` | `looks_at(sb.text())` | Entrée = du texte |
 | `cerveau.reflechit_avec(couche1, couche2, ...)` | `thinks_with()` | Ajoute des couches (voir section 3) |
 | `cerveau.repond(sb.un_parmi(10))` | `answers(sb.one_of())` | Sortie = un choix parmi 10 (classification) |
 | `cerveau.repond(sb.oui_ou_non())` | `answers(sb.yes_or_no())` | Sortie = oui/non (classification binaire) |
 | `cerveau.repond(sb.un_nombre())` | `answers(sb.a_number())` | Sortie = un nombre (régression) |
 | `cerveau.repond(sb.plusieurs_parmi(5))` | `answers(sb.some_of())` | Sortie = plusieurs choix en même temps (multi-label) |
-| `cerveau.repond(sb.mot_suivant())` | `answers(sb.next_word())` | Sortie = le mot suivant (modèle de langage) |
+| `cerveau.repond(sb.mot_suivant(morceaux))` | `answers(sb.next_word())` | Sortie = le morceau de texte suivant, après chaque morceau (modèle de langage) *(chapitre 11)* |
 | `cerveau.oublier_expres(0.2)` | `forget_on_purpose()` | Oublie 20 % des neurones au hasard pour ne pas apprendre par cœur |
 | `cerveau.montre_l_interieur()` | `show_me_inside()` | Affiche les couches, le nombre de poids et la taille du modèle |
 
@@ -95,6 +94,7 @@ class Doubleur(sb.Couche):
 
 > ✅ **Disponible depuis le chapitre 8**, avec les noms anglais : `sb.pattern_finder`, `sb.shrink` et `sb.mess_with_it` (une couche, active seulement pendant l'apprentissage). Voir le [chapitre 8](/fr/livre/08-voir-des-choses).
 > ✅ **Depuis le chapitre 10**, avec les noms anglais : `sb.word_to_numbers`, `sb.mash`, `sb.remembers_order` (GRU, ou `kind="simple"`), `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut` et `sb.thinking_block`. Voir le [chapitre 10](/fr/livre/10-faire-attention).
+> ✅ **Depuis le chapitre 11** : `only_looks_back=True` sur `pay_attention` et `thinking_block` (chaque mot ne regarde jamais les mots d'après). Voir le [chapitre 11](/fr/livre/11-des-cerveaux-qui-ecrivent).
 
 ### Couches
 
@@ -112,6 +112,7 @@ class Doubleur(sb.Couche):
 | `sb.garder_stable()` | `keep_it_steady()` | Donne aux nombres de chaque mot une moyenne de 0 et un écart de 1 |
 | `sb.raccourci(couches)` | `shortcut()` | Ajoute ce qui entre à ce que donnent ses couches. Aide les réseaux profonds |
 | `sb.bloc_de_reflexion(tetes=4)` | `thinking_block()` | Un bloc de transformer : attention puis neurones sur chaque mot, avec des raccourcis |
+| `sb.bloc_de_reflexion(4, regarde_seulement_avant=True)` | `only_looks_back=True` | Pareil, sans jamais regarder les mots d'après : pour un cerveau qui écrit *(chapitre 11)* |
 | `sb.agrandir(2)` | `unshrink()` | Le contraire de `retrecir` : chaque pixel devient un carré de 2 x 2 *(chapitre 15)* |
 | `sb.milieu_flou(8)` | `fuzzy_middle()` | Au milieu d'un autoencodeur : 8 nombres un peu flous, pour en inventer de nouveaux *(chapitre 15)* |
 | `sb.demander_aux_voisins(64)` | `ask_the_neighbors()` | Chaque point d'un graphe mélange ce qu'il sait avec ce que savent ses voisins *(chapitre 16)* |
@@ -144,7 +145,8 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 
 > ✅ **Disponible depuis le chapitre 5**, avec les noms anglais : `sb.from_lists`, `sb.from_csv`, `sb.split`, `sb.shuffle`, `sb.peek`, `bro.here_is_stuff`, `data.right_answers()`, et `sb.datasets.flowers()`, `houses()`, `digits()`, `clothes()`. `make_it_fair` est devenu une **couche**. Voir le [chapitre 5](/fr/livre/05-donnees).
 > ✅ **Depuis le chapitre 8** : `sb.from_folder` et `sb.to_folder` (les dossiers d'images), et `sb.mess_with_it`, devenu une couche.
-> ✅ **Depuis le chapitre 10** : `sb.from_sentences(phrases, reponses)` (le vocabulaire, un numéro par mot) et `sb.datasets.who_did_it()`. Plus tard : le texte libre au chapitre 11.
+> ✅ **Depuis le chapitre 10** : `sb.from_sentences(phrases, reponses)` (le vocabulaire, un numéro par mot) et `sb.datasets.who_did_it()`. 
+> ✅ **Depuis le chapitre 11** : `sb.from_text(fichier)` (un `sb.Text`, le texte entier), `sb.split` qui garde la fin du texte sans mélanger, `sb.peek` qui montre les premières lignes, et `sb.datasets.shakespeare()`.
 
 ### Charger
 
@@ -166,7 +168,7 @@ Par défaut, `sb.neurones()` utilise `ignorer_negatifs`. Pour changer : `sb.neur
 | `sb.datasets.fleurs()` | `flowers()` | 150 fleurs mesurées (Iris), le classique |
 | `sb.datasets.maisons()` | `houses()` | Prix de maisons, pour la régression |
 | `sb.datasets.qui_l_a_fait()` | `who_did_it()` | 10 000 petites phrases sur deux animaux : lequel l'a fait ? *(chapitre 10)* |
-| `sb.datasets.shakespeare()` | `shakespeare()` | Du texte anglais pour entraîner un mini LLM |
+| `sb.datasets.shakespeare()` | `shakespeare()` | Les pièces de Shakespeare, en anglais : de quoi entraîner un mini LLM *(chapitre 11)* |
 | `sb.datasets.moliere()` | `moliere()` | Pareil, mais en français. Bonus de la version FR |
 
 ### Préparer
@@ -271,6 +273,8 @@ Le cœur de smolbrain.
 
 ## 10. Les LLM
 
+> ✅ **Disponible depuis le chapitre 11**, avec les noms anglais : `sb.Blabber`, `here_is_stuff`, `be_wrong_less`, `how_wrong`, `make_stuff_up` (avec `max_pieces`, `weirdness`, `stop_at`, `live`), `guess`, `how_sure`, `chop`, `unchop`, `count_pieces` et `sb.make_chopper(texte, pieces=500)`. `max_mots` devient `max_morceaux` : on compte des morceaux. Plus tard (chapitre 12) : `invoquer`, `joue_le_role`, `discuter`, l'apprentissage en plus. Voir le [chapitre 11](/fr/livre/11-des-cerveaux-qui-ecrivent).
+
 ### Utiliser
 
 | Fonction | Anglais | Ce que ça fait vraiment |
@@ -279,7 +283,9 @@ Le cœur de smolbrain.
 | `llm.tenir_dans("4Go")` | `fit_in()` | Compresse le modèle pour qu'il tienne en mémoire |
 | `llm.inventer_des_trucs("prompt")` | `make_stuff_up()` | Génère du texte. Littéralement ce que fait un LLM |
 | `llm.inventer_des_trucs("...", bizarrerie=0.8)` | `weirdness=` | Plus c'est haut, plus c'est créatif (et faux) |
-| `llm.inventer_des_trucs("...", max_mots=200)` | `max_words=` | Limite la longueur de la réponse |
+| `llm.inventer_des_trucs("...", max_morceaux=200)` | `max_pieces=` | Limite la longueur de la réponse, en morceaux |
+| `llm.devine("To be, or not to b")` | `guess()` | Le morceau le plus probable juste après |
+| `llm.a_quel_point_sur("To be, or not to b")` | `how_sure()` | Les 5 morceaux les plus probables juste après, avec leurs chances |
 | `llm.inventer_des_trucs("...", arreter_a="\n\n")` | `stop_at=` | S'arrête quand ce texte apparaît |
 | `llm.inventer_des_trucs("...", en_direct=True)` | `live=True` | Affiche les mots au fur et à mesure |
 | `llm.joue_le_role("un bibliothécaire grognon")` | `act_like()` | Donne un rôle au modèle |
@@ -294,13 +300,16 @@ Le cœur de smolbrain.
 | `llm.decouper("bonjour le monde")` | `chop()` | Découpe le texte en morceaux (tokens) |
 | `llm.recoller(tokens)` | `unchop()` | Recolle les morceaux en texte |
 | `llm.compter_les_morceaux("bonjour")` | `count_pieces()` | Nombre de tokens dans un texte |
-| `sb.fabriquer_un_decoupeur(texte, vocab=5000)` | `make_chopper()` | Crée son propre découpeur à partir d'un texte |
+| `sb.fabriquer_un_decoupeur(texte)` | `make_chopper()` | Un découpeur : un morceau par lettre du texte |
+| `sb.fabriquer_un_decoupeur(texte, morceaux=500)` | `make_chopper(pieces=)` | Les lettres, puis les paires les plus fréquentes collées, jusqu'à 500 morceaux (BPE) |
 
 ### Créer et entraîner
 
 | Fonction | Anglais | Ce que ça fait vraiment |
 |---|---|---|
-| `sb.Bavard(taille="10M")` | `Blabber()` | Crée un petit LLM vide (10 millions de poids) |
+| `sb.Bavard("barde", taille="minuscule")` | `Blabber(size="tiny")` | Crée un petit LLM vide (~32 000 poids) |
+| `llm.voila_des_trucs(texte)` | `here_is_stuff()` | Le texte à apprendre, coupé en fenêtres de 64 morceaux |
+| `llm.a_quel_point_faux(plus_tard)` | `how_wrong()` | La surprise moyenne devant chaque morceau d'un texte |
 | `llm.apprendre_encore_un_peu("mes_notes/")` | `learn_a_bit_more()` | Fine-tuning léger (LoRA en coulisses) |
 | `llm.apprendre_encore_un_peu("...", tenir_dans="6Go")` | `fit_in=` | Fine-tuning sur un modèle compressé (QLoRA), pour les petites machines |
 | `llm.fusionner_ce_qu_il_a_appris()` | `merge_what_it_learned()` | Fusionne le fine-tuning dans le modèle |

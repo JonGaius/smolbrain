@@ -1,6 +1,6 @@
 # smolbrain — Dictionary
 
-> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, the layers for sentences (`sb.word_to_numbers`, `sb.mash`, `sb.remembers_order`, `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut`, `sb.thinking_block`), `sb.Layer` and the activations. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
+> ✅ Available today: section 1, section 2 (`sb.Brain`), section 4 (data), section 5 (training, judges, steps), section 6 (resources: `budget`, `pretend_bigger_bites`, `squeeze`, `fit_in`), `sb.what_can_i_afford` in section 7, section 8 (checking), section 11 (`.smol` files), and in section 3 `sb.neurons`, `sb.pattern_finder`, `sb.shrink`, `sb.flatten`, `sb.make_it_fair`, `sb.mess_with_it`, the layers for sentences (`sb.word_to_numbers`, `sb.mash`, `sb.remembers_order`, `sb.pay_attention`, `sb.position_tag`, `sb.keep_it_steady`, `sb.shortcut`, `sb.thinking_block`), `sb.Layer` and the activations, and in section 10 `sb.Blabber`, `sb.make_chopper` and `make_stuff_up`. The rest is the plan, filled in chapter by chapter ([roadmap](/project/roadmap)).
 
 > Ton : honnête et pince-sans-rire. Chaque fonction dit **littéralement** ce qui se passe.
 > Chaque nom fun a un **alias sérieux** (colonne "Alias"), pour les gens qui viennent de PyTorch/Keras.
@@ -57,7 +57,7 @@ import smolbrain as sb
 
 ## 2. Construire un cerveau
 
-> ✅ **Disponible depuis le chapitre 4** : `sb.Brain` (`Model`), `looks_at` avec `sb.columns` et `sb.image`, `thinks_with`, `answers` avec `sb.one_of`, `sb.yes_or_no`, `sb.some_of` et `sb.a_number` (les choix peuvent avoir des noms : `sb.one_of("cat", "dog")`), `forget_on_purpose`, `show_me_inside`, et `bro.guess(x)` en avance (section 8). `sb.text()` et `sb.next_word()` arrivent au chapitre 11.
+> ✅ **Disponible depuis le chapitre 4** : `sb.Brain` (`Model`), `looks_at` avec `sb.columns` et `sb.image`, `thinks_with`, `answers` avec `sb.one_of`, `sb.yes_or_no`, `sb.some_of` et `sb.a_number` (les choix peuvent avoir des noms : `sb.one_of("cat", "dog")`), `forget_on_purpose`, `show_me_inside`, et `bro.guess(x)` en avance (section 8). Depuis le chapitre 11 : `sb.next_word(pieces)`. `sb.text()` n'a pas servi : `sb.Blabber` lit le texte lui-même (section 10).
 >
 > **Raccourcis** : `bro.looks_at(8)` = `sb.columns(8)`, `bro.looks_at((28, 28))` = `sb.image(28, 28)`, `bro.thinks_with(16, 16)` = deux `sb.neurons(16)`, `bro.answers("cat", "dog")` = `sb.one_of("cat", "dog")`.
 > **Deviné** : sans `looks_at` ni `answers`, le cerveau les devine à la première `be_wrong_less`, à partir des données, et affiche ce qu'il a deviné. Des entiers 0, 1, 2… sont ambigus (choix ou quantités ?) : il refuse de deviner (`NoAnswerError`).
@@ -67,13 +67,12 @@ import smolbrain as sb
 | `sb.Brain("name")` | `Model` | Crée un modèle vide |
 | `bro.looks_at(sb.image(28, 28))` | `input()` | Définit la forme des entrées |
 | `bro.looks_at(sb.columns(8))` | `input()` | Entrée = 8 colonnes de chiffres (tableau, CSV) |
-| `bro.looks_at(sb.text())` | `input()` | Entrée = du texte |
 | `bro.thinks_with(layer1, layer2, ...)` | `layers()` | Ajoute des couches (voir section 3) |
 | `bro.answers(sb.one_of(10))` | `output()` | Sortie = un choix parmi 10 (classification) |
 | `bro.answers(sb.yes_or_no())` | `output()` | Sortie = oui/non (classification binaire) |
 | `bro.answers(sb.a_number())` | `output()` | Sortie = un nombre (régression) |
 | `bro.answers(sb.some_of(5))` | `output()` | Sortie = plusieurs choix possibles en même temps (multi-label) |
-| `bro.answers(sb.next_word())` | `output()` | Sortie = le mot suivant (modèle de langage) |
+| `bro.answers(sb.next_word(pieces))` | `output()` | Sortie = le morceau de texte suivant, après chaque morceau (modèle de langage). `sb.Blabber` le règle tout seul *(chapitre 11)* |
 | `bro.forget_on_purpose(0.2)` | `dropout()` | Oublie 20 % des neurones au hasard pour ne pas apprendre par cœur |
 | `bro.show_me_inside()` | `summary()` | Affiche les couches, le nombre de poids et la taille du modèle |
 
@@ -98,6 +97,7 @@ class Doubler(sb.Layer):
 > ✅ **Disponible depuis le chapitre 8** : `sb.pattern_finder(count, size=3, step=1, keep_size=False, inputs=None, then=sb.ignore_negatives)` (`Conv2d`, `Conv2D`), `sb.shrink(size=2)` (`MaxPool2d`, `MaxPooling2D`), et `sb.mess_with_it(shift=2, rotate=10, zoom=0.1, flip=False)` (`augment`, `RandomAugment`), une **couche** qui ne fait quelque chose que pendant l'apprentissage, comme `forget_on_purpose`. `mess_with_it(...).on(data)` abîme une copie d'un dataset une fois, pour tester. Les images ont la forme `(hauteur, largeur)` en gris, `(hauteur, largeur, 3)` en couleurs (les couleurs en dernier, comme Keras). Voir le [chapitre 8](/book/08-seeing-things).
 
 > ✅ **Disponible depuis le chapitre 10**, pour les phrases (forme `(exemples, mots, nombres par mot)`) : `sb.word_to_numbers(size, words=None)` (`Embedding`), `sb.mash()` (`GlobalAveragePooling1D`), `sb.remembers_order(size, kind="gru", every_step=False)` (`GRU`, et `sb.RNN` pour `kind="simple"`), `sb.pay_attention(heads=1)` (`MultiHeadAttention`, sans masque), `sb.position_tag()` (`PositionalEmbedding`, appris), `sb.keep_it_steady()` (`LayerNorm` ; pas de `BatchNorm`), `sb.shortcut(*layers)` (`Residual`), `sb.thinking_block(heads=1, wider=4)` (`TransformerBlock`, pre-norm). Voir le [chapitre 10](/book/10-paying-attention).
+> ✅ **Depuis le chapitre 11** : `only_looks_back=True` sur `pay_attention` et `thinking_block` (attention *causale* : chaque mot ne regarde que lui-même et les mots d'avant), et `sb.neurons` marche sur chaque mot d'un bloc `(exemples, mots, nombres)`.
 
 ### Couches
 
@@ -120,6 +120,7 @@ class Doubler(sb.Layer):
 | `sb.keep_it_steady()` | `LayerNorm` | Donne aux nombres de chaque mot une moyenne de 0 et un écart de 1 |
 | `sb.shortcut(*layers)` | `Residual` | Ajoute ce qui entre à ce que donnent ses couches. Aide les réseaux profonds |
 | `sb.thinking_block(heads=4)` | `TransformerBlock` | Un bloc de transformer : attention puis neurones sur chaque mot, avec `keep_it_steady` et des raccourcis |
+| `sb.thinking_block(4, only_looks_back=True)` | masque causal | Pareil, mais chaque mot ne regarde jamais les mots d'après : pour un cerveau qui écrit *(chapitre 11)* |
 | `sb.unshrink(2)` | `Upsample` | Le contraire de `shrink` : chaque pixel devient un carré de 2 x 2 *(chapitre 15)* |
 | `sb.fuzzy_middle(8)` | `VAE` (reparameterization) | Au milieu d'un autoencodeur : 8 nombres un peu flous, pour pouvoir en inventer de nouveaux *(chapitre 15)* |
 | `sb.ask_the_neighbors(64)` | `GCNConv` / `GraphConv` | Chaque point d'un graphe mélange ce qu'il sait avec ce que savent ses voisins *(chapitre 16)* |
@@ -154,7 +155,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 > ✅ **Disponible depuis le chapitre 5** : `sb.Dataset`, `sb.from_lists`, `sb.from_csv` (`read_csv`, avec `answer=` et `ignore=`), `sb.split`, `sb.shuffle`, `sb.peek` (`head`), `data.right_answers()`, `bro.here_is_stuff(data)`, et `sb.datasets.flowers()`, `houses()`, `digits()`, `clothes()` (avec `test_set=True` pour les deux derniers). `sb.make_it_fair()` est devenu une **couche** (section 3), pour que le cerveau garde l'échelle.
 > ✅ **Depuis le chapitre 10** : `sb.from_sentences(sentences, answers, length=None)` (`TextVectorization`, en très simple) : le vocabulaire (`data.vocabulary`), un numéro par mot, `""` pour compléter, `"?"` pour les mots inconnus ; `sb.sentences(length, vocabulary)` pour `looks_at` ; `bro.guess("the cat saw the dog")` lit du texte ; `sb.datasets.who_did_it(count=10_000, chatter=True)`.
 > ✅ **Depuis le chapitre 8** : `sb.from_folder(folder, size=, colors=)` (`ImageFolder`), qui lit les PNG tout seul (et les JPEG avec Pillow, s'il est installé), et `sb.to_folder(data, folder)` (`save_images`), son contraire. `mess_with_it` est une couche (section 3).
-> Plus tard : `from_text` et `shakespeare` au chapitre 11 (le texte).
+> ✅ **Depuis le chapitre 11** : `sb.from_text(file)` (`TextDataset`) donne un `sb.Text`, un texte entier ; `sb.split(text, keep_for_later=0.1)` garde la **fin** du texte pour plus tard, sans mélanger ; `sb.peek(text)` montre ses premières lignes ; `sb.datasets.shakespeare()` (TinyShakespeare, 1,1 million de caractères).
 
 ### Charger
 
@@ -164,7 +165,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `sb.from_folder("pets/", size=(64, 64))` | `Resize` | Pareil, en étirant toutes les images à la même taille |
 | `sb.to_folder(data, "some_digits/")` | `save_images()` | Écrit les images d'un dataset en fichiers PNG, un dossier par réponse |
 | `sb.from_csv("houses.csv", answer="price")` | `read_csv()` | Charge un tableau, avec la colonne à prédire |
-| `sb.from_text("book.txt")` | `TextDataset` | Charge du texte brut |
+| `sb.from_text("book.txt")` | `TextDataset` | Charge du texte brut, en entier *(chapitre 11)* |
 | `sb.from_sentences(sentences, answers)` | `TextVectorization` | Des phrases : chaque mot devient son numéro dans le vocabulaire, les phrases courtes sont complétées *(chapitre 10)* |
 | `sb.from_lists(inputs, answers)` | `TensorDataset` | Charge des données déjà en mémoire. Des noms deviennent des choix, par ordre alphabétique |
 
@@ -177,7 +178,7 @@ Chaque activation s'utilise aussi seule : `sb.squash01(x)`.
 | `sb.datasets.flowers()` | `Iris` | 150 fleurs mesurées, le classique |
 | `sb.datasets.houses()` | `California Housing` | Prix de maisons, pour la régression |
 | `sb.datasets.who_did_it()` | | 10 000 petites phrases sur deux animaux : lequel l'a fait ? Seul l'ordre des mots le dit. Fabriqué par smolbrain *(chapitre 10)* |
-| `sb.datasets.shakespeare()` | `TinyShakespeare` | Du texte pour entraîner un mini LLM |
+| `sb.datasets.shakespeare()` | `TinyShakespeare` | Les pièces de Shakespeare, 1,1 million de caractères : du texte pour entraîner un mini LLM *(chapitre 11)* |
 
 ### Préparer
 
@@ -289,6 +290,8 @@ Le cœur de smolbrain.
 
 ## 10. Les LLM
 
+> ✅ **Disponible depuis le chapitre 11** : `sb.Blabber(name, size="tiny" | "small" | "medium", context=64, chopper=None)` (`GPT`), `here_is_stuff(text)`, `be_wrong_less(text, times=1, check_with=)`, `how_wrong(text)`, `make_stuff_up(prompt, max_pieces=200, weirdness=1.0, stop_at=None, live=False)` (`generate`, avec `max_tokens`, `temperature`, `stop`, `stream`), `guess(text)` et `how_sure(text, count=5)` pour le morceau suivant, `chop`, `unchop`, `count_pieces`, et `sb.make_chopper(text, pieces=None)` (`train_tokenizer`) : une lettre par morceau, ou du BPE jusqu'à `pieces`. Un Blabber se garde dans un `.smol` avec son découpeur. `max_words` est devenu `max_pieces` : on compte des morceaux, pas des mots. Plus tard (chapitre 12) : `summon`, `act_like`, `talk`, `talk_with`, `remember_up_to`, `learn_a_bit_more`. Voir le [chapitre 11](/book/11-brains-that-write).
+
 ### Utiliser
 
 | Fonction | Alias | Ce que ça fait vraiment |
@@ -297,7 +300,9 @@ Le cœur de smolbrain.
 | `llm.fit_in("4GB")` | `quantize()` | Compresse le modèle pour qu'il tienne en mémoire |
 | `llm.make_stuff_up("prompt")` | `generate()` | Génère du texte. Littéralement ce que fait un LLM |
 | `llm.make_stuff_up("...", weirdness=0.8)` | `temperature=` | Plus c'est haut, plus c'est créatif (et faux) |
-| `llm.make_stuff_up("...", max_words=200)` | `max_tokens=` | Limite la longueur de la réponse |
+| `llm.make_stuff_up("...", max_pieces=200)` | `max_tokens=` | Limite la longueur de la réponse, en morceaux |
+| `llm.guess("To be, or not to b")` | `predict()` | Le morceau le plus probable juste après |
+| `llm.how_sure("To be, or not to b")` | `predict_proba()` | Les 5 morceaux les plus probables juste après, avec leurs chances |
 | `llm.make_stuff_up("...", stop_at="\n\n")` | `stop=` | S'arrête quand ce texte apparaît |
 | `llm.make_stuff_up("...", live=True)` | `stream=True` | Affiche les mots au fur et à mesure |
 | `llm.act_like("a grumpy librarian")` | `system_prompt` | Donne un rôle au modèle |
@@ -312,13 +317,17 @@ Le cœur de smolbrain.
 | `llm.chop("hello world")` | `tokenize()` | Découpe le texte en morceaux (tokens) |
 | `llm.unchop(tokens)` | `detokenize()` | Recolle les morceaux en texte |
 | `llm.count_pieces("hello world")` | `count_tokens()` | Nombre de tokens dans un texte |
-| `sb.make_chopper(text, vocab=5000)` | `train_tokenizer()` | Crée son propre découpeur à partir d'un texte |
+| `sb.make_chopper(text)` | | Un découpeur : un morceau par lettre (caractère) du texte |
+| `sb.make_chopper(text, pieces=500)` | `train_tokenizer()` | Les lettres, puis les paires les plus fréquentes collées, jusqu'à 500 morceaux (BPE) |
 
 ### Créer et entraîner
 
 | Fonction | Alias | Ce que ça fait vraiment |
 |---|---|---|
-| `sb.Blabber(size="10M")` | `GPT()` | Crée un petit LLM vide (10 millions de poids) |
+| `sb.Blabber("bard", size="tiny")` | `GPT()` | Crée un petit LLM vide : `"tiny"` (32 nombres par morceau, 2 blocs, ~32 000 poids), `"small"`, `"medium"` |
+| `llm.here_is_stuff(text)` | | Le texte à apprendre, coupé en fenêtres de `context` morceaux |
+| `llm.be_wrong_less(times=3, check_with=later)` | `fit()` | Apprend à deviner le morceau suivant, 3 fois tout le texte |
+| `llm.how_wrong(later)` | `perplexity` (son log) | La surprise moyenne devant chaque morceau d'un texte |
 | `llm.learn_a_bit_more("my_notes/")` | `finetune()` | Fine-tuning léger (LoRA en coulisses) |
 | `llm.learn_a_bit_more("...", fit_in="6GB")` | `QLoRA` | Fine-tuning sur un modèle compressé, pour les petites machines |
 | `llm.merge_what_it_learned()` | `merge_lora()` | Fusionne le fine-tuning dans le modèle |
@@ -437,15 +446,14 @@ bro.be_wrong_less(times=3)
 ```python
 text = sb.datasets.shakespeare()
 
-llm = sb.Blabber(size="10M")
+learning, later = sb.split(text, keep_for_later=0.1)
+
+llm = sb.Blabber("bard", size="tiny")
+llm.here_is_stuff(learning)
 llm.budget()
-# needs ~400MB to train. you have 8GB. go ahead.
 
-llm.here_is_stuff(text)
-llm.use_smaller_numbers()
-llm.be_wrong_less(times=10)
-
-llm.make_stuff_up("To be or", live=True)
+llm.be_wrong_less(times=3, check_with=later)
+llm.make_stuff_up("ROMEO:", live=True)
 ```
 
 ### Fine-tuner un LLM sur une petite machine

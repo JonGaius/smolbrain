@@ -59,6 +59,7 @@ print(sb.__version__)
 | 8 | [Voir des choses : chercheurs de motifs et rétrécissement](./08-voir-des-choses) | ✅ Prêt |
 | 9 | [Faire plus avec moins : budget et serrage](./09-faire-plus-avec-moins) | ✅ Prêt |
 | 10 | [Faire attention : lire les mots dans l'ordre](./10-faire-attention) | ✅ Prêt |
+| 11 | [Des cerveaux qui écrivent : un petit modèle de langage](./11-des-cerveaux-qui-ecrivent) | ✅ Prêt |
 
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 

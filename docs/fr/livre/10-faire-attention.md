@@ -421,4 +421,4 @@ Les nombres de l'attention ne dépendent pas de la longueur des phrases. Mais so
 - `bro.who_looks_at_whom(phrase)` montre qui a regardé qui.
 - `sb.thinking_block()` est un **bloc transformer** : attention, puis neurones sur chaque mot, avec `keep_it_steady` et des raccourcis. On les empile.
 
-**La suite :** au chapitre 11, un cerveau **parle**. Le même transformer, mais à la fin, il devine le mot suivant, puis le suivant, puis le suivant. Voici Blabber.
+**La suite :** au chapitre 11, un cerveau **écrit**. Le même transformer, mais à la fin, il devine le mot suivant, puis le suivant, puis le suivant. Voici Blabber.
