@@ -17,7 +17,7 @@ def test_what_can_i_afford_says_what_it_found(capsys: pytest.CaptureFixture[str]
     text = capsys.readouterr().out
     assert text.startswith("this computer (")
     assert "core" in text
-    assert "not used (smolbrain computes with the processor)" in text
+    assert 'not used (unless sb.run_on("gpu"))' in text
     assert sb.system_info is sb.what_can_i_afford
 
 

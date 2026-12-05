@@ -12,7 +12,7 @@ In this chapter we find out exactly where the time goes, and we fix it the way r
 - why NumPy is fast, and the one thing it can't do fast;
 - how smolbrain compiles a C file on your machine, and calls it from Python;
 - when C is faster than NumPy, and when it isn't;
-- why smolbrain still doesn't use your graphics card.
+- when a graphics card is worth it, and how smolbrain uses one.
 
 ## Where the time goes
 
@@ -113,11 +113,11 @@ native
 
 The first time, `native` takes a few seconds: smolbrain **compiles** `kernels.c` with the C compiler of your computer, and keeps the result in its cache folder. The next times, it's already there.
 
-And if you ask for a graphics card:
+There is a third engine, `"gpu"`, for graphics cards: the end of this chapter. Ask for it on a computer without one, and smolbrain says what's missing:
 
 ```
-NoGpuError: smolbrain doesn't use graphics cards: everything runs on the processor
-  try: sb.run_on("native"), the fastest engine smolbrain has
+NoGpuError: smolbrain can't use a graphics card here: CuPy is not installed
+  try: an NVIDIA card with pip install smolbrain[gpu] (Google Colab has one), or sb.run_on("native") on the processor
 ```
 
 ## The real brain
@@ -231,24 +231,58 @@ smolbrain runs on: numpy (no native engine: no C compiler found (cc, gcc or clan
 
 On macOS, `xcode-select --install` gives you a compiler; on Linux, `apt install gcc`. Asking for `sb.run_on("native")` explicitly, without one, is an error that says exactly that.
 
-## Why not the graphics card?
+## And the graphics card?
 
-Graphics cards are where big brains learn: thousands of small processors, all multiplying at once. So why not?
+Graphics cards are where big brains learn: thousands of small processors, all multiplying at once. So why did we spend a whole chapter on the processor?
 
-Because smolbrain is made for computers like yours, and most of them don't have one that's useful here. Using one means writing for one maker: CUDA for NVIDIA, Metal for Apple, something else for the rest, each with its own tools to install. And a graphics card needs the numbers in its own memory: for a 135-million-number brain on a laptop, moving them there and back often costs more than the processor saves.
+Because smolbrain is made for computers like yours, and most of them don't have one that's useful here. And a graphics card needs the numbers in its own memory: for a 135-million-number brain on a laptop, moving them there and back often costs more than the processor saves. The processor you have is fast enough, when nothing gets in its way. That's what this chapter did: we didn't buy speed, we stopped wasting it.
 
-The processor you have is fast enough, when nothing gets in its way. That's what this chapter did: we didn't buy speed, we stopped wasting it.
+But if you do have an NVIDIA card, or borrow one (Google Colab lends one for free), smolbrain has a third engine:
 
-It's also why `bro.use_smaller_numbers()` (16-bit numbers, chapter 9) saves memory but not time here: processors compute `float32` directly, with special circuits, and most of them have nothing for `float16`. On a graphics card, 16 bits are twice as fast. On a processor, they're slower.
+```python
+import smolbrain as sb
+
+sb.run_on("gpu")                  # first: before the brain and the data
+train = sb.datasets.digits()
+bro = sb.Brain("digits")
+bro.thinks_with(sb.flatten(), 128, 64)
+bro.answers(sb.one_of(10))
+bro.be_wrong_less(train, times=5)
+```
+
+It says which card it found, something like:
+
+```
+smolbrain runs on: gpu (Tesla T4)
+```
+
+The engine is **CuPy**: NumPy for NVIDIA cards, the same functions, with the numbers kept in the card's memory. So `backend/gpu.py` is the NumPy engine with `np` replaced by `cupy`, and three differences:
+
+- **the dice stay on the processor.** Random numbers are drawn by NumPy, then sent to the card: `sb.same_luck(7)` gives the same brain on every engine;
+- **every number must live in the same place.** Numbers made before `sb.run_on("gpu")` stay in the processor's memory, and can't meet the ones on the card:
+
+```
+WrongThingError: these numbers live in two places: some in the processor's memory, some on the graphics card. they can't meet.
+  try: sb.run_on("gpu") first, then make the brain and load the data
+```
+
+- **files and printing go through the processor.** The card has no disk and no screen of its own.
+
+It doesn't come with smolbrain: `pip install smolbrain[gpu]` adds CuPy (for CUDA 12, what most cards and Colab have). And `sb.run_on()` never picks the card on its own: you ask for it.
+
+When is it worth it? When there is a lot to multiply at once: big brains, big bites. A small brain learning 32 examples at a time keeps the card waiting for Python between two tiny multiplications. To see it on a real card, `benchmarks/colab_gpu.ipynb` runs the same brain on every engine, on Colab.
+
+It's also why `bro.use_smaller_numbers()` (16-bit numbers, chapter 9) saves memory but not time on a processor: processors compute `float32` directly, with special circuits, and most of them have nothing for `float16`. Graphics cards do: on them, 16 bits are twice as fast.
 
 ::: tip Coming from PyTorch, Keras or Hugging Face?
-`sb.run_on("native")` is the closest thing to `torch.set_default_device`, but for the engine, not the device: smolbrain has one device, the processor. The native 4-bit multiplication is what `bitsandbytes` or `llama.cpp`'s quantized kernels do (theirs are far more tuned, with SIMD instructions and several cores); our format is plain 4-bit with a scale per 32, close to `llama.cpp`'s `Q4_0`. Compiling at first use is what `torch.utils.cpp_extension.load` does.
+`sb.run_on("gpu")` is `torch.set_default_device("cuda")`: everything made afterwards lives on the card. Unlike PyTorch, nothing moves on its own: there's no `.to()`, you choose once, at the start. `sb.run_on("native")` is the same choice, for the engine on the processor. The native 4-bit multiplication is what `bitsandbytes` or `llama.cpp`'s quantized kernels do (theirs are far more tuned, with SIMD instructions and several cores); our format is plain 4-bit with a scale per 32, close to `llama.cpp`'s `Q4_0`. Compiling at first use is what `torch.utils.cpp_extension.load` does.
 :::
 
 ## Under the hood
 
 - [`backend/kernels.c`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/backend/kernels.c): 110 lines of plain C99, no library. Unpacking (8 and 4 bits) and multiplying from the packed bytes (8 and 4 bits).
 - [`backend/native.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/backend/native.py): finding a compiler, compiling once into the cache folder, loading with `ctypes`. `NativeBackend` is the NumPy engine with two methods replaced (`unpack` and `times_squeezed`): everything else is inherited.
+- [`backend/gpu.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/backend/gpu.py): the graphics card engine, NumPy's with `cupy` in its place. The tests run it with NumPy itself in CuPy's place, on computers without a card: it must then learn exactly like the NumPy engine.
 - [`backend/__init__.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/backend/__init__.py): `run_on`. Switching engines keeps the dice where they were: `sb.same_luck(7)` gives the same numbers on both.
 - [`efficiency/quantization.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/efficiency/quantization.py): `x @ squeezed` asks the engine, and the blame still flows back to `x`, so QLoRA learns. Picking a few rows (`squeezed[words]`, for word vectors) unpacks only those rows.
 - The tests compile the kernels and compare them with NumPy on tables of awkward shapes (an odd number of neurons, rows that don't fill the last group): unpacking must give exactly the same numbers, multiplying the same up to rounding. On a machine without a compiler, they're skipped.
@@ -306,6 +340,6 @@ On a busy moment, try it too: the numbers jump around so much that the run says 
 - NumPy runs one C loop per operation over whole tables. When a job needs several of them glued together, one hand-written loop can do far better.
 - `sb.run_on()` picks the engine: `native` (NumPy, plus C for squeezed tables, compiled once on your machine), or `numpy`. Same answers, word for word.
 - For one to four examples, C multiplies straight from the bytes. For more, C unpacks and NumPy's BLAS multiplies: knowing when *not* to use your shiny new code is half the job.
-- No graphics card: smolbrain is for the processor you have.
+- `sb.run_on("gpu")` uses an NVIDIA graphics card, through CuPy (`pip install smolbrain[gpu]`). Ask for it first, before the brain and the data. It pays off for big multiplications, not for small brains.
 
 **Next:** the book has reached its goal, a brain that talks and learns on a laptop. The bonus chapters try other kinds of brains. In chapter 15, a brain learns to copy its input through a narrow middle, and discovers on its own what matters in it.

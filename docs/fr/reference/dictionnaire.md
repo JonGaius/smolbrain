@@ -263,7 +263,8 @@ Le cœur de smolbrain.
 |---|---|---|
 | `sb.ce_que_je_peux_me_payer()` | `what_can_i_afford()` | Montre la mémoire (totale et libre) et les cœurs. La carte graphique n'est pas utilisée : smolbrain calcule avec le processeur |
 | `sb.tourner_sur("auto")` | `run_on()` | Choisit le moteur de calcul : `"natif"` (NumPy + boucles en C pour les tables serrées, compilées au premier usage) si l'ordinateur a un compilateur C, sinon `"numpy"`. Dit lequel tourne *(chapitre 14)* |
-| `sb.tourner_sur("natif" / "numpy")` | `run_on()` | Force un moteur. `"natif"` sans compilateur → `ErreurIntrouvable` ; `"carte_graphique"` → `ErreurPasDeGpu` *(chapitre 14)* |
+| `sb.tourner_sur("natif" / "numpy")` | `run_on()` | Force un moteur. `"natif"` sans compilateur → `ErreurIntrouvable` *(chapitre 14)* |
+| `sb.tourner_sur("carte_graphique")` | `run_on("gpu")` | Calcule sur une carte graphique NVIDIA, avec CuPy (`pip install smolbrain[gpu]`). À appeler en premier, avant le cerveau et les données. Pas de carte ou pas de CuPy → `ErreurPasDeGpu` *(chapitre 14)* |
 | `sb.moteur()` | `engine()` | Le nom du moteur qui calcule en ce moment *(chapitre 14)* |
 | `sb.qu_est_ce_que_j_ai()` | `what_do_i_have()` | Liste le matériel détecté |
 | `cerveau.utiliser_coeurs(4)` | `use_cores()` | Nombre de cœurs CPU à utiliser |
@@ -380,7 +381,7 @@ Avec `smolbrain.fr`, les erreurs et les alertes sortent sous leur nom français,
 | `ErreurDonneesPourries` | `BadDataError` | Données vides, NaN ou corrompues | `la ligne 1337 n'a pas de valeur dans "prix". commence par sb.rendre_equitable(remplir_les_trous=True).` |
 | `ErreurPasDeReponse` | `NoAnswerError` | `repond()` jamais défini | `je sais regarder et réfléchir, mais pas quoi répondre. utilise cerveau.repond().` |
 | `ErreurMauvaisJuge` | `WrongJudgeError` | La loss ne colle pas avec la sortie | `tu veux un_parmi(10) mais juge_par("mse"). utilise "cross_entropy" ou laisse-moi choisir.` |
-| `ErreurPasDeGpu` | `NoGpuError` | `tourner_sur("gpu")` sans GPU | `pas de GPU trouvé. utilise tourner_sur("auto") et je prendrai ce que tu as.` |
+| `ErreurPasDeGpu` | `NoGpuError` | `tourner_sur("carte_graphique")` sans carte NVIDIA ou sans CuPy | `smolbrain can't use a graphics card here: CuPy is not installed` |
 | `ErreurIntrouvable` | `NotFoundError` | Fichier ou modèle introuvable | `pas de fichier "chifres.smol". tu voulais dire "chiffres.smol" ?` |
 | `ErreurRienABlamer` | `NothingToBlameError` | `trouver_les_coupables()` sans aucun `a_blamer=True` | `rien à blâmer ici : aucun des nombres de départ n'a été créé avec a_blamer=True.` |
 | `ErreurMauvaisFichier` | `BadFileError` | Un fichier qui n'est pas un `.smol`, abîmé, ou trop récent | `"casse.smol" est abîmé : ses nombres ne correspondent pas à l'empreinte écrite quand il a été gardé.` |

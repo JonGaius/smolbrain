@@ -25,7 +25,7 @@ from typing import Any, Union
 from smolbrain.backend import Array, Shape, get_backend
 from smolbrain.core import autograd
 from smolbrain.core.dtypes import DEFAULT_DTYPE
-from smolbrain.errors import NothingToBlameError, WrongShapeError
+from smolbrain.errors import NothingToBlameError, WrongShapeError, WrongThingError
 
 __all__ = ["Numbers", "stack"]
 
@@ -538,6 +538,14 @@ def _combine(a: Numbers, b: Numbers, verb: str, fn: Callable[[Array, Array], Arr
     """Apply ``fn`` to two blocks, and explain what to do when their shapes don't fit."""
     try:
         return fn(a.data, b.data)
+    except TypeError:
+        if type(a.data) is type(b.data):
+            raise
+        raise WrongThingError(
+            "these numbers live in two places: some in the processor's memory, "
+            "some on the graphics card. they can't meet.",
+            try_this='sb.run_on("gpu") first, then make the brain and load the data',
+        ) from None
     except ValueError:
         raise WrongShapeError(
             f"can't {verb} shapes {a.shape} and {b.shape}: they don't line up.",

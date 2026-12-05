@@ -279,7 +279,8 @@ Le cœur de smolbrain.
 |---|---|---|
 | `sb.what_can_i_afford()` | `system_info()` | Montre la mémoire (totale et libre), les cœurs, et le système. La carte graphique n'est pas utilisée : smolbrain calcule avec le processeur *(chapitre 9)* |
 | `sb.run_on("auto")` | `set_backend()` | Choisit le moteur de calcul : `"native"` (NumPy + boucles en C pour les tables serrées, compilées au premier usage) si l'ordinateur a un compilateur C, sinon `"numpy"`. Dit lequel tourne *(chapitre 14)* |
-| `sb.run_on("native" / "numpy")` | `set_backend()` | Force un moteur. `"native"` sans compilateur → `NotFoundError` ; `"gpu"` → `NoGpuError` *(chapitre 14)* |
+| `sb.run_on("native" / "numpy")` | `set_backend()` | Force un moteur. `"native"` sans compilateur → `NotFoundError` *(chapitre 14)* |
+| `sb.run_on("gpu")` | `set_backend("gpu")` | Calcule sur une carte graphique NVIDIA, avec CuPy (`pip install smolbrain[gpu]`). À appeler en premier, avant le cerveau et les données. Pas de carte ou pas de CuPy → `NoGpuError` ; `"mps"` → `NoGpuError` (NVIDIA seulement) *(chapitre 14)* |
 | `sb.engine()` | — | Le nom du moteur qui calcule en ce moment *(chapitre 14)* |
 | `sb.what_do_i_have()` | `device_info()` | Liste le matériel détecté |
 | `bro.use_cores(4)` | `num_threads` | Nombre de cœurs CPU à utiliser |
@@ -396,7 +397,7 @@ Règle : chaque message **explique le problème** et **dit quoi faire**.
 | `BadDataError` | Données vides, NaN ou corrompues | `example 5 (counting from 0) has a missing value in "total_bedrooms". try: start with sb.make_it_fair(fill_missing=True)` |
 | `NoAnswerError` | `answers()` jamais défini | `I know how to look and think, but not what to answer. use bro.answers().` |
 | `WrongJudgeError` | La loss ne colle pas avec la sortie | `you want one_of(10) but judged_by("mse"). use "cross_entropy" or let me choose.` |
-| `NoGpuError` | `run_on("gpu")` sans GPU | `no GPU found. use run_on("auto") and I'll use what you have.` |
+| `NoGpuError` | `run_on("gpu")` sans carte NVIDIA ou sans CuPy | `smolbrain can't use a graphics card here: CuPy is not installed` |
 | `NotFoundError` | Fichier ou modèle introuvable | `no file "digts.smol". did you mean "digits.smol"?` |
 | `NothingToBlameError` | `find_who_to_blame()` sans aucun `blame_me=True` | `nothing here can be blamed: none of the numbers that made this one were created with blame_me=True.` |
 | `WrongThingError` | La mauvaise sorte de chose (une fonction au lieu d'une couche…) | `thinks_with() needs layers, got <function squash01>. try: activations go inside neurons: sb.neurons(16, then=sb.squash01)` |

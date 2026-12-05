@@ -36,12 +36,12 @@ sb.what_can_i_afford()
 this computer (macOS):
   memory:     16.0 GB, 6.8 GB free right now
   processor:  4 cores
-  graphics card: not used (smolbrain computes with the processor)
+  graphics card: not used (unless sb.run_on("gpu"))
 ```
 
 Le tien dira autre chose, bien sûr. Le nombre qui compte est la mémoire **libre** (*free*) : ce qui reste une fois que le système et tes autres programmes ont pris leur part. Elle change tout le temps. Ferme ton navigateur, et elle monte.
 
-La carte graphique n'est pas utilisée : smolbrain calcule avec le processeur, à travers NumPy. Le chapitre 14 explique pourquoi, et rend le processeur plus rapide.
+La carte graphique n'est pas utilisée : smolbrain calcule avec le processeur, à travers NumPy. Le chapitre 14 rend le processeur plus rapide, et dit quand une carte graphique en vaut la peine.
 
 ## Combien coûte l'apprentissage ?
 

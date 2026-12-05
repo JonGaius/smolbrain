@@ -138,9 +138,7 @@ def test_auto_falls_back_to_numpy(
     assert "xcode-select" in str(caught.value)
 
 
-def test_no_graphics_card_and_no_unknown_engine() -> None:
-    with pytest.raises(sb.NoGpuError, match="doesn't use graphics cards"):
-        sb.run_on("cuda")
+def test_no_unknown_engine() -> None:
     with pytest.raises(sb.WrongThingError, match="no engine called 'rocket'"):
         sb.run_on("rocket")
 

@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A graphics card engine: `sb.run_on("gpu")` (also `"cuda"`, in French
+  `sb.tourner_sur("carte_graphique")`) computes on an NVIDIA card through CuPy. It is an
+  extra: `pip install smolbrain[gpu]`. The random numbers stay NumPy's, so
+  `sb.same_luck(7)` gives the same brain on every engine. Without a card or CuPy, it
+  raises `NoGpuError` and says what to install; `"auto"` never picks the card. Chapter 14
+  now explains it.
+- Mixing numbers made before `sb.run_on("gpu")` with numbers made after it raises
+  `WrongThingError`, which says to choose the engine first.
+- `benchmarks/`: smolbrain against micrograd, tinygrad and PyTorch on MNIST, SmolLM2
+  against Hugging Face `transformers`, and `colab_gpu.ipynb` to run them on Google Colab.
+
+### Changed
+
+- `sb.what_can_i_afford()` says `graphics card: not used (unless sb.run_on("gpu"))`.
+- `sb.run_on("mps")` (and `"metal"`, `"apple"`) raises `NoGpuError`: only NVIDIA cards.
+
 ## [0.1.0] - 2026-12-05
 
 First release on PyPI: `pip install smolbrain`. The book is complete (chapters 1 to 17).
