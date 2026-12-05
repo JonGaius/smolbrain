@@ -23,6 +23,9 @@ Array = Any
 #: A shape: one size per dimension. ``()`` is a single number.
 Shape = tuple[int, ...]
 
+#: 4-bit numbers have one scale for each group of this many rows of a table.
+GROUP = 32
+
 
 class Backend(Protocol):
     """What smolbrain needs from a math engine."""
@@ -178,6 +181,36 @@ class Backend(Protocol):
 
     def is_missing(self, x: Array) -> Array:
         """True where a number is missing (NaN, "not a number")."""
+        ...
+
+    # --- squeezed numbers (chapters 9, 12 and 14)
+    #
+    # A table of ``shape`` (rows, ..., neurons), kept in fewer bits:
+    #
+    # - 16 bits: ``codes`` is the table in ``float16``, ``scale`` is ``None``;
+    # - 8 bits: ``codes`` is the table in ``int8``, times ``scale``, one per neuron;
+    # - 4 bits: the table as (rows, neurons), filled with rows of zeros up to whole
+    #   groups of ``GROUP`` rows, row after row, two numbers per byte of ``codes``
+    #   (the first one in the low half), each stored as 1 to 15 for -7 to 7. ``scale``
+    #   has the shape (groups, 1, neurons): one per group of rows and neuron.
+
+    def unpack(self, codes: Array, scale: Array | None, bits: int, shape: Shape) -> Array:
+        """A squeezed table, unpacked to ``float32``."""
+        ...
+
+    def unpack_rows(
+        self, codes: Array, scale: Array | None, bits: int, shape: Shape, rows: Array
+    ) -> Array:
+        """Only the rows ``rows`` (whole numbers, any shape) of a squeezed 2-dimensional table.
+
+        The result has the shape of ``rows``, plus one dimension: the neurons.
+        """
+        ...
+
+    def times_squeezed(
+        self, x: Array, codes: Array, scale: Array | None, bits: int, shape: Shape
+    ) -> Array:
+        """``x @ table``, for ``x`` of shape (examples, rows) and a squeezed 2-dimensional table."""
         ...
 
     # --- errors

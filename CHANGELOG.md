@@ -8,6 +8,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chapter 14, "Faster": a native engine. `sb.run_on("auto" | "native" | "numpy")` (also
+  `set_backend`) chooses what does the math, and `sb.engine()` says which one runs.
+  `native` compiles `backend/kernels.c` (plain C99, no library) once with the machine's
+  C compiler (`$CC`, cc, gcc or clang) into the cache folder, and loads it with ctypes.
+  Squeezed tables (8 and 4 bits) are multiplied straight from their packed bytes for up
+  to 4 examples at once, and unpacked in one pass otherwise; everything else stays
+  NumPy. Without a compiler, `auto` says why and keeps NumPy. `"gpu"` raises
+  `NoGpuError`. Switching engines keeps the random numbers where they were.
+- `x @ squeezed` and `squeezed[words]` go through the engine: a table squeezed to 4 bits
+  is never unpacked whole to pick a few rows, or to multiply one example.
+- French: `sb.tourner_sur("natif")`, `sb.moteur()`. Word values are translated when
+  given without their setting's name, too.
+
 - Chapter 13, "In French": `import smolbrain.fr as sb` gives every existing function,
   class, method and setting its French name from the dictionary (`sb.Cerveau`,
   `bro.se_tromper_moins(fois=3)`, `sb.Bavard(taille="minuscule")`), with the English
@@ -38,6 +51,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Writing with a brain that spins keeps the labels and contents already read (KV cache).
 - Choppers can start from bytes, with special pieces (GPT-2 style byte-level BPE).
 - `surprise` ignores answers of `-1` ("nothing to guess").
+
+### Changed
+
+- `sb.what_can_i_afford()` now says the graphics card is not used because smolbrain
+  computes with the processor (it said "not used yet (chapter 14)").
 
 ### Fixed
 

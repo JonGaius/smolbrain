@@ -30,8 +30,9 @@ from __future__ import annotations
 from math import prod
 from typing import Any
 
-from smolbrain.backend import Array, Shape, get_backend
+from smolbrain.backend import GROUP, Array, Shape, get_backend
 from smolbrain.core import Numbers
+from smolbrain.core.tensor import _check_matmul, _flipped
 from smolbrain.errors import WrongThingError
 from smolbrain.layers import Layer
 from smolbrain.layers.base import _put
@@ -44,8 +45,6 @@ BITS = (16, 8, 4)
 LEVELS = 127
 #: The biggest whole number a 4-bit weight uses (-7 to 7).
 LEVELS_4 = 7
-#: With 4 bits, one scale for each group of this many weights of a neuron.
-GROUP = 32
 
 
 def _nothing_to_do(out: Numbers) -> None:
@@ -73,11 +72,7 @@ class Squeezed(Numbers):
     @property
     def data(self) -> Array:
         """The numbers, unpacked to ``float32`` (a new copy each time)."""
-        backend = get_backend()
-        if self.bits == 4:
-            return _unpack_4(backend, self.codes, self.scale, self._shape)
-        unpacked = backend.array(self.codes, "float32")
-        return unpacked if self.scale is None else unpacked * self.scale
+        return get_backend().unpack(self.codes, self.scale, self.bits, self._shape)
 
     @data.setter
     def data(self, value: Array) -> None:
@@ -102,6 +97,39 @@ class Squeezed(Numbers):
         return _bytes(backend, self.codes) + (
             0 if self.scale is None else _bytes(backend, self.scale)
         )
+
+    def __rmatmul__(self, other: Numbers) -> Numbers:
+        """``x @ squeezed``, without unpacking the whole table when the engine can.
+
+        Python asks this first, before ``Numbers.__matmul__``: ``Squeezed`` is a
+        kind of ``Numbers`` with its own ``@``. The backend multiplies (chapter 14);
+        the blame goes back to ``x`` only, through the unpacked table.
+        """
+        x = other if isinstance(other, Numbers) else Numbers(other)
+        _check_matmul(x, self)
+        if len(self._shape) != 2:
+            return Numbers.__matmul__(x, self)
+        backend = get_backend()
+        rows, neurons = self._shape
+        flat = backend.reshape(x.data, (-1, rows))
+        times = backend.times_squeezed(flat, self.codes, self.scale, self.bits, self._shape)
+        out = Numbers._from_op(backend.reshape(times, (*x.shape[:-1], neurons)), (x,), "@")
+
+        def backward(out: Numbers) -> None:
+            blame = backend.reshape(out.blame, (-1, neurons))
+            x._receive_blame(backend.reshape(blame @ _flipped(self.data), x.shape))
+
+        out._backward = backward
+        return out
+
+    def __getitem__(self, index: Any) -> Numbers:
+        """Some rows. With word numbers, only their rows are unpacked, not the whole table."""
+        if isinstance(index, Numbers) and len(self._shape) == 2:
+            backend = get_backend()
+            rows = backend.as_kind(index.data, "int64")
+            picked = backend.unpack_rows(self.codes, self.scale, self.bits, self._shape, rows)
+            return Numbers._from_op(picked, (), "pick")
+        return super().__getitem__(index)
 
     def __repr__(self) -> str:
         return f"squeezed({self.bits} bits, shape {self.shape})"
@@ -191,31 +219,6 @@ def _squeeze_4(backend: Any, values: Array, shape: Shape) -> Squeezed:
     pairs = backend.reshape(flat, (-1, 2))
     codes = backend.array(pairs[:, 0] + pairs[:, 1] * 16, "uint8")
     return Squeezed(codes, backend.array(scale, "float16"), 4, shape)
-
-
-def _unpack_4(backend: Any, codes: Array, scale: Array, shape: Shape) -> Array:
-    neurons = shape[-1]
-    rows = int(prod(shape)) // neurons
-    # Each byte holds two whole numbers: a table gives both at once, for all 256 bytes.
-    pairs = backend.take(_BYTE_PAIRS(backend), backend.array(codes, "int64"))
-    flat = backend.reshape(pairs, (-1,))
-    groups = backend.shape(scale)[0]
-    count = groups * GROUP * neurons
-    grouped = backend.reshape(flat[:count], (groups, GROUP, neurons))
-    grid = backend.reshape(grouped * backend.array(scale, "float32"), (groups * GROUP, neurons))
-    return backend.reshape(grid[:rows], shape)
-
-
-def _BYTE_PAIRS(backend: Any) -> Array:  # noqa: N802 -- a constant, made once
-    """(256, 2): the two whole numbers (-7 to 7) packed in each byte."""
-    if not _PAIRS:
-        _PAIRS.append(
-            backend.array([[byte % 16 - 8, byte // 16 - 8] for byte in range(256)], "float32")
-        )
-    return _PAIRS[0]
-
-
-_PAIRS: list[Array] = []
 
 
 def _bytes(backend: Any, array: Array) -> int:

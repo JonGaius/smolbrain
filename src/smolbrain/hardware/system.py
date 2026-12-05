@@ -41,7 +41,7 @@ class Machine:
                 f"this computer ({_system_name(self.system)}):",
                 f"  memory:     {memory}, {free} free right now",
                 f"  processor:  {self.cores} core{'s' * (self.cores != 1)}",
-                "  graphics card: not used by smolbrain yet (chapter 14)",
+                "  graphics card: not used (smolbrain computes with the processor)",
             ]
         )
 

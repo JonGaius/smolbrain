@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from smolbrain.backend.base import Array, Shape
+from smolbrain.backend.base import GROUP, Array, Shape
 
 
 class NumpyBackend:
@@ -167,6 +167,44 @@ class NumpyBackend:
     def is_missing(self, x: Array) -> Array:
         return np.isnan(x)
 
+    # --- squeezed numbers
+    def unpack(self, codes: Array, scale: Array | None, bits: int, shape: Shape) -> Array:
+        if bits == 4:
+            assert scale is not None  # 4 bits always have scales
+            neurons = shape[-1]
+            rows = int(np.prod(shape)) // neurons
+            groups = scale.shape[0]
+            # Each byte holds two whole numbers: a table gives both, for all 256 bytes.
+            flat = _BYTE_PAIRS[codes].reshape(-1)[: groups * GROUP * neurons]
+            grid = flat.reshape(groups, GROUP, neurons) * scale.astype(np.float32)
+            return grid.reshape(groups * GROUP, neurons)[:rows].reshape(shape)
+        unpacked = codes.astype(np.float32)
+        return unpacked if scale is None else unpacked * scale
+
+    def unpack_rows(
+        self, codes: Array, scale: Array | None, bits: int, shape: Shape, rows: Array
+    ) -> Array:
+        rows = np.asarray(rows, dtype=np.int64)
+        neurons = shape[-1]
+        if bits == 4:
+            assert scale is not None
+            # Where each number of each row is, then its byte, then its half of the byte.
+            where = rows[..., None] * neurons + np.arange(neurons)
+            halves = _BYTE_PAIRS[codes[where >> 1]]
+            whole = np.where(where & 1, halves[..., 1], halves[..., 0])
+            return whole * scale.reshape(-1, neurons)[rows // GROUP].astype(np.float32)
+        picked = codes[rows].astype(np.float32)
+        return picked if scale is None else picked * scale
+
+    def times_squeezed(
+        self, x: Array, codes: Array, scale: Array | None, bits: int, shape: Shape
+    ) -> Array:
+        return x @ self.unpack(codes, scale, bits, shape)
+
     # --- errors
     def quiet_overflow(self) -> AbstractContextManager[Any]:
         return np.errstate(over="ignore", invalid="ignore")
+
+
+#: (256, 2): the two whole numbers (-7 to 7) packed in each possible byte.
+_BYTE_PAIRS = np.array([[byte % 16 - 8, byte // 16 - 8] for byte in range(256)], np.float32)

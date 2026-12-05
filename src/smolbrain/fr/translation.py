@@ -142,9 +142,19 @@ def _users_line() -> tuple[str, int, dict[str, Any] | None]:
 def en_francais(function: Callable[..., Any], name: str) -> Callable[..., Any]:
     """``function``, that also understands French settings and answers in French."""
 
+    # Word values given without their setting's name: sb.tourner_sur("natif").
+    try:
+        places = list(inspect.signature(function).parameters)
+    except (TypeError, ValueError):
+        places = []
+
     @functools.wraps(function)
     def french(*args: Any, **settings: Any) -> Any:
         english = settings_in_english(name, settings)
+        args = tuple(
+            _value_in_english(places[at], arg) if at < len(places) else arg
+            for at, arg in enumerate(args)
+        )
         with _warnings_in_french():
             try:
                 return function(*args, **english)

@@ -7,6 +7,7 @@ Everything a user should touch is re-exported here. Anything not listed in
 """
 
 from smolbrain._version import __version__
+from smolbrain.backend import engine, run_on, set_backend
 from smolbrain.brain import (
     Answers,
     Brain,
@@ -277,6 +278,7 @@ __all__ = [
     "compute_loss",
     "cross_entropy",
     "datasets",
+    "engine",
     "flatten",
     "forget_on_purpose",
     "from_csv",
@@ -316,11 +318,13 @@ __all__ = [
     "read_csv",
     "relu",
     "remembers_order",
+    "run_on",
     "same_luck",
     "save_images",
     "save_weights",
     "seed",
     "sentences",
+    "set_backend",
     "shortcut",
     "shrink",
     "shuffle",

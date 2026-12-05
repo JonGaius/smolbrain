@@ -73,6 +73,9 @@ FONCTIONS: dict[str, str] = {
     "ouvrir": "open",
     "garder_nombres": "keep_numbers",
     "ouvrir_nombres": "open_numbers",
+    # 14. the engine
+    "tourner_sur": "run_on",
+    "moteur": "engine",
 }
 
 #: ``sb.<Français>`` -> ``sb.<English>``: the classes.
@@ -243,6 +246,7 @@ MOTS_CLES: dict[str, str] = {
     "taille_des_bouchees": "bite_size",
     "verifier_avec": "check_with",
     "silencieux": "quiet",
+    "moteur": "engine",
     "juge_par": "judged_by",
     "apprend_comme": "learns_like",
     "faire_semblant_de_grosses_bouchees": "pretend_bigger_bites",
@@ -301,6 +305,7 @@ MEMES_MOTS_CLES: frozenset[str] = frozenset(
 
 #: ``taille="minuscule"`` -> ``size="tiny"``: values that are words.
 VALEURS: dict[str, dict[str, str]] = {
+    "engine": {"natif": "native", "processeur": "cpu", "carte_graphique": "gpu"},
     "size": {"minuscule": "tiny", "petit": "small", "moyen": "medium"},
     "where": {
         "questions": "questions",
