@@ -270,7 +270,14 @@ WrongThingError: these numbers live in two places: some in the processor's memor
 
 Il ne vient pas avec smolbrain : `pip install smolbrain[gpu]` ajoute CuPy, et les bibliothèques CUDA dont il a besoin pour CUDA 12 ; `smolbrain[cuda13]` pour CUDA 13, ce qu'a Colab maintenant. Un seul CuPy à la fois : deux se cassent l'un l'autre, et smolbrain dit lequel enlever. `sb.run_on("gpu")` essaie la carte tout de suite, avec une petite multiplication : s'il manque une bibliothèque, tu le sais d'un coup, pas au milieu de l'apprentissage. Et `sb.run_on()` ne choisit jamais la carte tout seul : c'est toi qui la demandes.
 
-Quand est-ce que ça vaut le coup ? Quand il y a beaucoup à multiplier d'un coup : de gros cerveaux, de grosses bouchées. Un petit cerveau qui apprend 32 exemples à la fois fait attendre la carte, qui patiente pendant que Python prépare la petite multiplication suivante. Pour le voir sur une vraie carte, `benchmarks/colab_gpu.ipynb` fait tourner le même cerveau sur chaque moteur, sur Colab.
+Quand est-ce que ça vaut le coup ? Quand il y a beaucoup à multiplier d'un coup : de gros cerveaux, de grosses bouchées. Un petit cerveau qui apprend 32 exemples à la fois fait attendre la carte, qui patiente pendant que Python prépare la petite multiplication suivante. Sur la carte de Colab (une Tesla T4), le cerveau des chiffres du chapitre 8, 5 tours :
+
+| | 32 exemples à la fois | 512 à la fois |
+|---|---|---|
+| `"native"` (processeur) | 38,5 s | 5,0 s |
+| `"gpu"` (carte graphique) | 55,6 s | 3,3 s |
+
+Avec de petites bouchées, la carte est plus lente que le processeur. Avec de grosses, elle gagne. Même cerveau, mêmes dés, et à 512 exactement le même score sur les deux : 96,86 %. `benchmarks/colab_gpu.ipynb` refait tout, sur Colab.
 
 C'est aussi pourquoi `bro.use_smaller_numbers()` (des nombres en 16 bits, chapitre 9) économise de la mémoire mais pas du temps sur un processeur : les processeurs calculent les `float32` directement, avec des circuits spéciaux, et la plupart n'ont rien pour les `float16`. Les cartes graphiques, si : chez elles, 16 bits vont deux fois plus vite.
 

@@ -48,3 +48,26 @@ The same two benchmarks, plus every engine on a graphics card: smolbrain's `gpu`
 runtime, then *Run all*. It saves `colab_results.json` and `colab_llm.json`.
 
 `make_colab_notebook.py` writes the notebook: change that, not the `.ipynb`.
+
+### Results: Tesla T4, 2 Xeon cores at 2.00 GHz (Colab, December 2026)
+
+All of them in [`results/colab_t4.json`](results/colab_t4.json). Median of 3 runs at batch 32,
+one run at batch 512.
+
+| | batch 32 | accuracy | batch 512 | accuracy | memory on the card |
+|---|---|---|---|---|---|
+| smolbrain · numpy | 40.7 s | 97.80 % | | | |
+| smolbrain · native | 38.5 s | 97.80 % | 5.0 s | 96.86 % | |
+| smolbrain · gpu | 55.6 s | 97.73 % | 3.3 s | 96.86 % | 539 MB |
+| PyTorch 2.14 · cpu | 22.5 s | 97.32 % | 2.6 s | 95.67 % | |
+| PyTorch 2.14 · gpu | 14.0 s | 97.46 % | 1.1 s | 95.62 % | 239 MB |
+| micrograd | ~15 days, extrapolated | | | | |
+
+- At batch 32, smolbrain is **slower** on the card than on the processor: each multiplication
+  is tiny, and the card waits for Python between two of them. At batch 512, the card wins
+  (3.3 s against 5.0 s), with exactly the same accuracy as on the processor.
+- The memory on the card is not measured the same way: PyTorch's is the most it used at once,
+  smolbrain's is what CuPy kept in its pool (it keeps freed memory for later).
+- PyTorch on the processor used 1 thread (`torch.get_num_threads()`); NumPy's BLAS may use both cores.
+- tinygrad didn't run on this pass (its newer versions choose the device with `DEV=`; the
+  notebook is fixed).

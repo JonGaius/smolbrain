@@ -270,7 +270,14 @@ WrongThingError: these numbers live in two places: some in the processor's memor
 
 It doesn't come with smolbrain: `pip install smolbrain[gpu]` adds CuPy, and the CUDA libraries it needs for CUDA 12; `smolbrain[cuda13]` for CUDA 13, what Colab has now. Only one CuPy at a time: two break each other, and smolbrain says which one to remove. `sb.run_on("gpu")` tries the card right away, with one small multiplication: if a library is missing, you know at once, not in the middle of learning. And `sb.run_on()` never picks the card on its own: you ask for it.
 
-When is it worth it? When there is a lot to multiply at once: big brains, big bites. A small brain learning 32 examples at a time keeps the card waiting for Python between two tiny multiplications. To see it on a real card, `benchmarks/colab_gpu.ipynb` runs the same brain on every engine, on Colab.
+When is it worth it? When there is a lot to multiply at once: big brains, big bites. A small brain learning 32 examples at a time keeps the card waiting for Python between two tiny multiplications. On Colab's card (a Tesla T4), the digits brain of chapter 8, 5 rounds:
+
+| | 32 examples at a time | 512 at a time |
+|---|---|---|
+| `"native"` (processor) | 38.5 s | 5.0 s |
+| `"gpu"` (graphics card) | 55.6 s | 3.3 s |
+
+With small bites, the card is slower than the processor. With big ones, it wins. Same brain, same dice, and at 512 the very same score on both: 96.86 %. `benchmarks/colab_gpu.ipynb` runs it all again, on Colab.
 
 It's also why `bro.use_smaller_numbers()` (16-bit numbers, chapter 9) saves memory but not time on a processor: processors compute `float32` directly, with special circuits, and most of them have nothing for `float16`. Graphics cards do: on them, 16 bits are twice as fast.
 
