@@ -74,6 +74,23 @@ print(sb.__version__)
 
 Le plan complet est sur la [feuille de route](/project/roadmap) (en anglais).
 
+## Tu cherches un type de réseau ?
+
+Chacun a son chapitre, et ses noms sérieux dans le [dictionnaire](/fr/reference/dictionnaire).
+
+| Tu cherches | Chapitre | Dans smolbrain |
+|---|---|---|
+| Un réseau de neurones simple (MLP, couches denses) | [2](./02-neurones), [4](./04-construire-un-cerveau) | `sb.neurones`, `sb.Cerveau` |
+| Un **CNN** (convolutions, pooling) | [8](./08-voir-des-choses) | `sb.chercheur_de_motifs`, `sb.retrecir` |
+| Un **RNN**, un **GRU** | [10](./10-faire-attention) | `sb.retient_l_ordre` |
+| L'attention, un **transformer** | [10](./10-faire-attention) | `sb.faire_attention`, `sb.bloc_de_reflexion` |
+| Un modèle de langage (**LLM**), un découpeur (tokenizer) | [11](./11-des-cerveaux-qui-ecrivent) | `sb.Bavard`, `sb.Decoupeur` |
+| Un LLM pré-entraîné, discuter, **LoRA**, **QLoRA** | [12](./12-apprendre-encore-un-peu) | `sb.invoquer`, `bro.discuter`, `bro.apprendre_encore_un_peu` |
+| Un **autoencodeur**, un **VAE** | [15](./15-se-recopier) | `sb.lui_meme`, `sb.milieu_flou` |
+| Un réseau sur graphe (**GNN**, GCN) | [16](./16-qui-connait-qui) | `sb.depuis_un_graphe`, `sb.demander_aux_voisins` |
+| Un **GAN** | [17](./17-inventer) | `sb.faussaire_et_detective` |
+| Un modèle de **diffusion** | [17](./17-inventer) | `sb.moins_de_bruit`, `bro.rever` |
+
 ::: tip Chaque nom a un jumeau sérieux
 smolbrain utilise des noms honnêtes et un peu drôles : `find_who_to_blame()` au lieu de `backward()`. Si tu connais déjà PyTorch, les noms sérieux marchent aussi. Les deux sont dans le [dictionnaire](/fr/reference/dictionnaire).
 :::

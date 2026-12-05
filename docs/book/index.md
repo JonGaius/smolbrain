@@ -70,6 +70,23 @@ print(sb.__version__)
 
 The full plan is on the [roadmap](/project/roadmap).
 
+## Looking for a kind of network?
+
+Each one has its chapter, and its serious names in the [dictionary](/reference/dictionary).
+
+| You're looking for | Chapter | In smolbrain |
+|---|---|---|
+| A plain neural network (MLP, dense layers) | [2](./02-neurons), [4](./04-building-a-brain) | `sb.neurons`, `sb.Brain` |
+| A **CNN** (convolutions, pooling) | [8](./08-seeing-things) | `sb.pattern_finder`, `sb.shrink` |
+| An **RNN**, a **GRU** | [10](./10-paying-attention) | `sb.remembers_order` |
+| Attention, a **transformer** | [10](./10-paying-attention) | `sb.pay_attention`, `sb.thinking_block` |
+| A language model (**LLM**), a tokenizer | [11](./11-brains-that-write) | `sb.Blabber`, `sb.Chopper` |
+| A pretrained LLM, chat, **LoRA**, **QLoRA** | [12](./12-learning-a-bit-more) | `sb.summon`, `bro.talk`, `bro.learn_a_bit_more` |
+| An **autoencoder**, a **VAE** | [15](./15-copying-itself) | `sb.itself`, `sb.fuzzy_middle` |
+| A graph network (**GNN**, GCN) | [16](./16-who-knows-whom) | `sb.from_graph`, `sb.ask_the_neighbors` |
+| A **GAN** | [17](./17-making-things-up) | `sb.forger_and_detective` |
+| A **diffusion** model | [17](./17-making-things-up) | `sb.less_noise`, `bro.dream` |
+
 ::: tip Every name has a serious twin
 smolbrain uses honest, slightly funny names: `find_who_to_blame()` instead of `backward()`. If you already know PyTorch, the serious names work too. Both are listed in the [dictionary](/reference/dictionary).
 :::
