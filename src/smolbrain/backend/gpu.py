@@ -12,8 +12,8 @@ things done differently:
 * **printing goes through the processor**: the card has no screen of its own.
 
 It needs an NVIDIA card, its driver, and CuPy with the CUDA libraries:
-``pip install smolbrain[gpu]`` (which installs ``cupy-cuda12x[ctk]``). Google Colab
-has the card and the driver.
+``pip install smolbrain[gpu]`` (CUDA 12, ``cupy-cuda12x[ctk]``), or
+``smolbrain[cuda13]`` for CUDA 13. One CuPy only: two of them break each other.
 
 Every number must live in the same place: make the brain and load the data
 *after* ``sb.run_on("gpu")``, not before.
@@ -24,6 +24,7 @@ from __future__ import annotations
 import contextlib
 from collections.abc import Callable
 from contextlib import AbstractContextManager
+from importlib import metadata
 from types import ModuleType
 from typing import Any
 
@@ -37,6 +38,13 @@ __all__ = ["GpuBackend", "card_name"]
 
 def _load_cupy() -> tuple[ModuleType, Callable[..., None], Callable[[Any], Any]]:
     """CuPy, its ``add.at``, and its way back to NumPy. ``OSError`` if there's no card."""
+    packages = cupy_packages()
+    if len(packages) > 1:
+        raise OSError(
+            f"several CuPy packages are installed ({', '.join(packages)}), "
+            "and they break each other. keep one: "
+            + ", ".join(f"pip uninstall {name}" for name in packages[1:])
+        )
     try:
         import cupy
         import cupyx
@@ -48,11 +56,17 @@ def _load_cupy() -> tuple[ModuleType, Callable[..., None], Callable[[Any], Any]]
         raise OSError(f"no NVIDIA graphics card found ({problem})") from None
     if cards == 0:
         raise OSError("no NVIDIA graphics card found")
-    _try_the_card(cupy)
+    _try_the_card(cupy, packages[0] if packages else "cupy-cuda12x")
     return cupy, cupyx.scatter_add, cupy.asnumpy
 
 
-def _try_the_card(cupy: ModuleType) -> None:
+def cupy_packages() -> list[str]:
+    """The CuPy packages installed (``cupy-cuda12x``, ``cupy-cuda13x``...), newest CUDA first."""
+    names = {(found.metadata["Name"] or "").lower() for found in metadata.distributions()}
+    return sorted((n for n in names if n == "cupy" or n.startswith("cupy-")), reverse=True)
+
+
+def _try_the_card(cupy: ModuleType, package: str) -> None:
     """Multiply once, and compute once, right away.
 
     CuPy loads the CUDA libraries only when it needs them: cuBLAS for the first
@@ -65,7 +79,7 @@ def _try_the_card(cupy: ModuleType) -> None:
     except Exception as problem:  # ImportError, or one of CuPy's own errors
         raise OSError(
             f"the CUDA libraries CuPy needs are missing ({problem}). "
-            'pip install "cupy-cuda12x[ctk]" installs them'
+            f'pip install "{package}[ctk]" installs them'
         ) from None
 
 

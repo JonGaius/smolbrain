@@ -34,8 +34,21 @@ code(r"""
 md("## 1. Install")
 code(r"""
 # smolbrain from GitHub: the graphics card engine is newer than the version on PyPI.
-# [gpu] brings CuPy 14 and the CUDA libraries it needs (cuBLAS...).
-!pip install -q "smolbrain[gpu] @ git+https://github.com/JonGaius/smolbrain" tinygrad micrograd
+!pip install -q "smolbrain @ git+https://github.com/JonGaius/smolbrain" tinygrad micrograd
+
+# CuPy: one only (two break each other). Keep Colab's own (cupy-cuda13x today),
+# and add the CUDA libraries it needs from PyPI ([ctk]).
+import subprocess, sys
+from importlib import metadata
+
+pip = lambda *args: subprocess.run([sys.executable, "-m", "pip", "-q", *args], check=True)
+cupys = sorted({(d.metadata["Name"] or "").lower() for d in metadata.distributions()} & {"cupy-cuda11x", "cupy-cuda12x", "cupy-cuda13x"}, reverse=True)
+keep = cupys[0] if cupys else "cupy-cuda12x"
+if len(cupys) > 1:  # they share their files: remove the others, then put the one we keep back whole
+    pip("uninstall", "-y", *cupys[1:])
+    pip("install", "--force-reinstall", "--no-deps", keep)
+pip("install", f"{keep}[ctk]>=14")
+print("CuPy:", keep)
 import torch, numpy, smolbrain
 print("torch", torch.__version__, "| cuda:", torch.cuda.is_available(), "| numpy", numpy.__version__, "| smolbrain", smolbrain.__version__)
 """)

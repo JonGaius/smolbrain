@@ -14,7 +14,7 @@ import pytest
 
 import smolbrain as sb
 from smolbrain import backend as engines
-from smolbrain.backend import GpuBackend, NumpyBackend
+from smolbrain.backend import GpuBackend, NumpyBackend, gpu
 from smolbrain.efficiency import squeeze_numbers
 
 
@@ -163,3 +163,15 @@ def test_missing_cuda_libraries_are_found_right_away(monkeypatch: pytest.MonkeyP
         sb.run_on("gpu")
     assert "cupy-cuda12x[ctk]" in str(caught.value)
     assert sb.engine() == "numpy"
+
+
+def test_two_cupys_say_which_one_to_remove(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Colab comes with cupy-cuda13x: adding cupy-cuda12x breaks both."""
+    monkeypatch.setattr(gpu, "cupy_packages", lambda: ["cupy-cuda13x", "cupy-cuda12x"])
+    with pytest.raises(sb.NoGpuError, match="several CuPy packages") as caught:
+        sb.run_on("gpu")
+    assert "pip uninstall cupy-cuda12x" in str(caught.value)
+
+
+def test_the_cupy_packages_here_are_listed() -> None:
+    assert all(name.startswith("cupy") for name in gpu.cupy_packages())

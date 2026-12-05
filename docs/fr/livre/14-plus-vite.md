@@ -268,7 +268,7 @@ WrongThingError: these numbers live in two places: some in the processor's memor
 
 - **les fichiers et l'affichage passent par le processeur.** La carte n'a ni disque ni écran à elle.
 
-Il ne vient pas avec smolbrain : `pip install smolbrain[gpu]` ajoute CuPy, et les bibliothèques CUDA dont il a besoin (pour CUDA 12, ce qu'ont la plupart des cartes et Colab). `sb.run_on("gpu")` essaie la carte tout de suite, avec une petite multiplication : s'il manque une bibliothèque, tu le sais d'un coup, pas au milieu de l'apprentissage. Et `sb.run_on()` ne choisit jamais la carte tout seul : c'est toi qui la demandes.
+Il ne vient pas avec smolbrain : `pip install smolbrain[gpu]` ajoute CuPy, et les bibliothèques CUDA dont il a besoin pour CUDA 12 ; `smolbrain[cuda13]` pour CUDA 13, ce qu'a Colab maintenant. Un seul CuPy à la fois : deux se cassent l'un l'autre, et smolbrain dit lequel enlever. `sb.run_on("gpu")` essaie la carte tout de suite, avec une petite multiplication : s'il manque une bibliothèque, tu le sais d'un coup, pas au milieu de l'apprentissage. Et `sb.run_on()` ne choisit jamais la carte tout seul : c'est toi qui la demandes.
 
 Quand est-ce que ça vaut le coup ? Quand il y a beaucoup à multiplier d'un coup : de gros cerveaux, de grosses bouchées. Un petit cerveau qui apprend 32 exemples à la fois fait attendre la carte, qui patiente pendant que Python prépare la petite multiplication suivante. Pour le voir sur une vraie carte, `benchmarks/colab_gpu.ipynb` fait tourner le même cerveau sur chaque moteur, sur Colab.
 
