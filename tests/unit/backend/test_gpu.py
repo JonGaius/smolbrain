@@ -6,6 +6,7 @@ what the NumPy engine gives. On a real card, the last test runs too.
 """
 
 import sys
+import types
 from collections.abc import Iterator
 
 import numpy as np
@@ -138,3 +139,27 @@ def test_on_a_real_card() -> None:
         pytest.skip(str(problem))
     on_card = _learn(engines.get_backend())  # type: ignore[arg-type]
     assert on_card[1] == _learn(NumpyBackend())[1]
+
+
+def test_missing_cuda_libraries_are_found_right_away(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A card, but no cuBLAS: the error comes when choosing the engine, not while learning."""
+
+    class Runtime:
+        @staticmethod
+        def getDeviceCount() -> int:
+            return 1
+
+    class Broken:
+        def __matmul__(self, other: object) -> object:
+            raise ImportError("libcublas.so.12: cannot open shared object file")
+
+    fake = types.ModuleType("cupy")
+    fake.cuda = types.SimpleNamespace(runtime=Runtime)  # type: ignore[attr-defined]
+    fake.ones = lambda *args, **kwargs: Broken()  # type: ignore[attr-defined]
+    fake.exp = lambda x: x  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "cupy", fake)
+    monkeypatch.setitem(sys.modules, "cupyx", types.ModuleType("cupyx"))
+    with pytest.raises(sb.NoGpuError, match=r"libcublas\.so\.12") as caught:
+        sb.run_on("gpu")
+    assert "cupy-cuda12x[ctk]" in str(caught.value)
+    assert sb.engine() == "numpy"

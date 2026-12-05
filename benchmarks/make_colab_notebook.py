@@ -34,7 +34,7 @@ code(r"""
 md("## 1. Install")
 code(r"""
 # smolbrain from GitHub: the graphics card engine is newer than the version on PyPI.
-# Colab already has CuPy, which smolbrain[gpu] needs.
+# [gpu] brings CuPy 14 and the CUDA libraries it needs (cuBLAS...).
 !pip install -q "smolbrain[gpu] @ git+https://github.com/JonGaius/smolbrain" tinygrad micrograd
 import torch, numpy, smolbrain
 print("torch", torch.__version__, "| cuda:", torch.cuda.is_available(), "| numpy", numpy.__version__, "| smolbrain", smolbrain.__version__)

@@ -268,7 +268,7 @@ WrongThingError: these numbers live in two places: some in the processor's memor
 
 - **files and printing go through the processor.** The card has no disk and no screen of its own.
 
-It doesn't come with smolbrain: `pip install smolbrain[gpu]` adds CuPy (for CUDA 12, what most cards and Colab have). And `sb.run_on()` never picks the card on its own: you ask for it.
+It doesn't come with smolbrain: `pip install smolbrain[gpu]` adds CuPy, and the CUDA libraries it needs (for CUDA 12, what most cards and Colab have). `sb.run_on("gpu")` tries the card right away, with one small multiplication: if a library is missing, you know at once, not in the middle of learning. And `sb.run_on()` never picks the card on its own: you ask for it.
 
 When is it worth it? When there is a lot to multiply at once: big brains, big bites. A small brain learning 32 examples at a time keeps the card waiting for Python between two tiny multiplications. To see it on a real card, `benchmarks/colab_gpu.ipynb` runs the same brain on every engine, on Colab.
 

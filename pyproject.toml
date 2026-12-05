@@ -31,7 +31,7 @@ Changelog = "https://github.com/JonGaius/smolbrain/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.7"]
-gpu = ["cupy-cuda12x>=13"]
+gpu = ["cupy-cuda12x[ctk]>=14"]  # [ctk]: the CUDA libraries (cuBLAS...), from PyPI
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",

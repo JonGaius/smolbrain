@@ -11,8 +11,9 @@ things done differently:
   only gets (or gives back) whole tables;
 * **printing goes through the processor**: the card has no screen of its own.
 
-It needs an NVIDIA card, its driver, and CuPy: ``pip install smolbrain[gpu]``
-(which installs ``cupy-cuda12x``). Google Colab has all three.
+It needs an NVIDIA card, its driver, and CuPy with the CUDA libraries:
+``pip install smolbrain[gpu]`` (which installs ``cupy-cuda12x[ctk]``). Google Colab
+has the card and the driver.
 
 Every number must live in the same place: make the brain and load the data
 *after* ``sb.run_on("gpu")``, not before.
@@ -47,7 +48,25 @@ def _load_cupy() -> tuple[ModuleType, Callable[..., None], Callable[[Any], Any]]
         raise OSError(f"no NVIDIA graphics card found ({problem})") from None
     if cards == 0:
         raise OSError("no NVIDIA graphics card found")
+    _try_the_card(cupy)
     return cupy, cupyx.scatter_add, cupy.asnumpy
+
+
+def _try_the_card(cupy: ModuleType) -> None:
+    """Multiply once, and compute once, right away.
+
+    CuPy loads the CUDA libraries only when it needs them: cuBLAS for the first
+    multiplication, NVRTC for the first ``exp``. A missing one would stop the
+    brain in the middle of learning. Better to know now.
+    """
+    try:
+        x = cupy.ones((2, 2), dtype="float32")
+        cupy.exp(x @ x).sum().item()
+    except Exception as problem:  # ImportError, or one of CuPy's own errors
+        raise OSError(
+            f"the CUDA libraries CuPy needs are missing ({problem}). "
+            'pip install "cupy-cuda12x[ctk]" installs them'
+        ) from None
 
 
 def card_name() -> str:

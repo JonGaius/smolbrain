@@ -10,7 +10,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - A graphics card engine: `sb.run_on("gpu")` (also `"cuda"`, in French
   `sb.tourner_sur("carte_graphique")`) computes on an NVIDIA card through CuPy. It is an
-  extra: `pip install smolbrain[gpu]`. The random numbers stay NumPy's, so
+  extra: `pip install smolbrain[gpu]` (CuPy 14 with the CUDA libraries, `cupy-cuda12x[ctk]`);
+  choosing it tries the card once, so a missing library is found right away. The random numbers stay NumPy's, so
   `sb.same_luck(7)` gives the same brain on every engine. Without a card or CuPy, it
   raises `NoGpuError` and says what to install; `"auto"` never picks the card. Chapter 14
   now explains it.
