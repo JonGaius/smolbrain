@@ -24,12 +24,16 @@ hero:
       link: https://github.com/JonGaius/smolbrain
 
 features:
-  - title: It reads like a book
+  - icon: { src: /icons/book.svg, width: 40, height: 40, alt: '' }
+    title: It reads like a book
     details: Every function says literally what it does. Training is called be_wrong_less(). Because that's what it is.
-  - title: Built to be read
+  - icon: { src: /icons/code.svg, width: 40, height: 40, alt: '' }
+    title: Built to be read
     details: Each part of the code is a chapter. Each chapter here explains one part, from plain numbers to talking brains.
-  - title: Errors that teach
+  - icon: { src: /icons/error.svg, width: 40, height: 40, alt: '' }
+    title: Errors that teach
     details: When something goes wrong, smolbrain says what happened and what to try. No cryptic stack traces.
-  - title: Small brain, low RAM
+  - icon: { src: /icons/ram.svg, width: 40, height: 40, alt: '' }
+    title: Small brain, low RAM
     details: Memory budgets, quantization and mixed precision are part of the plan from day one, not an afterthought.
 ---

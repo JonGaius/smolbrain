@@ -1,10 +1,12 @@
 import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
+import Layout from './Layout.vue'
 import { rightPage } from './pages'
 import './custom.css'
 
 export default {
   extends: DefaultTheme,
+  Layout,
   enhanceApp({ router, siteData }) {
     // the language menu (and old links) can point at a page that only exists
     // under another name in the other language: go there instead
