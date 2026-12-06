@@ -1,7 +1,4 @@
-"""``Proof``, ``HowSure``, ``Confusion``: how good a brain is, in plain words.
-
-Dictionary, section 8.
-"""
+"""``Proof``, ``HowSure``, ``Confusion``: how good a brain is, in plain words."""
 
 from __future__ import annotations
 

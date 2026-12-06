@@ -4,7 +4,7 @@
 Together they make a change the size of a big table, from far fewer numbers.
 ``up`` starts at zero: at first, the change changes nothing.
 
-How a brain uses them is in :mod:`smolbrain.llm.lora`. Dictionary, section 10.
+How a brain uses them is in :mod:`smolbrain.llm.lora`.
 """
 
 from __future__ import annotations

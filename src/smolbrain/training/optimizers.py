@@ -10,8 +10,6 @@ two ideas that make learning much faster in practice:
   numbers with steady blame get bigger ones.
 
 ``SmartSteps`` is the method known as *Adam*. It's the default.
-
-Dictionary, section 5.
 """
 
 from __future__ import annotations

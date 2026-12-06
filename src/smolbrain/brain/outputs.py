@@ -5,8 +5,6 @@ Saying what the brain answers decides three things for you:
 1. its last layer: how many neurons, and which activation;
 2. its judge: how its mistakes are measured;
 3. how its outputs are read back as answers: a name, ``True``, a number...
-
-Dictionary, section 2.
 """
 
 from __future__ import annotations

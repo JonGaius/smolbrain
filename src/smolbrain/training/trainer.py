@@ -9,8 +9,6 @@ This is the loop from chapters 1 and 2, packed into one function:
 
 Repeat for every bite of the data (a *batch*), and that's one round (an *epoch*).
 Repeat for as many rounds as asked.
-
-Dictionary, section 5.
 """
 
 from __future__ import annotations

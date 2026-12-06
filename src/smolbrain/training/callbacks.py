@@ -3,8 +3,6 @@
 - ``calm_down``: when the blame is huge, scale it down before stepping, so one bad
   batch can't throw the brain off (gradient clipping).
 - ``stop_when_bored`` and ``slow_down_over_time`` are options of ``be_wrong_less``.
-
-Dictionary, section 5.
 """
 
 from __future__ import annotations

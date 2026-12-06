@@ -10,8 +10,6 @@ end up with close rows: the brain makes its own sense of the words.
 
 Its serious name is an *embedding* (``Embedding``). And ``mash`` mixes the words
 of a sentence into one list of numbers, by averaging them.
-
-Dictionary, section 3.
 """
 
 from __future__ import annotations

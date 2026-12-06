@@ -9,8 +9,6 @@ A file can't hold code: only numbers and words. So a brain is kept as:
 
 Opening the file follows the recipe to build an empty brain, then puts the
 numbers back in. The file format itself is in :mod:`smolbrain.storage`.
-
-Dictionary, section 11.
 """
 
 from __future__ import annotations

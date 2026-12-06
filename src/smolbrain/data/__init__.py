@@ -1,4 +1,4 @@
-"""What the brain learns from (chapters 5, 8, 10 and 11). Dictionary, section 4."""
+"""What the brain learns from (chapters 5, 8, 10 and 11)."""
 
 from smolbrain.data import datasets
 from smolbrain.data.dataset import Dataset, from_lists, shuffle, split

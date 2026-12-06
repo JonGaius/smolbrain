@@ -4,8 +4,6 @@ Until now, inputs and answers were two separate lists. That works, until you
 shuffle one and forget the other, or split them in different places. A dataset
 keeps them side by side, with what they mean: the names of the columns, and
 what the answers are (choices, or numbers).
-
-Dictionary, section 4.
 """
 
 from __future__ import annotations

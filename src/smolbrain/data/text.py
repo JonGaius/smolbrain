@@ -16,8 +16,6 @@ write yourself, put spaces around punctuation: ``"the dog , who was tired"``.
 
 ``from_text``: a whole text, as it is, for a language model (chapter 11). It
 isn't cut into examples yet: the brain that learns from it does that.
-
-Dictionary, section 4.
 """
 
 from __future__ import annotations

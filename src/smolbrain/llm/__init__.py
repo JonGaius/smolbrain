@@ -1,7 +1,5 @@
 """Chapters 11 and 12 -- Brains that write: ``Blabber``, how text is cut into pieces,
 brains that already learned (``summon``), conversations, and LoRA.
-
-Dictionary, section 10.
 """
 
 from smolbrain.llm.blabber import GPT, SIZES, Blabber, Design

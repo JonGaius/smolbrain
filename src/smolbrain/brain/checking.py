@@ -3,8 +3,6 @@
 These are methods of :class:`~smolbrain.brain.Brain`. They live here so that
 ``brain.py`` stays about building and training a brain. The general tools (the
 proof, the confusion table, the charts) are in :mod:`smolbrain.observe`.
-
-Dictionary, section 8.
 """
 
 from __future__ import annotations

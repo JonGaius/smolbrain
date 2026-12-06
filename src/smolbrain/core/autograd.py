@@ -14,8 +14,6 @@ This module holds the two pieces that are not about any single operation:
 
 - ``no_blame()``: a switch to stop recording the graph;
 - ``walk_backwards()``: the order in which blame must flow.
-
-Dictionary, section 1.
 """
 
 from __future__ import annotations

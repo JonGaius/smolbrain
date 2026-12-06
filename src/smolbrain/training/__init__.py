@@ -1,4 +1,4 @@
-"""Chapter 3 -- Being wrong less. Dictionary, section 5."""
+"""Chapter 3 -- Being wrong less."""
 
 from smolbrain.training.callbacks import calm_down, clip_gradients
 from smolbrain.training.history import History

@@ -12,8 +12,6 @@ Every operation below does two things:
 The backward rules are the whole trick of deep learning. Each one is a small
 piece of calculus (a derivative), written next to the operation it belongs to,
 so you can read them together.
-
-Dictionary, section 1.
 """
 
 from __future__ import annotations

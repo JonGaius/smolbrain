@@ -21,8 +21,6 @@ came first is faint. ``kind="gru"`` (the default) adds two *gates*, learned too:
 Its serious name is a *recurrent network* (``RNN``), and with the gates, a *GRU*
 (gated recurrent unit, Cho et al., 2014). ``LSTM`` is an older, bigger cousin of
 the GRU, with the same idea.
-
-Dictionary, section 3.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Chapters 4, 6 and 7 -- Building a brain, checking it, keeping it.
 
-The top floor: ``sb.Brain``, the API that reads like a book. Dictionary, section 2.
+The top floor: ``sb.Brain``, the API that reads like a book.
 """
 
 from smolbrain.brain.brain import Brain, Model

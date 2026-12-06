@@ -3,8 +3,6 @@
 These are methods of :class:`~smolbrain.brain.Brain`. The general tools (the
 memory count, the squeezed numbers) are in :mod:`smolbrain.efficiency`, and the
 computer's memory in :mod:`smolbrain.hardware`.
-
-Dictionary, section 6.
 """
 
 from __future__ import annotations

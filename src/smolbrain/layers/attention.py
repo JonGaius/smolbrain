@@ -28,8 +28,6 @@ the cat" are the same words. ``position_tag`` adds the place to each word first.
 
 Its serious name is *multi-head self-attention* (Vaswani et al., 2017, "Attention
 is all you need"), the heart of a transformer.
-
-Dictionary, section 3.
 """
 
 from __future__ import annotations

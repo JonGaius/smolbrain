@@ -8,8 +8,6 @@ Every smolbrain error and warning says two things:
 Each error also inherits from the closest built-in exception (``ValueError``,
 ``MemoryError``, ...), so ``except ValueError`` keeps working for people who
 don't know smolbrain's own classes.
-
-Dictionary, section 12.
 """
 
 from __future__ import annotations

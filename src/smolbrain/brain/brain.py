@@ -15,8 +15,6 @@ Or with a dataset (chapter 5):
 A ``Brain`` is a layer like any other: it runs its layers in order, then a last
 layer made for its kind of answer. On top of that, it picks the right judge,
 checks the data it gets, and remembers how its training went.
-
-Dictionary, sections 2 and 5.
 """
 
 from __future__ import annotations

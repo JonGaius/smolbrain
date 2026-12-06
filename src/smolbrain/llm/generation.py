@@ -16,8 +16,6 @@ The brain only reads its last ``context`` pieces: what came before is forgotten.
 Brains whose attention ``spins`` (chapter 12) don't read the whole text again for
 each new piece: each attention keeps the labels and contents of what it already
 read (*KV cache*), and only the new piece is read. Much faster.
-
-Dictionary, section 10.
 """
 
 from __future__ import annotations

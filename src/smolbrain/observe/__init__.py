@@ -1,4 +1,4 @@
-"""Chapter 6 -- Checking the brain's work. Dictionary, section 8."""
+"""Chapter 6 -- Checking the brain's work."""
 
 from smolbrain.observe.explain import Diary
 from smolbrain.observe.metrics import Confusion, HowSure, Proof, prove_choices, prove_numbers

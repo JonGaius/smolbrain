@@ -22,8 +22,6 @@ Real language models (chapter 12) start from **bytes** instead of letters:
 any text, in any language, with any emoji, is a list of bytes, and there are only
 256 of them. "é" is two bytes, so two pieces, until they are glued. Their chopper
 also has a few *special pieces*, like ``<|im_start|>``, that are never cut.
-
-Dictionary, section 10.
 """
 
 from __future__ import annotations

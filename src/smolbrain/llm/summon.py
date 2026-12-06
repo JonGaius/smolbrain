@@ -19,8 +19,6 @@ Any model built like it (Llama's way) can be summoned from a folder holding its
 ``sb.summon("path/to/folder")``.
 
 Its serious name is ``from_pretrained``.
-
-Dictionary, section 10.
 """
 
 from __future__ import annotations

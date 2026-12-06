@@ -1,4 +1,4 @@
-"""Chapter 7 -- Keeping a brain around: the ``.smol`` file. Dictionary, section 11.
+"""Chapter 7 -- Keeping a brain around: the ``.smol`` file.
 
 Only the file format lives here: numbers and words in, numbers and words out.
 What goes into a brain's file (its recipe) is decided in :mod:`smolbrain.brain`.

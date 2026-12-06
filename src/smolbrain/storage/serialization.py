@@ -15,8 +15,6 @@ to notice a damaged file.
 Why not Python's ``pickle``, like many libraries? Because opening a pickle file
 can run any code hidden inside it. A ``.smol`` file holds only numbers and
 words: opening one can never run anything.
-
-Dictionary, section 11.
 """
 
 from __future__ import annotations

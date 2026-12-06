@@ -21,8 +21,6 @@ Only weights are squeezed (numbers with 2 dimensions or more). Biases and
 ``make_it_fair``'s averages are few, and small changes in them matter more.
 
 Its serious name is *quantization*.
-
-Dictionary, section 6.
 """
 
 from __future__ import annotations

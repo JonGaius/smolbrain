@@ -1,4 +1,4 @@
-"""The building blocks of a brain (chapters 2, 8 and 10). Dictionary, section 3."""
+"""The building blocks of a brain (chapters 2, 8 and 10)."""
 
 from smolbrain.layers.activations import (
     gelu,

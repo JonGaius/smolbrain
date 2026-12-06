@@ -26,8 +26,6 @@ they stay in ``float32``.
 
 Its serious name is *low-rank adaptation* (Hu et al., 2021), and *QLoRA* with
 squeezed tables (Dettmers et al., 2023).
-
-Dictionary, section 10.
 """
 
 from __future__ import annotations

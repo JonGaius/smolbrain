@@ -1,7 +1,4 @@
-"""Doing more with less (chapter 9). The heart of smolbrain.
-
-Dictionary, section 6.
-"""
+"""Doing more with less (chapter 9). The heart of smolbrain."""
 
 from smolbrain.efficiency.budget import Budget, thinking_memory
 from smolbrain.efficiency.quantization import (

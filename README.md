@@ -54,7 +54,7 @@ pip install smolbrain
 |---|---|
 | [Dictionary (EN)](https://github.com/JonGaius/smolbrain/blob/main/docs/reference/dictionary.md) | Every function, its serious alias, and what it really does |
 | [Dictionnaire (FR)](https://github.com/JonGaius/smolbrain/blob/main/docs/fr/reference/dictionnaire.md) | La même chose, avec l'API française |
-| [Architecture](https://github.com/JonGaius/smolbrain/blob/main/docs/project/architecture.md) | How the code is organized, and the rules that keep it that way |
+| [Architecture](https://github.com/JonGaius/smolbrain/blob/main/docs/project/architecture.md) | For contributors: how the code is organized, and the rules that keep it that way |
 | [Decisions](https://github.com/JonGaius/smolbrain/blob/main/docs/project/adr/) | Why things are the way they are |
 | [Roadmap](https://github.com/JonGaius/smolbrain/blob/main/docs/project/roadmap.md) | What is built, what is next |
 

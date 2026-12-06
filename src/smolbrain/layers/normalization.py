@@ -14,8 +14,6 @@ Its serious name is *layer normalization* (``LayerNorm``, Ba et al., 2016).
 It only divides the numbers by their size (the square root of the average of
 their squares), then multiplies by the scale. Cheaper, and it works as well:
 recent language models (Llama, SmolLM) use it. Its serious name is ``RMSNorm``.
-
-Dictionary, section 3.
 """
 
 from __future__ import annotations

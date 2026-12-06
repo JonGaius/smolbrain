@@ -18,8 +18,6 @@ window, it guesses the next piece at every place at once: after "T", after
 "To", after "To ", after "To b"... 64 guesses for a window of 64.
 
 Its serious name is a *decoder-only transformer*: GPT-2, in miniature.
-
-Dictionary, section 10.
 """
 
 from __future__ import annotations

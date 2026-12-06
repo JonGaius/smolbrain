@@ -9,8 +9,6 @@ Different kinds of answers need different judges:
 - a number (a price, a temperature): ``squared_error``;
 - yes or no: ``yes_no_surprise``;
 - one choice among several (which digit is this?): ``surprise``.
-
-Dictionary, section 5.
 """
 
 from __future__ import annotations

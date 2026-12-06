@@ -18,8 +18,6 @@ Items 1 to 4 depend on the brain, 5 on the bite size, 6 on the data. To know
 item 5, smolbrain pushes **one** example of zeros through the brain and counts
 every number it keeps: one example is cheap. The "3 times" and "5 for a step"
 were measured on smolbrain itself, with Python's ``tracemalloc``.
-
-Dictionary, section 6.
 """
 
 from __future__ import annotations

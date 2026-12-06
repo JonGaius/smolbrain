@@ -2,8 +2,6 @@
 
 ``bro.looks_at(...)`` tells the brain what one example looks like. The brain
 then checks every example it gets, and can build its layers before seeing data.
-
-Dictionary, section 2.
 """
 
 from __future__ import annotations

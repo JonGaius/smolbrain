@@ -2,8 +2,6 @@
 
 These are the functions you call to start: ``sb.numbers``, ``sb.zeros``,
 ``sb.ones`` and ``sb.random``. Everything else is made by combining them.
-
-Dictionary, section 1.
 """
 
 from __future__ import annotations

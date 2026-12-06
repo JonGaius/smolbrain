@@ -18,8 +18,6 @@ the text, any text.
 The first message, the *system* one, says who the brain should be: that's
 ``act_like``. Its serious name is the *system prompt*, and the way of writing a
 conversation is the *chat template* (this one is called ChatML).
-
-Dictionary, section 10.
 """
 
 from __future__ import annotations

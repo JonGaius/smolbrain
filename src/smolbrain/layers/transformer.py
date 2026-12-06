@@ -12,8 +12,6 @@ Attention moves information between words; the neurons work on it, word by word.
 The shortcuts and ``keep_it_steady`` make it possible to stack many blocks.
 
 Its serious name is a *transformer block* (pre-norm, as in GPT-2).
-
-Dictionary, section 3.
 """
 
 from __future__ import annotations

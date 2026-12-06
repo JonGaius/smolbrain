@@ -3,8 +3,6 @@
 Read with Python's own tools only: ``/proc/meminfo`` on Linux, ``sysctl`` and
 ``vm_stat`` on macOS, ``GlobalMemoryStatusEx`` on Windows. If none of them works,
 smolbrain says "unknown" instead of guessing.
-
-Dictionary, section 6.
 """
 
 from __future__ import annotations
