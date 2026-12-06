@@ -152,3 +152,55 @@
   font-weight: 600;
   font-size: 18px;
 }
+
+/* ---- The dictionaries: a headword, its kind, a short definition. ---- */
+
+.dictionary .vp-doc h2 {
+  font-family: 'Pixelify Sans', var(--vp-font-family-mono);
+  font-weight: 600;
+  font-size: 40px;
+  line-height: 1;
+  color: #e4577a;
+  border-top: 2px solid var(--vp-c-divider);
+  margin-top: 56px;
+  padding-top: 24px;
+}
+
+.dictionary .vp-doc p.entry {
+  margin: 28px 0 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--vp-c-divider);
+  scroll-margin-top: calc(var(--vp-nav-height) + 24px);
+}
+
+.dictionary .vp-doc h2 + p.entry {
+  border-top: none;
+  padding-top: 0;
+}
+
+.dictionary .vp-doc p.entry b {
+  font-family: var(--vp-font-family-mono);
+  font-size: 18px;
+  color: var(--vp-c-text-1);
+}
+
+.dictionary .vp-doc p.entry i {
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--vp-c-text-3);
+}
+
+.dictionary .vp-doc p.entry + p {
+  margin: 4px 0;
+}
+
+.dictionary .vp-doc p.entry + p + p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+}
+
+.dictionary .vp-doc p.entry:target b {
+  background: var(--vp-c-brand-soft);
+  transition: background-color 0.4s ease;
+}

@@ -2,7 +2,7 @@
 VENV := .venv
 BIN  := $(VENV)/bin
 
-.PHONY: help install format lint typecheck imports test cov check docs docs-build clean
+.PHONY: help install format lint typecheck imports test cov check docs docs-build dictionaries clean
 
 help: ## Show this help
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -34,6 +34,9 @@ cov: ## Run the tests with coverage
 	$(BIN)/pytest --cov --cov-report=term-missing
 
 check: lint typecheck imports test ## Everything CI runs
+
+dictionaries: ## Write both dictionaries from docs/make_dictionaries.py
+	$(BIN)/python docs/make_dictionaries.py
 
 docs: ## Preview the book locally (VitePress)
 	cd docs && npm install && npm run dev
