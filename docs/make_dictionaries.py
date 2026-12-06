@@ -666,7 +666,8 @@ def french_code(code: str) -> str:
     code = re.sub(r"(?<=\w)\.(\w+)\b(?!\()", lambda m: "." + PROP.get(m[1], m[1]), code)
     code = re.sub(r"\b(\w+)=(?!=)", lambda m: KEYS.get(m[1], m[1]) + "=", code)
     code = re.sub(r"def think\(", "def reflechir(", code)
-    code = re.sub(r"(?<![\w.\"/])(%s)\b(?![=(\w])" % "|".join(VARIABLES), lambda m: VARIABLES[m[1]], code)
+    words = "|".join(VARIABLES)
+    code = re.sub(rf"(?<![\w.\"/])({words})\b(?![=(\w])", lambda m: VARIABLES[m[1]], code)
     for e, f in VALUES.items():
         code = code.replace(f'"{e}"', f'"{f}"')
     return code
@@ -706,17 +707,6 @@ def entries(french: bool) -> list[tuple[str, str]]:
     out = []
     for owner, name, kind, alias, chapter, example, en, fr_text in E:
         word = french_name(owner, name) if french else name
-        shown = {"sb": "sb.", "datasets": "sb.datasets."}.get(owner, "")
-        if owner in ("brain", "llm"):
-            shown = "bro." if owner == "brain" else "llm."
-        elif owner == "numbers":
-            shown = "x."
-        elif owner == "layer":
-            shown = "layer." if not french else "couche."
-        elif owner == "data":
-            shown = "data." if not french else "donnees."
-        if kind in ("error", "warning"):
-            shown = "sb."
         kind_word = KINDS[kind][1 if french else 0]
         head = f'<p class="entry" id="{anchor(word)}-{anchor(KINDS[kind][0])}"><b>{word}</b> <i>{kind_word}</i></p>\n\n'
         lines = []
@@ -774,7 +764,7 @@ def reverse_index(french: bool, words: dict[str, str]) -> str:
     for owner, name, kind, *_ in E:
         ids.setdefault(name, f"{anchor(words[name])}-{anchor(KINDS[kind][0])}")
     rows: list[tuple[str, list[str]]] = []
-    for owner, name, kind, alias, *_ in E:
+    for _owner, name, _kind, alias, *_ in E:
         if not alias:
             continue
         for a in alias.split(", "):
