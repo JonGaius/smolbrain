@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Messages in French: under `smolbrain.fr`, errors and warnings now speak French, not only
+  their names. A catalog (`smolbrain/fr/messages.py`) keeps each English sentence as written
+  in the code, holes included, with its French twin; what fills a hole is translated too.
+  A test reads the code and fails if a sentence is missing. Chapter 13 explains it.
+
+### Changed
+
+- Under `smolbrain.fr`, the advice line starts with `essaie :` instead of `try:`.
+
 ## [0.2.0] - 2026-12-05
 
 A graphics card engine, a bridge to PyTorch, and benchmarks.

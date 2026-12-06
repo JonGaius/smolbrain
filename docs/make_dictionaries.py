@@ -755,7 +755,7 @@ Chaque nom de smolbrain en français, de A à Z : ce que c'est, ce que ça fait,
 import smolbrain.fr as sb
 ```
 
-`bro` est un cerveau, `llm` un cerveau qui écrit, `x` des nombres. Les noms n'ont pas d'accents (`reflechit_avec`), et les réglages sont traduits aussi : `fois=3` est `times=3`. Les noms anglais marchent toujours, et certains noms *ailleurs* aussi : `bro.train()` est `bro.se_tromper_moins()`. Les messages, eux, restent en anglais. En anglais, voir le [dictionary](/reference/dictionary).
+`bro` est un cerveau, `llm` un cerveau qui écrit, `x` des nombres. Les noms n'ont pas d'accents (`reflechit_avec`), et les réglages sont traduits aussi : `fois=3` est `times=3`. Les noms anglais marchent toujours, et certains noms *ailleurs* aussi : `bro.train()` est `bro.se_tromper_moins()`. Les erreurs et les alertes parlent français aussi. En anglais, voir le [dictionary](/reference/dictionary).
 """
 
 

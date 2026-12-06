@@ -39,10 +39,10 @@ __all__ = [
 ]
 
 
-def _format(problem: str, try_this: str | None) -> str:
+def _format(problem: str, try_this: str | None, word: str = "try") -> str:
     if try_this is None:
         return problem
-    return f"{problem}\n  try: {try_this}"
+    return f"{problem}\n  {word}: {try_this}"
 
 
 # ---------------------------------------------------------------- errors
@@ -51,10 +51,13 @@ def _format(problem: str, try_this: str | None) -> str:
 class SmolbrainError(Exception):
     """Base class of every smolbrain error."""
 
+    #: The word before the advice: ``try``, or ``essaie`` under ``smolbrain.fr``.
+    try_word = "try"
+
     def __init__(self, problem: str, *, try_this: str | None = None) -> None:
         self.problem = problem
         self.try_this = try_this
-        super().__init__(_format(problem, try_this))
+        super().__init__(_format(problem, try_this, self.try_word))
 
 
 class WrongShapeError(SmolbrainError, ValueError):

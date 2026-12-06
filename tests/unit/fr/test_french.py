@@ -130,7 +130,7 @@ def test_settings_and_values_in_french() -> None:
     bard = sb.Bavard("barde", taille="minuscule", contexte=8)
     assert bard.design == en.Blabber("bard", size="tiny").design
     assert bard.contexte == 8
-    with pytest.raises(sb.ErreurMauvaiseChose, match="times= twice"):
+    with pytest.raises(sb.ErreurMauvaiseChose, match="deux fois : fois= et times="):
         sb.se_tromper_moins(sb.Cerveau(), fois=1, times=2)
     with pytest.raises(TypeError):
         sb.neurones(4, n_importe_quoi=1)

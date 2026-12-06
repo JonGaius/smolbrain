@@ -31,9 +31,3 @@ and each one reuses what the book already built.
 | 15 | Copying itself: autoencoders and VAE (`sb.itself()`, `sb.unshrink`, `sb.fuzzy_middle`) | `layers`, `brain` | ✅ Done |
 | 16 | Who knows whom: graph networks (GNN) (`sb.from_graph`, `sb.ask_the_neighbors`) | `data`, `layers` | ✅ Done |
 | 17 | Making things up: GAN and diffusion (`sb.forger_and_detective`, `sb.less_noise`, `bro.dream`) | `brain` | ✅ Done |
-
-## Later
-
-Things a chapter promised, without a chapter of their own yet.
-
-- **Messages in French.** Under `smolbrain.fr`, errors and warnings have French names, and the names in their advice are translated, but their sentences are still English (chapter 13). The plan: a catalog of messages, each with its two languages.

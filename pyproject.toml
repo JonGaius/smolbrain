@@ -77,6 +77,8 @@ select = [
 "tests/**" = ["N802"]
 # French names start with "Erreur"/"Alerte" on purpose.
 "src/smolbrain/fr/errors.py" = ["N818"]
+# One sentence per line, however long, so the catalog reads like a table.
+"src/smolbrain/fr/messages.py" = ["E501"]
 
 # ---------------------------------------------------------------- types
 

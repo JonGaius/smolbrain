@@ -41,7 +41,7 @@ Les fleurs du chapitre 5. `meme_chance` est `same_luck`, `diviser` est `split`, 
 
 Il n'y a pas d'accents dans les noms : `reflechit_avec`, pas `réfléchit_avec`. Python accepte les accents, mais sur la plupart des claviers, c'est pénible à taper.
 
-Ce qu'il affiche est toujours en anglais. On y revient plus bas.
+Ce qu'il affiche est toujours en anglais : le score est un résultat, écrit pareil dans les deux langues. Les erreurs et les alertes, elles, parlent français. On y revient plus bas.
 
 ## Mélanger
 
@@ -115,7 +115,7 @@ Tout le reste (le cerveau, l'apprentissage, les fichiers) est le même code, en 
 
 ## Erreurs et alertes
 
-Les erreurs qui enseignent sont le plus dur à traduire : ce sont des phrases, environ deux cents, écrites partout dans le code. smolbrain traduit leurs **noms**, et les noms **dedans** :
+Les erreurs qui enseignent sont le plus dur à traduire : ce sont des phrases, plus de quatre cents, écrites partout dans le code. Sous `smolbrain.fr`, elles sortent en français, noms compris :
 
 ```python
 vide = sb.Cerveau("vide")
@@ -123,11 +123,11 @@ vide.se_tromper_moins(fois=3)
 ```
 
 ```
-smolbrain.fr.errors.ErreurPasDeDonnees: se_tromper_moins... with what? the brain has no data.
-  try: bro.voila_des_trucs(data) first, or bro.se_tromper_moins(inputs, answers)
+smolbrain.fr.errors.ErreurPasDeDonnees: se_tromper_moins... avec quoi ? le cerveau n'a pas de données.
+  essaie : bro.voila_des_trucs(data) d'abord, ou bro.se_tromper_moins(inputs, answers)
 ```
 
-L'erreur est la jumelle française de `NoDataError`, `ErreurPasDeDonnees`. Et son conseil dit `voila_des_trucs`, pas `here_is_stuff` : quand une erreur sort de la couche française, chaque nom anglais suivi de `(`, `=` ou `...` est remplacé par son jumeau français. La phrase autour reste en anglais.
+L'erreur est la jumelle française de `NoDataError`, `ErreurPasDeDonnees`. Sa phrase est en français, et son conseil dit `voila_des_trucs`, pas `here_is_stuff`. Deux étapes, quand une erreur sort de la couche française : les phrases d'abord, grâce à un catalogue (on y vient), puis les noms : chaque nom anglais suivi de `(`, `=` ou `...` est remplacé par son jumeau français.
 
 `ErreurPasDeDonnees` hérite de `NoDataError`, qui hérite du `RuntimeError` de Python : `except NoDataError` et `except RuntimeError` l'attrapent aussi. Du code qui ne sait rien du français continue de marcher.
 
@@ -145,14 +145,25 @@ gros.prouve_le(plus_tard)
 ```
 right 25 times out of 30: 83.3%
 (always answering versicolor would be right 43.3% of the time)
-fleurs.py:34: AlerteParCoeur: 96.7% right on what it learned from, 83.3% on new examples: it memorized instead of learning.
-  try: more examples first. then oublier_expres(0.2), or a smaller brain
+fleurs.py:34: AlerteParCoeur: 96.7% de bonnes réponses sur ce dont il a appris, 83.3% sur de nouveaux exemples : il a appris par cœur au lieu de comprendre.
+  essaie : plus d'exemples d'abord. puis oublier_expres(0.2), ou un plus petit cerveau
   gros.prouve_le(plus_tard)
 ```
 
-`MemorizedItWarning` est devenue `AlerteParCoeur`, et son conseil dit `oublier_expres(0.2)`. Elle montre ta propre ligne, pas l'intérieur de smolbrain.
+`MemorizedItWarning` est devenue `AlerteParCoeur`, en français, et son conseil dit `oublier_expres(0.2)`. Elle montre ta propre ligne, pas l'intérieur de smolbrain. Le score au-dessus reste en anglais : c'est un résultat, pas un message.
 
-Pourquoi pas les phrases ? Parce qu'il y en a environ deux cents, dans tous les coins du code, et chacune devrait garder une traduction juste quand l'anglaise change. Il faut un autre outil pour ça : un catalogue de messages, chacun dans ses deux langues. C'est sur la [feuille de route](/project/roadmap). D'ici là, smolbrain dit honnêtement ce qu'il fait : des noms français, des phrases anglaises.
+### Le catalogue
+
+Le code anglais écrit ses phrases en f-strings : `f'brain "{self.name}" looks at {self.input}'`. Quand l'erreur arrive à la couche française, c'est du texte simple, `brain "bob" looks at 4 columns`, et les trous ont disparu. Le catalogue ([`fr/messages.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/messages.py)) garde donc chaque phrase telle qu'elle est écrite dans le code, avec sa jumelle française :
+
+```python
+'brain "{self.name}" looks at {self.input}, but got examples of shape {example}.':
+    'le cerveau "{self.name}" regarde {self.input}, mais a reçu des exemples de forme {example}.',
+```
+
+Chaque phrase anglaise devient un motif : le texte tel quel, et « n'importe quoi » pour chaque trou. Quand il correspond, la phrase française est écrite avec les mêmes trous remplis. Ce qui remplit un trou est traduit aussi, quand ce sont des mots : « one of 3 choices » devient « un choix parmi 3 ». Une phrase que le catalogue ne connaît pas reste en anglais, et rien ne casse.
+
+Le plus dur n'est pas de traduire une fois : c'est de rester juste quand l'anglais change. Un test lit le code de smolbrain lui-même (le module `ast` de Python, qui voit les f-strings telles qu'elles sont écrites), liste chaque phrase de chaque erreur et de chaque alerte, et échoue s'il en manque une au catalogue. Change un message anglais en oubliant le français : les tests le disent, avec le fichier et la ligne.
 
 ## Molière
 
@@ -285,6 +296,7 @@ Aucune autre bibliothèque de deep learning n'a de couche française, mais l'ast
 - [`fr/translation.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/translation.py) : les trois machines. Une alerte levée pendant l'apprentissage est gardée jusqu'à la fin de l'appel, puis relevée sous son nom français. Donc sous `smolbrain.fr`, une alerte apparaît à la fin de `se_tromper_moins`, pas au milieu.
 - [`fr/__init__.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/__init__.py) : `Cerveau`, `Bavard`, `Couche`, et les noms anglais en secours (un `__getattr__` de module : `sb.Brain` marche sous `smolbrain.fr`).
 - [`fr/errors.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/errors.py) : les jumelles françaises, chacune héritant de son erreur anglaise.
+- [`fr/messages.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/messages.py) : le catalogue, une phrase par ligne, et les quelques lignes qui en font des motifs. [`tests/unit/fr/test_messages.py`](https://github.com/JonGaius/smolbrain/blob/main/tests/unit/fr/test_messages.py) lit le code pour vérifier qu'il est complet.
 - [`data/datasets/__init__.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/data/datasets/__init__.py) : `moliere()`, et les 20 lignes qui ne gardent que les pièces.
 
 ## À toi
@@ -317,8 +329,8 @@ Un cerveau sait ce qu'il a lu, pas ce qui est célèbre. Apprendre avec le bon t
 
 ::: details Réponse
 ```
-smolbrain.fr.errors.ErreurMauvaiseChose: se_tromper_moins() got times= twice: once in French, once in English.
-  try: give it once, in either language.
+smolbrain.fr.errors.ErreurMauvaiseChose: se_tromper_moins() a reçu le même réglage deux fois : fois= et times=.
+  essaie : donne-le une seule fois, dans la langue que tu veux.
 ```
 
 Les deux deviennent `times=`. Plutôt que de choisir pour toi, smolbrain s'arrête. Une fonction qui ignorerait l'un des deux en silence serait le pire des bugs : tout tourne, et le cerveau apprend 1 tour au lieu de 2, ou l'inverse.
@@ -350,7 +362,7 @@ C'est exactement ce que fait `smolbrain.fr` pour chaque méthode française.
 - `import smolbrain.fr as sb` : chaque nom du dictionnaire qui existe en anglais marche en français, réglages compris (`fois=3`, `taille="minuscule"`). Pas d'accents dans les noms.
 - Le français et l'anglais se mélangent : mêmes objets, mêmes fichiers. Un `Brain` compte comme un `Cerveau`.
 - La couche française ne calcule jamais rien : une table de noms (`fr/names.py`), des enveloppes qui traduisent les réglages, des méthodes françaises ajoutées aux classes anglaises, des classes jumelles.
-- Les erreurs et les alertes sortent sous leur nom français (`ErreurPasDeDonnees`, `AlerteParCoeur`), avec les noms de leurs conseils traduits. Les phrases restent en anglais, pour l'instant.
+- Les erreurs et les alertes sortent sous leur nom français (`ErreurPasDeDonnees`, `AlerteParCoeur`), en français : un catalogue de phrases à trous, puis les noms. Un test qui lit le code garde le catalogue complet. Les résultats (scores, réponses) restent en anglais.
 - `sb.datasets.moliere()` : 23 pièces, 1,4 million de caractères. Un barde apprend le français, les accents et l'orthographe du XVIIe siècle, avec des lettres seulement.
 
 **La suite :** tout ce qu'on a fait tourne avec NumPy, et le chapitre 12 a montré sa limite : un cerveau serré en 4 bits mettait 14 secondes pour une phrase. Au chapitre 14, smolbrain écrit ses premières lignes de C, pour les parties les plus lentes, et vérifie qu'elles donnent les mêmes réponses.

@@ -9,7 +9,7 @@ Three small machines, and nothing else:
   classes, so that a brain from ``sb.ouvrir`` or ``sb.invoquer`` speaks French too;
 - ``in_french(text)``: replaces English names with French ones in a message.
 
-The messages themselves stay in English: only the names in them are translated.
+The sentences of the messages come from the catalog in :mod:`smolbrain.fr.messages`.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from typing import Any
 
 from smolbrain.errors import SmolbrainError, SmolbrainWarning
 from smolbrain.fr import errors as erreurs
+from smolbrain.fr.messages import say_in_french
 from smolbrain.fr.names import (
     FONCTIONS,
     MEMES_MOTS_CLES,
@@ -65,12 +66,13 @@ def in_french(text: str) -> str:
 def settings_in_english(name: str, settings: dict[str, Any]) -> dict[str, Any]:
     """``{"fois": 3}`` -> ``{"times": 3}``. English settings are kept as they are."""
     english: dict[str, Any] = {}
-    for key, value in settings.items():
-        key = MOTS_CLES.get(key, key)
+    for said, value in settings.items():
+        key = MOTS_CLES.get(said, said)
         if key in english:
-            raise erreurs.ErreurMauvaiseChose(
-                f"{name}() got {key}= twice: once in French, once in English.",
-                try_this="give it once, in either language.",
+            french = said if said != key else next(k for k in settings if MOTS_CLES.get(k) == key)
+            raise erreurs.ErreurMauvaiseChose(  # only the French layer says this: in French
+                f"{name}() a reçu le même réglage deux fois : {french}= et {key}=.",
+                try_this="donne-le une seule fois, dans la langue que tu veux.",
             )
         english[key] = _value_in_english(key, value)
     return english
@@ -94,8 +96,8 @@ def _french_error(error: SmolbrainError) -> SmolbrainError:
     if twin is None:
         return error
     french: SmolbrainError = twin(
-        in_french(error.problem),
-        try_this=None if error.try_this is None else in_french(error.try_this),
+        in_french(say_in_french(error.problem)),
+        try_this=None if error.try_this is None else in_french(say_in_french(error.try_this)),
     )
     french.__dict__.update({k: v for k, v in error.__dict__.items() if k not in french.__dict__})
     return french
@@ -113,12 +115,18 @@ def _warnings_in_french() -> Iterator[None]:
     for warning in heard:
         text, category = str(warning.message), warning.category
         if issubclass(category, SmolbrainWarning):
-            text, category = in_french(text), erreurs.TWINS.get(category, category)
+            text, category = _warning_in_french(text), erreurs.TWINS.get(category, category)
         filename, lineno, seen_from = warning.filename, warning.lineno, None
         if _inside_smolbrain(filename):
             # it points at this file's own wrapper: point at the user's line instead.
             filename, lineno, seen_from = _users_line()
         warnings.warn_explicit(text, category, filename, lineno, module_globals=seen_from)
+
+
+def _warning_in_french(text: str) -> str:
+    problem, _, try_this = text.partition("\n  try: ")
+    french = in_french(say_in_french(problem))
+    return f"{french}\n  essaie : {in_french(say_in_french(try_this))}" if try_this else french
 
 
 _HOME = Path(__file__).resolve().parent.parent

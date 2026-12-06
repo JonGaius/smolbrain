@@ -18,6 +18,7 @@ from smolbrain.errors import (
     NothingToBlameError,
     NotKeptWarning,
     NotLearningWarning,
+    SmolbrainError,
     TooBigError,
     TooMuchChoppingWarning,
     TooSlowWarning,
@@ -137,3 +138,7 @@ TWINS: dict[type, type] = {
         AlerteDonneesInjustes, AlerteTropLong,
     ]
 }  # fmt: skip
+
+for _twin in TWINS.values():
+    if issubclass(_twin, SmolbrainError):
+        _twin.try_word = "essaie "  # French puts a space before the colon

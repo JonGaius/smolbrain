@@ -41,7 +41,7 @@ The flowers of chapter 5. `meme_chance` is `same_luck`, `diviser` is `split`, `r
 
 There are no accents in the names: `reflechit_avec`, not `réfléchit_avec`. Python accepts accents, but most keyboards make them a chore to type.
 
-What it prints is still in English. We'll come back to that.
+What it prints is still in English: the score is a result, written the same way in both languages. Errors and warnings, though, speak French. We'll come back to that.
 
 ## Mixing
 
@@ -115,7 +115,7 @@ Everything else (the brain, the learning, the files) is the same code, in Englis
 
 ## Errors and warnings
 
-Errors that teach are the hardest part to translate: they're sentences, about two hundred of them, written all over the code. smolbrain translates their **names**, and the names **in** them:
+Errors that teach are the hardest part to translate: they're sentences, more than four hundred of them, written all over the code. Under `smolbrain.fr`, they come out in French, names included:
 
 ```python
 vide = sb.Cerveau("vide")
@@ -123,11 +123,11 @@ vide.se_tromper_moins(fois=3)
 ```
 
 ```
-smolbrain.fr.errors.ErreurPasDeDonnees: se_tromper_moins... with what? the brain has no data.
-  try: bro.voila_des_trucs(data) first, or bro.se_tromper_moins(inputs, answers)
+smolbrain.fr.errors.ErreurPasDeDonnees: se_tromper_moins... avec quoi ? le cerveau n'a pas de données.
+  essaie : bro.voila_des_trucs(data) d'abord, ou bro.se_tromper_moins(inputs, answers)
 ```
 
-The error is `NoDataError`'s French twin, `ErreurPasDeDonnees`. And its advice says `voila_des_trucs`, not `here_is_stuff`: when an error leaves the French layer, every English name followed by `(`, `=` or `...` is replaced by its French twin. The sentence around it stays English.
+The error is `NoDataError`'s French twin, `ErreurPasDeDonnees`. Its sentence is French, and its advice says `voila_des_trucs`, not `here_is_stuff`. Two steps, when an error leaves the French layer: the sentences first, from a catalog (more on it below), then the names: every English name followed by `(`, `=` or `...` is replaced by its French twin.
 
 `ErreurPasDeDonnees` inherits from `NoDataError`, which inherits from Python's `RuntimeError`: `except NoDataError` and `except RuntimeError` catch it too. Code that knows nothing about French keeps working.
 
@@ -145,14 +145,25 @@ gros.prouve_le(plus_tard)
 ```
 right 25 times out of 30: 83.3%
 (always answering versicolor would be right 43.3% of the time)
-fleurs.py:34: AlerteParCoeur: 96.7% right on what it learned from, 83.3% on new examples: it memorized instead of learning.
-  try: more examples first. then oublier_expres(0.2), or a smaller brain
+fleurs.py:34: AlerteParCoeur: 96.7% de bonnes réponses sur ce dont il a appris, 83.3% sur de nouveaux exemples : il a appris par cœur au lieu de comprendre.
+  essaie : plus d'exemples d'abord. puis oublier_expres(0.2), ou un plus petit cerveau
   gros.prouve_le(plus_tard)
 ```
 
-`MemorizedItWarning` became `AlerteParCoeur`, and its advice says `oublier_expres(0.2)`. It points at your own line, not at smolbrain's inside.
+`MemorizedItWarning` became `AlerteParCoeur`, in French, and its advice says `oublier_expres(0.2)`. It points at your own line, not at smolbrain's inside. The score above it stays English: it's a result, not a message.
 
-Why not the sentences? Because there are about two hundred of them, in every corner of the code, and each one would need its translation to stay true when the English one changes. That needs a different tool: a catalog of messages, each with its two languages. It's on the [roadmap](/project/roadmap). Until then, smolbrain says honestly what it does: French names, English sentences.
+### The catalog
+
+The English code writes its sentences as f-strings: `f'brain "{self.name}" looks at {self.input}'`. By the time the error reaches the French layer, it's plain text, `brain "bob" looks at 4 columns`, and the holes are gone. So the catalog ([`fr/messages.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/messages.py)) keeps each sentence as written in the code, with its French twin:
+
+```python
+'brain "{self.name}" looks at {self.input}, but got examples of shape {example}.':
+    'le cerveau "{self.name}" regarde {self.input}, mais a reçu des exemples de forme {example}.',
+```
+
+Each English sentence becomes a pattern: the text as it is, and "anything" for each hole. When it matches, the French sentence is written with the same holes filled. What fills a hole is translated too, when it's words: "one of 3 choices" becomes "un choix parmi 3". A sentence the catalog doesn't know stays English, and nothing breaks.
+
+The hard part isn't translating once: it's staying true when the English changes. A test reads smolbrain's own code (Python's `ast`, which sees the f-strings as written), lists every sentence of every error and warning, and fails if one is missing from the catalog. Change an English message and forget the French one: the tests say so, with the file and the line.
 
 ## Molière
 
@@ -285,6 +296,7 @@ No other deep learning library has a French layer, but the trick is common in Py
 - [`fr/translation.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/translation.py): the three machines. A warning raised during learning is held until the call ends, then raised again under its French name. So under `smolbrain.fr`, a warning appears at the end of `se_tromper_moins`, not in the middle.
 - [`fr/__init__.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/__init__.py): `Cerveau`, `Bavard`, `Couche`, and the English names as a fallback (a module-level `__getattr__`: `sb.Brain` works under `smolbrain.fr`).
 - [`fr/errors.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/errors.py): the French twins, each one inheriting from its English error.
+- [`fr/messages.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/fr/messages.py): the catalog, one sentence per line, and the few lines that turn it into patterns. [`tests/unit/fr/test_messages.py`](https://github.com/JonGaius/smolbrain/blob/main/tests/unit/fr/test_messages.py) reads the code to check it's complete.
 - [`data/datasets/__init__.py`](https://github.com/JonGaius/smolbrain/blob/main/src/smolbrain/data/datasets/__init__.py): `moliere()`, and the 20 lines that keep only the plays.
 
 ## Try it
@@ -317,8 +329,8 @@ A brain knows what it read, not what's famous. Learning from the right text matt
 
 ::: details Answer
 ```
-smolbrain.fr.errors.ErreurMauvaiseChose: se_tromper_moins() got times= twice: once in French, once in English.
-  try: give it once, in either language.
+smolbrain.fr.errors.ErreurMauvaiseChose: se_tromper_moins() a reçu le même réglage deux fois : fois= et times=.
+  essaie : donne-le une seule fois, dans la langue que tu veux.
 ```
 
 Both become `times=`. Rather than choose for you, smolbrain stops. A function that silently ignored one of them would be the worst kind of bug: everything runs, and the brain learns 1 round instead of 2, or the other way around.
@@ -350,7 +362,7 @@ That's exactly what `smolbrain.fr` does for each French method.
 - `import smolbrain.fr as sb`: every name of the dictionary that exists in English works in French, settings included (`fois=3`, `taille="minuscule"`). No accents in names.
 - French and English mix: same objects, same files. A `Brain` counts as a `Cerveau`.
 - The French layer never computes anything: a table of names (`fr/names.py`), wrappers that translate settings, French methods added to the English classes, twin classes.
-- Errors and warnings come out as their French twins (`ErreurPasDeDonnees`, `AlerteParCoeur`), with the names in their advice translated. The sentences stay English, for now.
+- Errors and warnings come out as their French twins (`ErreurPasDeDonnees`, `AlerteParCoeur`), in French: a catalog of sentences with holes, then the names. A test reading the code keeps the catalog complete. Results (scores, answers) stay English.
 - `sb.datasets.moliere()`: 23 plays, 1.4 million characters. A bard learns French, accents and 17th century spelling, from letters alone.
 
 **Next:** everything so far runs on NumPy, and chapter 12 showed its limit: a brain squeezed to 4 bits took 14 seconds for one sentence. In chapter 14, smolbrain writes its first lines of C, for the slowest parts, and checks they give the same answers.
