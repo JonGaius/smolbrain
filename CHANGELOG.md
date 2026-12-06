@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
+smolbrain speaks French, errors included, and the site gets new dictionaries.
+
 ### Added
 
 - Messages in French: under `smolbrain.fr`, errors and warnings now speak French, not only
@@ -16,6 +20,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Under `smolbrain.fr`, the advice line starts with `essaie :` instead of `try:`.
+- The dictionaries (English and French) are real dictionaries: 164 entries from A to Z,
+  each checked against the code, and an index from PyTorch names. Twelve listed functions
+  that never existed are gone.
+- The site: a home page in the logo's pixels, and changing language goes to the page's
+  twin instead of a 404.
+
+### Removed
+
+- Eight empty modules for functions never written (`efficiency.checkpointing`,
+  `distillation`, `lazy`, `pruning`, `precision`, `accumulation`, `storage.export`,
+  `hardware.devices`).
 
 ## [0.2.0] - 2026-12-05
 
