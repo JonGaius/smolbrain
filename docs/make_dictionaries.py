@@ -761,7 +761,7 @@ import smolbrain.fr as sb
 
 def reverse_index(french: bool, words: dict[str, str]) -> str:
     ids = {}
-    for owner, name, kind, *_ in E:
+    for _owner, name, kind, *_ in E:
         ids.setdefault(name, f"{anchor(words[name])}-{anchor(KINDS[kind][0])}")
     rows: list[tuple[str, list[str]]] = []
     for _owner, name, _kind, alias, *_ in E:
