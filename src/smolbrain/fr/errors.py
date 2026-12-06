@@ -2,8 +2,6 @@
 
 Chaque classe hérite de sa jumelle anglaise : ``except WrongShapeError``
 attrape aussi ``ErreurMauvaiseForme``.
-
-Dictionnaire, section 12.
 """
 
 from __future__ import annotations
